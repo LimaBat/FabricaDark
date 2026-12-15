@@ -1,0 +1,3 @@
+Inter — Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/inter)
+Licença: SIL Open Font License 1.1 (texto completo em ../fontes/OFL_Anton.txt).
+

@@ -1,0 +1,40 @@
+TITULO: Mappin FALIU: o fim de um gigante de SP
+SERIE: Arquivo Perdido
+PICO: 5
+PALAVRA: CREDIÁRIO
+// FONTE: https://pt.wikipedia.org/wiki/Mappin
+
+// Cada cena começa com ">" dizendo o que aparece na tela; embaixo vem o que a voz narra.
+// No editor, clique em "? Tipos de cena" para ver todos os tipos (mapa, número, jornal, infográfico...).
+// 3.3: a Fábrica põe sozinha, no fim, o pedido para comentar a PALAVRA. Não escreva pedido no roteiro.
+
+> wiki: Edifício Mappin São Paulo
+@ São Paulo, 1999
+Mappin falido: a loja mais famosa de São Paulo fechou de *repente*.
+
+> mapa: Praça Ramos de Azevedo, São Paulo | em frente ao Theatro Municipal
+E como uma loja de oitenta e seis anos *some*? Ela ficava bem aqui.
+
+> foto: vintage shopping bags
+Foi das primeiras a vender no *crediário*, que é comprar e pagar aos poucos.
+
+> infografico: 3 CAUSAS | causas: concorrência + dívidas + inflação
+Só que a concorrência e a inflação, que é o preço subindo todo mês, *afundaram* a loja.
+
+> numero: R$ 1 bilhão | em dívidas
+E por que ninguém salvou? A dívida passava de um bilhão de *reais*.
+
+> jornal: MAPPIN TEM FALÊNCIA DECRETADA | Loja de 86 anos fecha no centro de São Paulo | 1999
+Em mil novecentos e noventa e nove, a Justiça decretou a *falência*.
+
+> escuro
+O mais estranho: anos depois, a marca voltou... só que na *internet*.
+
+POST:
+GANCHO: Mappin falido: o fim da loja mais famosa de São Paulo
+EXPLICACAO: O Mappin popularizou o crediário no Brasil e fechou em 1999 com mais de R$ 1 bilhão em dívidas.
+PERGUNTA: Você chegou a conhecer o Mappin?
+BUSCA: por que o mappin faliu
+TITULOS: Mappin FALIU: o fim de um gigante de SP | Mappin falido: o que deu ERRADO? | O dia em que o Mappin APAGOU
+AREA: historia
+ASSUNTOS: mappin, saopaulo, crediario

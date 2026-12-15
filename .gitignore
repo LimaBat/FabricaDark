@@ -1,0 +1,32 @@
+__pycache__/
+_cache/
+.ruff_cache/
+prontos/
+fila.json
+config.ini
+contas.json
+# 3.4: dados do usuário e o que as compilações geram
+*.bak33
+temas.json
+cronograma.json
+postagens.json
+aprovacoes.json
+revisoes.json
+presets.json
+MODELOS_DE_DESCRICAO.txt
+google_cliente.json
+dist/
+build/
+*.apk
+obra/
+ffmpeg-*/
+baixados/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/python/
+android/app/src/main/jniLibs/
+android/local.properties
+# a chave do app: no repositório só a cifrada (fabrica.jks.cifrado)
+android/assinatura/fabrica.jks
+android/assinatura/*.p12

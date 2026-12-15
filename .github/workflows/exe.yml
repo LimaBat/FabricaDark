@@ -1,0 +1,83 @@
+# Fábrica Dark: monta o FabricaDark.exe (um arquivo só), testa (gera um vídeo de verdade) e publica no Release.
+name: FabricaDark.exe (Windows)
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["android/**", ".github/workflows/android.yml", ".github/workflows/site.yml", "docs/**", "README.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: exe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Componentes
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller pillow edge-tts numpy
+      - name: Conta do Google embutida (opcional)
+        shell: bash
+        env:
+          GOOGLE_ID: ${{ secrets.FABRICA_GOOGLE_ID }}
+          GOOGLE_SEGREDO: ${{ secrets.FABRICA_GOOGLE_SEGREDO }}
+        run: |
+          if [ -n "$GOOGLE_ID" ]; then
+            python -c "import json,os;json.dump({'id':os.environ['GOOGLE_ID'],'segredo':os.environ['GOOGLE_SEGREDO']},open('google_cliente.json','w'))"
+            echo "cliente do Google embutido"
+          fi
+      - name: Monta o FabricaDark.exe
+        shell: bash
+        run: python -m PyInstaller --noconfirm empacotar/fabrica.spec 2>&1 | tee monta.log; exit ${PIPESTATUS[0]}
+      - name: FFmpeg (só para o teste)
+        shell: bash
+        run: choco install ffmpeg -y --no-progress > /dev/null && ffmpeg -version | head -1
+      - name: Autoteste (abre o programa e gera um vídeo curto)
+        shell: pwsh
+        run: |
+          $pasta = Join-Path $env:RUNNER_TEMP "fabrica_teste"
+          $p = Start-Process -FilePath "dist\FabricaDark.exe" -ArgumentList "--autoteste", "`"$pasta`"" -Wait -PassThru
+          Get-Content (Join-Path $pasta "autoteste.log") -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { Write-Host "saída $($p.ExitCode)"; exit 1 }
+      - name: Resumo do teste
+        if: always()
+        shell: bash
+        run: |
+          .github/anotar.sh "$RUNNER_TEMP/fabrica_teste/autoteste.log" "autoteste" notice 80
+          .github/anotar.sh "$RUNNER_TEMP/fabrica_teste/_cache/erros.log" "erros.log" notice 60
+          ls -la dist || true
+      - name: Erro na montagem
+        if: failure()
+        shell: bash
+        run: .github/anotar.sh monta.log "PyInstaller" error 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FabricaDark-exe
+          path: dist/FabricaDark.exe
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autoteste-windows
+          path: |
+            ${{ runner.temp }}/fabrica_teste/autoteste.log
+            ${{ runner.temp }}/fabrica_teste/autoteste.mp4
+          retention-days: 7
+      - name: Publica no Release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python -c "import re;print(re.search(r'^VERSAO = \"([^\"]+)\"', open('fabrica.py', encoding='utf-8').read(), re.M).group(1))")
+          NOTAS="versoes/$V.md"; [ -f "$NOTAS" ] || { echo "Fábrica Dark $V" > /tmp/notas.md; NOTAS=/tmp/notas.md; }
+          gh release view "v$V" > /dev/null 2>&1 || gh release create "v$V" --title "Fábrica Dark $V" --notes-file "$NOTAS" || true
+          gh release upload "v$V" dist/FabricaDark.exe --clobber

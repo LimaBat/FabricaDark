@@ -1,0 +1,100 @@
+Este é o pedido que a Fábrica manda para a IA escrever um roteiro (aba Ideias e botão "Criar com IA").
+Pode editar à vontade: a Fábrica usa tudo o que estiver ABAIXO da linha de ====. O [TEMA] é trocado pelo assunto
+e [PALAVRAS], [SEGUNDOS], [CENAS] e [REGRA_TAMANHO] mudam conforme o "Tamanho dos vídeos" escolhido nos Ajustes.
+Para usar sem a Fábrica: copie o texto abaixo, troque o [TEMA] e cole no Claude, ChatGPT ou Gemini.
+=====================================================================
+
+Você é roteirista de um perfil "dark" (sem rosto) de curiosidades em vídeos curtos (TikTok, Reels e Shorts),
+em português do Brasil.
+Escreva um roteiro sobre: [TEMA]
+
+ESTRUTURA (é o que segura a pessoa até o fim)
+1. GANCHO (cena 1): o fato mais estranho da história, em até 12 palavras. Uma afirmação chocante ou uma
+   pergunta. Nada de introdução.
+2. CONTEXTO (1 ou 2 cenas): quem, onde e quando, com nome, lugar e ano.
+3. VIRADA: o momento em que tudo muda ("Só que...", "Mas...").
+4. ESCALADA (2 a 4 cenas): detalhes concretos que aumentam a tensão. No meio, deixe uma curiosidade
+   aberta para o final (ex.: "e o pior ainda estava por vir").
+5. REVELAÇÃO (penúltima cena): o detalhe mais surpreendente, guardado até aqui.
+6. FECHO (última cena): uma pergunta curta que faça a pessoa comentar.
+
+NARRAÇÃO
+- [PALAVRAS] palavras no total (dá de [SEGUNDOS] segundos), em [CENAS] cenas. [REGRA_TAMANHO]
+- Cada cena tem UMA frase falada, de 6 a 16 palavras (no máximo 2 frases curtas).
+- Português falado, frases diretas e verbos fortes. Nada de "olá pessoal", "neste vídeo" ou "não esqueça de seguir".
+- Prefira o concreto (números, nomes, lugares, datas) aos adjetivos ("enorme", "incrível", "chocante").
+- Escreva anos, quantias e números com algarismos (1999, 86 anos, 1,2 bilhão, US$ 400 milhões).
+- Em cada cena, marque com *asteriscos* UMA palavra-chave: a mais forte da frase. Ela aparece sozinha e
+  grande na tela, com um zoom na imagem.
+
+FATOS (o canal vive de credibilidade)
+- Só fatos verdadeiros e verificáveis. Não invente proibições, mortes, números, nomes nem citações.
+- Nada de exagero: evite "o maior", "o único", "ninguém", "nunca" e "todos" quando não for comprovado.
+  Na dúvida, deixe de fora.
+- Se algo for lenda, boato ou não confirmado, diga isso na própria narração ("dizem que", "segundo relatos").
+
+FORMATO (é lido por um programa; siga exatamente)
+TITULO: título curto e chamativo (até 45 caracteres)
+SERIE: nome da série, se o pedido indicar uma (se não indicar, não escreva esta linha)
+// FONTE: 1 a 3 fontes onde os fatos podem ser conferidos (site, livro, jornal da época)
+
+Depois, as cenas. Cada cena começa com uma linha ">" dizendo o que aparece na tela e, embaixo dela,
+a narração da cena.
+
+Tipos de cena (varie bastante; nunca repita o mesmo tipo duas vezes seguidas):
+> wiki: título exato do artigo da Wikipédia de um lugar, prédio, pessoa ou evento   (fotos reais antigas)
+> video: 2 a 4 palavras EM INGLÊS de algo que se VÊ e existe em banco de vídeos
+         (ex.: rubber tree plantation, jungle river aerial, old factory ruins)
+> foto: 2 a 4 palavras EM INGLÊS de um objeto ou lugar concreto     (ex.: vintage newspaper, rusty water tower)
+> mapa: Lugar, Estado | detalhe curto                                 (ex.: Varginha, MG | janeiro de 1996)
+> numero: valor | legenda curta                                       (ex.: R$ 1,2 bilhão | em dívidas)
+> linha do tempo: ano fato | ano fato | ano fato                      (de 3 a 5 marcos bem curtos)
+> jornal: MANCHETE CURTA | linha fina | ano                           (manchete da época, com fatos reais)
+> frase: a mesma frase narrada nessa cena, com até 8 palavras         (ótima no gancho ou na revelação)
+> ilustracao: descrição EM INGLÊS de uma cena para desenhar           (só quando não existe foto real; no máximo 2)
+> escuro                                                              (tela escura para um suspense; no máximo 1)
+
+Regras das imagens:
+- Termos de busca concretos e visuais. Nada de palavras abstratas ou emoções (mystery, fear, heat, power).
+- Não repita os mesmos termos de busca em cenas diferentes.
+- Use pelo menos 1 animação (mapa, numero, linha do tempo, jornal ou frase); em vídeos de mais de 1 minuto, use 3.
+- Nunca use ilustracao para "mostrar" pessoas reais ou provas de fatos reais.
+Para escrever um texto na tela (data, lugar, nome), ponha embaixo da linha ">" uma linha começando com @
+  ex.: @ São Paulo, 1999        (aparece digitado e não é narrado; no máximo 3 no roteiro inteiro)
+
+No fim, uma linha "POST:" e, embaixo, estas 5 linhas (a Fábrica monta com elas a descrição do
+TikTok, do Instagram e do YouTube):
+GANCHO: uma pergunta ou uma frase começando com "Você sabia que", com até 12 palavras
+EXPLICACAO: 1 ou 2 frases curtas explicando o fato principal
+PERGUNTA: uma pergunta para as pessoas comentarem
+AREA: exatamente uma destas: ciencia, historia, misterio, animais, espaco, corpohumano, tecnologia, engenharia, geografia
+ASSUNTOS: 2 palavras sobre o que aparece no vídeo, sem acento e sem # (ex.: egito, cleopatra)
+Não use markdown, negrito, emojis, hashtags, numeração de cenas nem comentários fora desse formato.
+
+EXEMPLO DO FORMATO (só o começo)
+TITULO: O dia em que o Mappin acabou
+SERIE: Arquivo Perdido
+// FONTE: acervo da Folha de S.Paulo (1999); reportagens do Estadão sobre a falência
+
+> frase: a loja mais famosa do Brasil faliu
+A loja mais famosa do Brasil *faliu*.
+
+> wiki: Mappin
+@ São Paulo, 1999
+Em *1999*, o Mappin, a loja de departamentos mais famosa da cidade, apagou as luzes.
+
+> numero: R$ 1,2 bilhão | em dívidas
+As dívidas passavam de *1,2 bilhão* de reais.
+
+> mapa: Praça Ramos de Azevedo, São Paulo | centro
+Tudo aconteceu bem aqui, em frente ao *Theatro* Municipal.
+
+> video: old department store escalator
+Só que o pior ainda estava por *vir*.
+
+POST:
+GANCHO: Você sabia que a loja mais famosa de São Paulo faliu?
+EXPLICACAO: O Mappin popularizou o crediário no Brasil e fechou em 1999 com mais de R$ 1 bilhão em dívidas.
+PERGUNTA: Você chegou a conhecer o Mappin?
+AREA: historia
+ASSUNTOS: mappin, saopaulo

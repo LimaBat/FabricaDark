@@ -1,0 +1,178 @@
+# Fábrica Dark 3.4 (item 12): compila o FFmpeg para Android (uma vez; fica guardado), monta o app e publica o APK.
+name: App de Android
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", ".github/workflows/site.yml", ".github/workflows/exe.yml", "README.md", "empacotar/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      - id: guardado
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg-${{ matrix.abi }}
+          key: ffmpeg-${{ matrix.abi }}-${{ hashFiles('android/ffmpeg/compilar.sh') }}
+      - name: Ferramentas
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nasm pkg-config ninja-build file > /dev/null
+          pip install -q meson
+      - name: Compila o FFmpeg (${{ matrix.abi }})
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: bash android/ffmpeg/compilar.sh ${{ matrix.abi }} ffmpeg-${{ matrix.abi }} > compila.log 2>&1
+      - name: Erro na compilação
+        if: failure()
+        run: .github/anotar.sh compila.log "FFmpeg ${{ matrix.abi }}" error 80
+      - name: Resumo
+        run: |
+          ls -la ffmpeg-${{ matrix.abi }} > resumo.txt; file ffmpeg-${{ matrix.abi }}/* >> resumo.txt || true
+          .github/anotar.sh resumo.txt "FFmpeg ${{ matrix.abi }} pronto" notice 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.abi }}
+          path: ffmpeg-${{ matrix.abi }}
+          retention-days: 7
+
+  apk:
+    needs: ffmpeg
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ffmpeg-*
+          path: baixados
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Conta do Google embutida (opcional)
+        env:
+          GOOGLE_ID: ${{ secrets.FABRICA_GOOGLE_ID }}
+          GOOGLE_SEGREDO: ${{ secrets.FABRICA_GOOGLE_SEGREDO }}
+        run: |
+          if [ -n "$GOOGLE_ID" ]; then
+            python -c "import json,os;json.dump({'id':os.environ['GOOGLE_ID'],'segredo':os.environ['GOOGLE_SEGREDO']},open('google_cliente.json','w'))"
+          fi
+      - name: Chave de assinatura do app (cifrada no repositório; a senha é o segredo ASSINATURA_SENHA)
+        env:
+          ASSINATURA_SENHA: ${{ secrets.ASSINATURA_SENHA }}
+        run: |
+          if [ -z "$ASSINATURA_SENHA" ]; then
+            echo "::error title=Falta o segredo ASSINATURA_SENHA::Crie em Settings > Secrets and variables > Actions > New repository secret"
+            exit 1
+          fi
+          C=android/assinatura/fabrica.jks.cifrado
+          if [ ! -f "$C" ]; then
+            mkdir -p android/assinatura
+            keytool -genkeypair -keystore android/assinatura/fabrica.jks -storetype PKCS12 \
+              -storepass "$ASSINATURA_SENHA" -keypass "$ASSINATURA_SENHA" -alias fabrica -keyalg RSA -keysize 3072 \
+              -validity 20000 -dname "CN=Fabrica Dark, O=LimaBat, C=BR"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in android/assinatura/fabrica.jks -out "$C" \
+              -pass env:ASSINATURA_SENHA
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$C"
+            git commit -m "Chave do app (cifrada) [skip ci]"
+            git push
+          elif ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$C" -out android/assinatura/fabrica.jks \
+                 -pass env:ASSINATURA_SENHA 2> /dev/null; then
+            echo "::error title=A senha ASSINATURA_SENHA não abre a chave do app::Volte a senha antiga no segredo, ou apague android/assinatura/fabrica.jks.cifrado para criar uma chave nova (aí o app precisa ser reinstalado uma vez)."
+            exit 1
+          fi
+      - name: Prepara (código da Fábrica + FFmpeg dentro do app)
+        run: bash android/preparar.sh baixados
+      - name: Monta o APK
+        working-directory: android
+        env:
+          ASSINATURA_SENHA: ${{ secrets.ASSINATURA_SENHA }}
+        run: |
+          V=$(python -c "import re;print(re.search(r'^VERSAO = \"([^\"]+)\"', open('../fabrica.py', encoding='utf-8').read(), re.M).group(1))")
+          # versionCode pela versão (3.4.1 = 30401): cada versão nova instala por cima da anterior
+          COD=$(python -c "import re;v=[int(x) for x in re.findall(r'\d+','$V')]+[0,0,0];print(v[0]*10000+v[1]*100+v[2])")
+          export VERSAO_NOME="$V" VERSAO_CODIGO="$COD"
+          gradle --no-daemon --stacktrace assembleCelularRelease assembleEmuladorRelease > ../gradle.log 2>&1
+          cp app/build/outputs/apk/celular/release/app-celular-release.apk ../FabricaDark.apk
+          cp app/build/outputs/apk/emulador/release/app-emulador-release.apk ../FabricaDark-emulador.apk
+          ls -la ../FabricaDark-*.apk > ../apks.txt; cat ../apks.txt
+          ../.github/anotar.sh ../apks.txt "APKs" notice 5
+      - name: Erro na montagem
+        if: failure()
+        run: |
+          grep -n -i -E "error|exception|failed|what went wrong" gradle.log | head -40 > erros.txt || true
+          .github/anotar.sh erros.txt "Gradle (erros)" error 40
+          .github/anotar.sh gradle.log "Gradle (fim)" error 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FabricaDark-apk
+          path: FabricaDark.apk
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FabricaDark-emulador
+          path: FabricaDark-emulador.apk
+          retention-days: 3
+      - name: Publica no Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python -c "import re;print(re.search(r'^VERSAO = \"([^\"]+)\"', open('fabrica.py', encoding='utf-8').read(), re.M).group(1))")
+          NOTAS="versoes/$V.md"; [ -f "$NOTAS" ] || { echo "Fábrica Dark $V" > /tmp/notas.md; NOTAS=/tmp/notas.md; }
+          gh release view "v$V" > /dev/null 2>&1 || gh release create "v$V" --title "Fábrica Dark $V" --notes-file "$NOTAS" || true
+          gh release upload "v$V" FabricaDark.apk --clobber
+
+  teste:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: FabricaDark-emulador
+          path: .
+      - name: Liga a aceleração do emulador (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Teste no emulador (abre o app e gera um vídeo)
+        timeout-minutes: 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: pixel_4
+          ram-size: 3072M
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -camera-back none
+          script: bash android/teste_emulador.sh FabricaDark-emulador.apk
+      - name: Resultado
+        if: always()
+        run: |
+          .github/anotar.sh autoteste_android.log "autoteste no Android" notice 80
+          .github/anotar.sh logcat.txt "logcat" notice 70

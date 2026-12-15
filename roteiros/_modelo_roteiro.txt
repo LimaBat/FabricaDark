@@ -1,0 +1,59 @@
+// MODELO — copie este arquivo, renomeie (sem o "_" na frente) e escreva o seu roteiro.
+// Arquivos que começam com "_" são ignorados pela Fábrica.
+// Linhas que começam com // são comentários e não são narradas.
+
+TITULO: O título do vídeo e da capa (até 50 caracteres, uma palavra-chave em MAIÚSCULAS)
+SERIE: Nome da série (opcional — aparece numa etiqueta vermelha acima do título)
+PALAVRA: UMA palavra forte da história (no fim, o vídeo pede para comentar ela)
+// 3.3: comece por uma cena de imagem (wiki, foto ou vídeo): o 1º quadro vira a capa no feed.
+// 3.3: não escreva pedido de seguir ou de comentar no roteiro: a Fábrica põe sozinha, no fim.
+// opcionais (se não usar, valem os Ajustes):
+// VOZ: pt-BR-FranciscaNeural
+// VELOCIDADE: +10%
+// TOM: -4Hz
+// MUSICA: trilha_sombria.mp3      (ou "MUSICA: nenhuma")
+
+> wiki: nome do lugar, prédio, pessoa ou evento histórico
+@ Cidade, 1977
+Contexto rápido. A linha com @ aparece digitada na tela (não é narrada). *Asteriscos* destacam a palavra na legenda.
+
+> frase: ninguém explicou o que aconteceu
+Ninguém explicou o que aconteceu.
+
+> mapa: Varginha, MG | janeiro de 1996
+O mapa do Brasil dá zoom até o lugar e marca com um pino.
+
+> numero: R$ 1,2 bilhão | em dívidas
+Um número grande subindo na tela.
+
+> linha do tempo: 1913 Fundação | 1939 Prédio novo | 1999 Falência
+Marcos aparecendo um a um.
+
+> jornal: MANCHETE DA ÉPOCA | linha fina | 1999
+Uma página de jornal girando (marcada como ilustração).
+
+> video: dark forest fog
+Vídeo de fundo (termos em inglês funcionam melhor).
+
+> foto: abandoned house night #2
+O "#2" pega o 2º resultado da mesma busca (troque o número se não gostar da imagem).
+
+> ilustracao: abandoned hospital corridor at night, flickering lights
+Desenho feito por IA (em inglês). Use só quando não existir foto real.
+
+> minha_foto.jpg
+Uma imagem sua: coloque o arquivo na pasta "midias".
+
+>
+Um ">" vazio repete a imagem da cena anterior.
+
+> escuro
+A revelação final, em fundo escuro.
+
+POST:
+// dados que a Fábrica usa para escrever a descrição do TikTok, do Instagram e do YouTube:
+GANCHO: Tema forte: a frase que prende (até 12 palavras, sem "Você sabia")
+EXPLICACAO: 1 ou 2 frases explicando o fato
+PERGUNTA: pergunta para as pessoas comentarem?
+AREA: historia
+ASSUNTOS: assunto1, assunto2

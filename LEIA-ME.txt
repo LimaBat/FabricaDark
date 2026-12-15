@@ -1,0 +1,930 @@
+﻿=====================================================================
+  FÁBRICA DARK — guia rápido (versão 3.4.1)
+=====================================================================
+
+O QUE ELA FAZ
+Da IDEIA ao vídeo vertical (1080x1920) pronto para TikTok, Reels e Shorts:
+  1. IDEIAS   a IA sugere temas para o seu perfil (ou você anota os seus)
+  2. ROTEIROS a IA escreve o roteiro de cada ideia, já no formato da Fábrica
+  3. VÍDEOS   narração com IA, fundos buscados sozinhos, animações (mapa,
+              números, linha do tempo, jornal, frases), legendas palavra por
+              palavra, música, efeitos, CAPA e a DESCRIÇÃO DOS POSTS (TikTok,
+              Instagram e YouTube) escrita sozinha assim que o vídeo fica pronto.
+Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a outra):
+  FATOS (Umbra)  fatos reais, com mapa, jornal, números e fotos (o estilo de sempre)
+  E SE...?       situações hipotéticas explicadas pelos apresentadores animados (Pedron,
+                 Elinton e Neytron) num laboratório, com cenas animadas e experimentos, e os
+                 formatos Como construir, Quem ganha? e Sobrevivência (Minuto Periódico)
+  CIÊNCIA        curiosidades reais do dia a dia, com os mesmos apresentadores (Minuto Periódico)
+  HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
+Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
+
+NOVO NA 3.4.1 (site, código aberto e aviso de versão nova)
+  - SITE: limabat.github.io/FabricaDark — os downloads de sempre a versão mais nova (FabricaDark.exe
+    para Windows e FabricaDark.apk para Android), como instalar e as perguntas frequentes.
+  - CÓDIGO ABERTO: o programa agora fica em github.com/LimaBat/FabricaDark (público), igual ao
+    Páginas, ao Investe.AI e ao Baixador. Suas chaves, contas e dados nunca vão para lá.
+  - AVISO DE VERSÃO NOVA: a Fábrica olha a última versão uns segundos depois de abrir e a cada
+    6 horas. Saiu uma nova: aparece uma faixa no topo da tela ("O que mudou" · "Depois" ·
+    "Atualizar agora"), um aviso do Windows e, no celular, uma notificação.
+    "Atualizar agora": no FabricaDark.exe baixa o novo, fecha e abre de novo sozinho; pelo
+    Fabrica.bat troca os arquivos do programa (os antigos vão para _antes_da_<versão>) e abre de
+    novo; no celular abre o download do FabricaDark.apk (é só tocar para instalar por cima).
+    Seus dados (config.ini, contas.json, roteiros, prontos...) nunca são mexidos.
+    Desligar: Ajustes › Geral › Atalhos e manutenção › "Avisar quando sair versão nova" (lá
+    também tem "Procurar atualização").
+  - O .exe agora se chama FabricaDark.exe (o mesmo nome do site).
+  - O app de Android ganhou uma chave de assinatura nova (a do repositório público): se você já
+    tinha instalado o app da 3.4, desinstale e instale o FabricaDark.apk uma vez. Os dados ficam
+    na pasta FabricaDark do celular e voltam sozinhos.
+
+NOVO NA 3.4 (um arquivo só, celular, conta do Google e o "turno da madrugada")
+  UM ARQUIVO SÓ: FABRICADARK.EXE
+  - A Fábrica agora é um programa só, o FabricaDark.exe (igual ao Investe.AI): não precisa mais de
+    Python instalado. Ponha o FabricaDark.exe nesta mesma pasta (onde estão o config.ini, os
+    roteiros e os prontos) e abra por ele (o botão "Criar atalho" passa a apontar para ele).
+    O Fabrica.bat e os arquivos .py continuam funcionando (também na 3.4); com o FabricaDark.exe
+    funcionando, eles podem ir para a lixeira. O edge-tts (as vozes) se atualiza sozinho.
+  - Para baixar: limabat.github.io/FabricaDark (o site) ou github.com/LimaBat/FabricaDark ›
+    Releases. Lá também está o app de Android (FabricaDark.apk).
+
+  APP DE ANDROID (a mesma Fábrica no celular)
+  - Faz tudo o que o PC faz, com a mesma tela: ideias, fila, roteiros, vídeos (gerados no
+    próprio celular), thumbs, cronograma e postagem. No celular a tela tem o menu numa gaveta
+    (botão ☰ no topo).
+  - Os dados ficam na pasta FabricaDark do celular (com a permissão "Acesso a todos os
+    arquivos") e os vídeos prontos também aparecem na galeria (Filmes/FabricaDark).
+  - Enquanto gera, a notificação mostra o andamento (dá para apagar a tela). Para fechar de vez:
+    "Fechar a Fábrica" na notificação.
+  - As chaves (Gemini, ElevenLabs, Pexels...) não passam de um aparelho para o outro: cole no
+    celular também, em Conexões. Por padrão o celular NÃO posta sozinho (quem posta é o PC);
+    para ligar, Conexões › Postar sozinho no celular.
+
+  CONTA DO GOOGLE (Conexões › Conta do Google)
+  - Entre com a mesma conta no PC e no celular: roteiros, ideias, cronograma, aprovações e os
+    vídeos prontos (com capa e descrição) ficam iguais nos dois, numa pasta "Fábrica Dark" do
+    seu Google Drive (a cada 3 minutos e logo depois de cada vídeo). O config.ini, o
+    contas.json, a fila e o _cache nunca vão para o Drive. O acesso é só aos arquivos que a
+    própria Fábrica criou ("drive.file").
+  - Uma vez só, no Google Cloud (o mesmo projeto do YouTube serve): ative a "Google Drive API",
+    use o cliente "App para computador" e clique em "Publicar app" na tela de consentimento.
+  - Mudou o mesmo arquivo nos dois aparelhos? As ideias, aprovações e postagens são juntadas;
+    nos outros arquivos, a versão do outro aparelho fica ao lado ("(do outro aparelho)").
+    Apagou num aparelho? No outro o arquivo vai para a lixeira (_cache\lixeira e a do Drive).
+
+  A FILA NUNCA PARA
+  - Se a IA pede um tempo (limite por minuto, cota do dia), a fila espera (5, 10, 20, 40, 60
+    minutos) e tenta de novo sozinha, sem pausar. Se um vídeo dá erro, ela segue com o próximo
+    (e tenta o que deu erro mais uma vez, com o PC mais leve). Se o programa fechar no meio, os
+    vídeos que estavam na produção voltam para ela quando você abrir de novo.
+  - A aprovação passou para antes de postar (veja "Vídeos de hoje"): o "Aprovar roteiro antes de
+    renderizar" ficou desligado (dá para ligar em Ajustes › Geral › Vídeos).
+
+  O PC NÃO TRAVA MAIS (Ajustes › Geral › Vídeos › Uso do PC)
+  - Equilibrado (padrão): o FFmpeg e a Fábrica rodam com prioridade mais baixa e deixam núcleos
+    livres. Leve: dá para usar o PC normalmente (o vídeo demora mais). Máximo: o mais rápido.
+
+  CADA VÍDEO SAI SÓ COM O QUE IMPORTA
+  - Vídeo + descrição (textos\nome_descricao.txt, já sem título e modelo no topo) + UMA capa
+    vertical para Shorts/Reels/TikTok (thumbs\nome_capa.jpg). Créditos, pacote, .srt, capa2,
+    capa3 e a capa do YouTube estão desligados (Ajustes › Geral › Arquivos de cada vídeo, onde
+    também há um botão que move os extras dos vídeos antigos para a lixeira da Fábrica).
+
+  MÚSICA NA FALA
+  - Em cada card de música: "Abaixa quando alguém fala" ou "Sempre no mesmo volume" (os Fatos e
+    os vídeos animados escolhem separado).
+
+  FILA DE CHAVES DO ELEVENLABS (Conexões)
+  - Até 4 chaves reserva. Quando os créditos de uma acabam (ou não dão para o próximo vídeo), a
+    Fábrica passa sozinha para a próxima, sem parar o vídeo; quando o plano renova, volta para a
+    primeira. A voz da biblioteca escolhida entra sozinha na conta da chave reserva. (O plano
+    grátis do ElevenLabs não permite uso comercial.)
+
+  CADA PARTE NO SEU LUGAR
+  - A Fila e o Cronograma agora mostram só a parte escolhida na barra lateral (Fatos, E se,
+    Ciência ou Histórias), como as Ideias, os Roteiros e os Vídeos prontos. O botão "Todas as
+    partes" / "Toda a grade" mostra tudo.
+
+  3D E 2,5D (Ajustes › 3D e 2,5D)
+  - Cada parte escolhe: Normal, 2,5D (o centro da cena salta para a frente e o fundo fica para
+    trás, desfocado) ou 3D (a cena vira um painel que gira no espaço, com sombra). A legenda
+    continua reta. "Ver os estilos" mostra uma prévia.
+
+  DO REEL DO FILIPE (a máquina que trabalha de madrugada)
+  - TURNO DA MADRUGADA (Ajustes › Geral): no horário (03:00), a Fábrica põe sozinha na fila
+    vídeos novos de cada parte (tema, roteiro e vídeo). "Agendar no Windows" faz o PC abrir a
+    Fábrica sozinho nesse horário (o PC precisa estar ligado).
+  - VÍDEOS DE HOJE (Cronograma): de manhã você aprova o que vai sair; só o aprovado é postado
+    sozinho. O lembrete aparece a partir das 7h.
+  - REEL DE TESTE: o Instagram mostra o reel primeiro só para quem não te segue (Ajustes ›
+    Geral › Postagem e gancho).
+  - REGRAS DO GANCHO: a 1ª fala em até 12 palavras, o assunto nas 2 primeiras palavras, uma
+    lacuna que só fecha no fim, e a estrutura gancho › passos › prova › revelação.
+
+NOVO NA 3.3 (quatro partes, dois canais e tudo o que as prints pediram)
+  AS QUATRO PARTES (o seletor no topo da barra lateral)
+  - FATOS (Umbra): o estilo de sempre, agora sem o título no topo (o vídeo começa direto no
+    assunto), com a 1ª imagem enchendo a tela (o 1º quadro serve de capa no feed), cortes no
+    ritmo das palavras, infográfico desenhado quando não há foto boa e o selo do Umbra (lua +
+    "UMBRA") pequeno no canto de cima.
+  - E SE...? (Minuto Periódico): o laboratório de sempre e os formatos novos (veja abaixo).
+  - CIÊNCIA (Minuto Periódico): curiosidades reais do dia a dia (remela, soluço, barriga que
+    ronca...), com os mesmos apresentadores e o mesmo laboratório. 12 desenhos novos do corpo
+    (neurônio, célula, bactéria, DNA, dente, osso, músculo, estômago, pulmão, nariz, orelha e
+    mão). Usa a música dos vídeos animados (musicas\animacao).
+  - HISTÓRIAS: histórias 100% desenho, contadas por um narrador, com começo, meio, fim e emoção.
+    10 personagens desenhados pela Fábrica (menino, menina, jovem, moça, mãe, pai, avô, avó,
+    cachorro e gato), sempre iguais de um vídeo para o outro, com 10 expressões e 10 poses, e os
+    cenários casa, rua, escola, hospital, praça e floresta (de dia ou de noite). A voz é um pouco
+    mais calma e a música cresce com a emoção (ponha MP3 em musicas\historias). O canal delas
+    ainda não existe: até lá elas entram na grade "Histórias" (Ajustes: [postagem] grade_historias).
+
+  OS FORMATOS DO MINUTO PERIÓDICO (Criar com IA > Tipo de vídeo > Minuto Periódico > Formato)
+  - E SE...?: a hipótese de sempre.
+  - COMO CONSTRUIR: a obra em corte, uma peça por passo, com a medida numa etiqueta.
+  - QUEM GANHA?: tela dividida azul x vermelho com placar; o fim pede o palpite nos comentários
+    e a capa mostra o placar zerado (o resultado não aparece na capa).
+  - SOBREVIVÊNCIA ("E se você ficar preso no elevador?"): passos numerados, lista dos passos
+    no canto e relógio de contagem regressiva. Perigo real só com FONTE OFICIAL em cada passo e
+    o número certo de emergência (193, 192, 190, 199 ou 191); sem isso o vídeo não é feito, e a
+    Fábrica diz o motivo. Hipótese (PERIGO: hipotese) não precisa de fonte.
+  - TRIO: "Apresentadores: Trio" no Criar com IA (ou "ELENCO: trio" no roteiro) põe o Pedron, o
+    Elinton e o Neytron juntos atrás da bancada, sem encostar um no outro.
+  - Cada formato tem o seu pedido para a IA, que você pode editar na pasta da Fábrica:
+    PROMPT_CIENCIA.txt, PROMPT_CONSTRUIR.txt, PROMPT_QUEM_GANHA.txt, PROMPT_SOBREVIVENCIA.txt e
+    PROMPT_HISTORIA.txt. Os 20 temas de Ciência e os 30 de Sobrevivência já estão nas Ideias.
+
+  CRIAR COM IA
+  - Escolha o tipo de vídeo, o formato, o tema e, se quiser, a BASE DO ROTEIRO (o seu rascunho,
+    ideias soltas ou um roteiro antigo). Botões: Escrever do zero, Escrever a partir da base e
+    Melhorar este roteiro. A base vira fonte: a IA não pode usar fato que não esteja na base ou
+    na Wikipédia. No modo copiar e colar, os três botões montam o pedido completo.
+  - ASSUNTO DO MOMENTO (opcional): vira a linha MOMENTO: do roteiro, entra nas hashtags e pode ir
+    no gancho. O 2º horário do dia não puxa um vídeo de assunto do momento.
+  - MELHORAR COM IA (menu ⋯ do editor): a versão nova fica de lado até você escolher no "Antes e
+    depois", com a nota de retenção de cada uma. A versão antiga fica em roteiros\_versoes.
+
+  LINHAS E CENAS NOVAS DO ROTEIRO
+    FORMATO: construir | quem_ganha | sobrevivencia     o formato do vídeo
+    ELENCO: trio                                        os três apresentadores
+    PRAZO: 1 minuto      PERIGO: real | hipotese        EMERGENCIA: 193
+    LADOS: Presos | Cadeia      MOMENTO: Copa do Mundo  PALAVRA: MÃE
+    HISTORIA: real | inventada  PERSONAGENS: Lucas = menino; Caramelo = cachorro
+    > passo: 2 | Ache o botão de alarme | cena: ...      placa "PASSO 2" e a lista no canto
+      // FONTE: https://...                              a fonte oficial do passo (Sobrevivência)
+    > construir: viga | 6 m | VIGA                       a peça entra na obra, com a medida
+    > rodada: Presos | cavam um túnel                    o ponto entra junto com o "+1"
+    > cena: casa; Lucas triste; Caramelo deita           (Histórias) cenário e personagens
+    > close: Lucas chorando                              (Histórias) rosto bem grande, câmera lenta
+    > pausa: 1.5                                         (Histórias) a voz espera, o resto segue
+    > infografico: TEXTO | causas: A + B + C             fundo de planta técnica, desenho chapado
+    ESTILO: infografico                                  o vídeo todo no estilo infográfico
+
+  O VÍDEO PRENDE MAIS (o que o Celtic e o Edu Dark ensinam)
+  - 1º QUADRO = CAPA: nos animados o vídeo abre num close de quem diz o gancho, já reagindo, com
+    o título; nos fatos a 1ª imagem enche a tela.
+  - RITMO: 10 a 13 mudanças na tela a cada 10 s (cortes no ritmo das palavras nos fatos; câmera
+    que vai até o que é falado, close rápido na palavra forte e o rosto de quem fala num círculo
+    no canto das cenas em tela cheia, nos animados).
+  - SOM SEM BURACOS: a música sobe um pouco nos intervalos entre as falas e começa já no volume
+    dela (sem o "fade in" do começo da faixa).
+  - FINAL QUE EMENDA: o último quadro repete o primeiro, e o vídeo recomeça sem a pessoa notar.
+  - MEDIDOR: depois do render a Fábrica mede o próprio vídeo (mudanças na tela, rosto, queda do
+    som e emenda) e mostra no relatório o que não bateu a meta.
+  - NOTA DE RETENÇÃO: cada roteiro ganha uma nota (gancho, duas palavras fortes no começo, termos
+    explicados, virada no meio...), que aparece também na tela de aprovação.
+
+  PEDIDO NO FIM (no lugar de "segue o perfil" no meio do vídeo)
+  - Nenhum pedido no meio. No fim, logo antes do fecho e em até 2,5 s: "Se você curtiu, comenta
+    MÃE aí embaixo!", com uma palavra forte da própria história (linha PALAVRA:), que não repete
+    as dos últimos 30 vídeos. Vale também para os vídeos de fatos. A descrição repete o pedido
+    com a mesma palavra. Em Ajustes > Retenção: Pedido no fim (palavra, seguir, alternar ou não).
+
+  NARRAÇÃO E TEXTO NA TELA
+  - Números e símbolos por extenso na voz ("2000" = "dois mil", "3x" = "três vezes", "1/6" = "um
+    sexto", "14h30" = "catorze e trinta"), e a legenda igual à voz (Ajustes: Legenda igual à voz).
+  - Ações escritas na fala ("Pedron aponta o céu", "(rindo)") não são mais lidas: viram gesto.
+  - Termo difícil (smog, órbita, DNA) é explicado na mesma fala (Ajustes > IA: Explicar termos
+    difíceis). Roteiros mais densos, em linguagem simples, em pequenas missões (uma pergunta curta
+    e a resposta logo depois) e começando com duas palavras fortes.
+  - Texto no meio das bolhas e etiquetas pelo desenho das letras; "50 °C" sem quadradinho; letras
+    com acento que a fonte do giz não tem viram a letra sem acento (nunca somem: "rápido", não
+    "rpido").
+
+  CENAS ANIMADAS
+  - Os desenhos não ficam mais um em cima do outro (cada um com o seu espaço; mais de 4 coisas
+    trocam de composição no meio da cena).
+  - Balança com as coisas que a fala compara (não mais as mesmas 2 figuras) e prisma que muda com
+    a fala (luz branca vira arco-íris, laser não se divide, dois prismas...).
+  - Câmera leve nas cenas, até o que está sendo falado (nenhum quadro fica parado).
+
+  TÍTULOS, POSTS E CAPAS
+  - Título sem #, com uma palavra-chave em MAIÚSCULAS e até 50 caracteres, sem "Você sabia".
+  - Poucas hashtags: a 1ª é #shorts no YouTube e #foryou no TikTok.
+  - Os animados (Minuto Periódico) usam #minutoperiodico e @minutoperiodico; os fatos, os do Umbra.
+  - Capa ligada ao assunto: o desenho principal é o assunto do título, grande. Número sozinho
+    ("35") não vai mais para a capa.
+  - PACOTE DE POSTAGEM: textos\NOME_pacote.txt com 3 títulos e 3 capas para testar, a legenda
+    .srt, o comentário fixado e o vídeo relacionado.
+  - Fatos e Ciência: a descrição lista as fontes do roteiro.
+
+  POSTAGEM (Cronograma)
+  - UMA GRADE PARA CADA CANAL: Umbra (fatos) e Minuto Periódico (E se e Ciência), com o seletor
+    no topo; os horários de hoje viraram a grade do Umbra e o Minuto nasce com 11:00 e 17:00.
+    No máximo 2 vídeos por dia em cada canal.
+  - CONTAS DO CANAL: a conta que já estava ligada ficou com o Umbra. O Minuto Periódico começa
+    sem conta (só o lembrete): para postar sozinho nele, ligue a conta dele em Conexões > Postar
+    sozinho > Contas do canal. Um vídeo sempre sai pela conta do canal dele.
+  - REVISÃO DE 48 HORAS: anote views e quantos continuaram de cada vídeo (com a permissão de ler
+    as análises, as views vêm sozinhas: [postagem] ler_analises). O vencedor (3x o normal do
+    canal e mais de 80% de quem continuou) ganha o botão "Gerar 5 variações", que vão para as
+    Ideias; o 2º horário do dia puxa primeiro elas.
+  - TESTE DE HORÁRIOS: compara duas horas, um dia cada, por 3 dias de cada; "Manter" deixa fixo.
+  - NADA DE PRODUÇÃO EM MASSA: roteiro parecido demais com um dos últimos 30 do canal é
+    reescrito com outra história ([roteiro] semelhanca_maxima); e o roteiro só vira vídeo depois
+    que você aprovar (Roteiros > Aprovar; [roteiro] aprovar_antes).
+
+  AS IAS APRENDERAM
+  - GUIA_DE_VIRALIZACAO.txt (pasta da Fábrica): o que o PDF ensina, em blocos ([ROTEIRO],
+    [TITULO], [CAPA], [DESCRICAO]...). Toda IA da Fábrica recebe o bloco do que ela faz. Pode
+    editar.
+  - Temas com porta de entrada: com retenção parecida, ganham os temas que qualquer um entende.
+    Nas Ideias, a lupa abre a busca do YouTube com o tema.
+
+  ONDE LIGAR E DESLIGAR (Ajustes; tudo vem ligado, menos "ler as análises")
+    Geral > Retenção     Pedido no fim (Umbra e Minuto Periódico), Medidor e as metas, Último
+                         quadro = primeiro, Queda máxima do som
+    Geral > Áudio        Música sobe nas pausas, Música já no volume dela, Legenda igual à voz
+    Geral > IA           Explicar termos difíceis, perfil/marca/frase de cada canal, Repetir o
+                         pedido na descrição, Pacote de postagem
+    Geral > Vídeos       Aprovar roteiro antes de renderizar, Semelhança máxima
+    Vídeos antigos       Título no topo (0 = começa direto no assunto), Selo do Umbra, 1ª cena
+                         enchendo a tela, Vídeo antes de foto, Cortes no ritmo da fala,
+                         Infográfico quando faltar foto
+    Vídeos animados      Close no começo, Close na palavra forte, Rosto nas cenas, Câmera nas
+                         cenas e o bloco "Histórias animadas" (velocidade da voz, música, grade)
+    Conexões > Postar sozinho   Contas do canal e "ler as análises"
+  Os arquivos que a 3.3 muda (presets, cronograma, modelos de descrição, temas e pedidos das IAs)
+  ganharam uma cópia .bak33 antes da mudança.
+
+NOVO NA 3.2.1
+  - TAMANHO DA BOLINHA: em Ajustes > Vídeos animados > Nome de quem fala, "Tamanho da bolinha"
+    (em % do tamanho das letras do nome; 130 = um pouco maior que as letras). O sinal (+ − 0)
+    cresce junto e agora fica certinho no meio da bolinha, do mesmo tamanho em qualquer fonte.
+  - O NOME SEMPRE COM A FONTE DA LEGENDA: o nome de quem fala e o sinal da bolinha usam sempre a
+    mesma fonte (e o mesmo peso) da legenda; trocou a fonte da legenda, o nome troca junto. Se
+    a fonte não tiver alguma letra, ela vira a letra parecida que a fonte tem (em vez de sair
+    com outra fonte no meio).
+
+NOVO NA 3.2 (vídeos animados: ilustrar tudo o que eles falam)
+  - MAPA DO DESENHO: o "> mapa:" agora é no estilo dos bonecos (contorno grosso, cores chapadas),
+    e as coisas que a fala conta aparecem desenhadas EM CIMA do mapa, cada uma na hora em que
+    é dita: meteoro caindo com cratera e onda de choque, onda atravessando o oceano, avião
+    fazendo a rota, país pintado, gelo ou água cobrindo um lugar, área em volta no tamanho de
+    verdade, pessoas, calor, terremoto, furacão... com o nome de cada lugar numa etiqueta.
+    Lugares longe um do outro (ou "mundo") viram um GLOBO que gira até cada lugar quando ele é
+    citado (e acompanha o avião ou a onda); os outros, um mapa plano com zoom até o lugar.
+    No roteiro:   > mapa: onde | coisa em LUGAR | coisa de LUGAR -> LUGAR | ...
+        onde                        país, estado, cidade, oceano, continente ou "mundo"
+        coisa (o que faz) em LUGAR  meteoro cai em Yucatán | pessoas em Índia | calor em Cuiabá
+        coisa de LUGAR -> LUGAR     avião de São Paulo -> Lisboa | onda de Japão -> Havaí
+        destaque LUGAR              o país ou o estado pintado, piscando
+        coisa cobre LUGAR           gelo cobre Europa | água cobre Holanda
+        círculo de 500 km em LUGAR  a área em volta (no tamanho de verdade)
+        "texto" em LUGAR            uma etiqueta amarela (bom para números: "45 °C")
+    O jeito antigo continua valendo ("mapa: Varginha, MG | 1996", "mapa: Lisboa -> Salvador").
+    Os países, oceanos, continentes, estados e as cidades mais conhecidas já vêm na Fábrica; os
+    outros lugares ela procura no mapa (OpenStreetMap) uma vez e guarda.
+  - CENAS ANIMADAS MAIS COMPLETAS: cada desenho entra na hora em que a fala diz o nome dele, e o
+    que ele faz (some, explode, cai, derrete...) acontece quando a fala diz o verbo. Agora são
+    até 4 desenhos por cena, e "coisa -> coisa" põe uma seta de desenho animado de uma para a
+    outra (ex.: "cena: espaço; sol -> terra"). O que a fala cita e a cena esqueceu entra
+    sozinho (ex.: "8 minutos" vira um relógio).
+  - NÚMERO EM DESTAQUE: o número que a fala diz ("8 MINUTOS", "QUASE 1.700 KM/H") aparece num
+    selo amarelo no alto da cena animada, na hora em que é dito.
+  - A LOUSA DO LABORATÓRIO DESENHA A CONVERSA: quando os dois conversam, o que a fala cita
+    (o sol, o mar, um meteoro, o número...) aparece desenhado a giz na lousa do fundo, junto
+    com a voz. (Só com a legenda parada embaixo, para não ficar em cima dela.)
+  - DESENHOS NOVOS: terremoto, furacão e tornado (nas cenas, na lousa e no mapa).
+  - ONDE LIGAR E DESLIGAR: Ajustes > Vídeos animados > "Cenas e experimentos" (Completar as
+    cenas, Número em destaque no desenho, Desenhos na lousa do laboratório) e "Mapas" (Mapa do
+    desenho; desligado volta o mapa escuro de antes. Nome dos lugares).
+
+NOVO NA 3.1
+  - LEGENDA PARADA EMBAIXO: a legenda fica sempre no mesmo lugar, na parte de baixo da tela,
+    em todas as cenas (laboratório, lousa, cenas animadas, experimentos), sem pulo nem
+    tremida. Em Ajustes: "Legenda parada embaixo" (desligada, volta ao jeito antigo) e
+    "Altura da legenda parada" (72% = logo acima da descrição e dos botões do TikTok).
+  - O NOME DE QUEM FALA ("NEYTRON ESTÁ DIZENDO") fica logo acima da legenda, no mesmo estilo
+    dela (mesma fonte e cor), com a metade do tamanho e sem contorno; na frente, a bolinha da
+    cor do personagem com o sinal (+ próton, − elétron, 0 nêutron).
+  - ONDE MUDAR: nos vídeos animados, em Ajustes > Vídeos animados (as opções da aba geral de
+    Legendas não mudam os animados, por causa do preset da parte).
+      Legendas dos vídeos animados:
+        Legenda parada embaixo / Altura da legenda parada
+        Palavra falada em destaque  a caixa (ou a cor) que acompanha a voz; desligado = sem
+        Palavras-chave em destaque  a *palavra* do roteiro maior e colorida; desligado = igual
+                                    às outras
+        Números em destaque, Cor do texto, Contorno das letras (nenhum, fino, médio, grosso),
+        Sombra nas letras, Fundo atrás da legenda (nenhum ou caixa escura)
+      Nome de quem fala:
+        Mostrar o nome, Texto ("{nome} está dizendo", "{nome}, o {particula}"...), Tamanho
+        (em % da legenda), Cor (igual à legenda, cor de quem fala, branco ou amarelo), Bolinha
+        com o sinal, Contorno, Sombra, Fundo (nenhum, plaquinha escura ou plaquinha com borda)
+        e Espaço até a legenda.
+  - LOUSA DE PERTO: dá para desligar o zoom (vira corte seco) e a mão apontando (Ajustes >
+    Vídeos animados).
+  - VOZ SEM EMBOLAR COM NÚMEROS: a voz agora recebe todo número já escrito por extenso e
+    concordando ("duas horas", "duzentas pessoas", "mil e setecentos quilômetros"). Com muitos
+    números seguidos, algumas vozes embolavam, pulavam pedaços ou liam em inglês.
+  - NÚMEROS SIMPLES: na hora de fazer o vídeo, número comprido vira número redondo, na fala e na
+    legenda: "1.670 km/h" vira "quase 1.700 km/h", "5.778 graus" vira "quase 6 mil graus",
+    "149.600.000 km" vira "quase 150 milhões de km". Anos e datas ficam iguais. Em Ajustes,
+    na parte de Áudio: "Números simples".
+
+NOVO NA 3.0 (vídeos animados)
+  - SÓ OS DOIS APRESENTADORES FALAM: não existe mais narrador. Fala sem dono no roteiro vai
+    para um dos dois (eles se revezam), com a voz de cada um.
+  - LOUSA DE PERTO: quando um dos dois explica alguma coisa (o que antes era a fala do
+    narrador), a câmera dá um zoom na lousa do laboratório: só a lousa na tela, a explicação
+    aparece escrita a giz no ritmo da fala e a mão de quem fala aponta cada parte. Na volta
+    para o laboratório o zoom sai; duas lousas seguidas, o apagador limpa a anterior.
+    No roteiro:   > lousa: TÍTULO | coisa -> coisa | DESTAQUE
+        TÍTULO    escrito em cima e sublinhado (vazio: a palavra-chave da fala)
+        coisas    até 3 desenhos a giz (os mesmos da cena animada: terra, sol, foguete...),
+                  ligados por "->" ou lado a lado com "+"; "termometro: 200 °C" põe um rótulo
+        DESTAQUE  o número (arredondado), grande e num quadro (1.700 km/h, 200 °C)
+    Pode deixar partes vazias: a Fábrica completa com o que a fala diz. Botão "Ver a lousa de
+    perto" em Ajustes > Vídeos animados > Abertura do programa.
+  - SEM MEMES: as cenas "> meme:" viram uma reação no laboratório (o meme sem fala sai).
+  - GANCHO = O TEMA: o vídeo começa pela pergunta do título ("E se o Sol virasse um buraco
+    negro?"); se a 1ª fala não disser o tema, a Fábrica põe o título na frente dela.
+  - APRESENTAÇÃO COM A PARTÍCULA: "Eu sou o Pedron, o próton!" / "E eu sou o Elinton, o
+    elétron, e você está no Minuto Periódico!" ({particula} nas falas de Ajustes).
+  - TELA FINAL PEDINDO PARA SEGUIR: o pedido saiu do meio do vídeo e foi para o fim. Nos vídeos
+    animados, um dos dois pede na lousa ("Curtiu? Então segue o Minuto Periódico pra não perder
+    o próximo!") e aperta o botão de seguir; nos de Curiosidades, o botão aparece nos últimos
+    segundos. A fala fica em Ajustes ([programa] fala_seguir).
+  - "NEYTRON ESTÁ DIZENDO": a plaquinha em cima da legenda agora diz quem está falando.
+  - LEITURA DE NÚMEROS E FÓRMULAS: "1,4×10³" é lido "um vírgula quatro vezes dez elevado a três",
+    "200 °C" é "duzentos graus Celsius", "-40 ºF", "H2O", "km/h", "m²", "5.500", "10–20 km"...
+    tudo do jeito que se fala no Brasil (a legenda continua mostrando o símbolo).
+  - VOZES: quando o serviço de voz está ocupado, a Fábrica espera e tenta de novo com a MESMA
+    voz (antes, às vezes trocava a voz de um personagem). O sotaque vem da voz: use vozes do
+    Brasil. A biblioteca do ElevenLabs agora mostra só vozes do Brasil e "Testar as vozes"
+    avisa quando a voz de um personagem é de Portugal.
+  - ROTEIROS MAIS CLAROS: o pedido para a IA segue uma ordem simples (pergunta, resposta curta,
+    o porquê na lousa, o que acontece, um experimento, a revelação e a resposta final).
+  - CENAS ANIMADAS MAIS ILUSTRADAS: linhas de velocidade em quem voa ou cai, setas em quem gira,
+    cresce ou encolhe, tracinhos em quem treme e ondas de calor em quem esquenta.
+  - EFEITOS SONOROS um pouco mais baixos (a voz aparece mais).
+  Para voltar ao jeito antigo: [elenco] so_apresentadores = nao, memes = sim e
+  [programa] pedido_seguir = nao.
+
+NOVO NA 2.3
+  - ABERTURA DO PROGRAMA (Minuto Periódico) em todo vídeo com o elenco:
+      1. o GANCHO: quem abre o vídeo diz o tema ("E se a Lua sumisse?") — a IA escreve;
+      2. a APRESENTAÇÃO, que a Fábrica coloca sozinha logo depois do gancho:
+           quem disse o gancho: "Eu sou Neytron!"
+           o outro:             "E eu sou Pedron, e você está no Minuto Periódico!"
+      3. e o vídeo continua.
+    Não precisa escrever a apresentação no roteiro (se ela já estiver lá, a Fábrica não põe
+    de novo). As falas e o nome do programa ficam em Ajustes > Vídeos animados > Abertura do
+    programa ([programa] no config.ini). Com narração gravada (áudio seu), ela não entra.
+  - LOUSA DA ABERTURA: durante o gancho e a apresentação, a lousa do laboratório aparece apagada
+    e mostra a logo do programa, o título do vídeo escrito a giz e os apresentadores ("com
+    NEYTRON e PEDRON"). Tudo isso faz parte do cenário: sai junto com o resto do quadro, na
+    transição para a cena seguinte. Nessas cenas a legenda desce para a frente da bancada.
+    A logo é o arquivo bonecos\logo_programa.png: para usar outra, troque por uma imagem PNG de
+    fundo transparente. Botão "Ver a lousa da abertura" para ver como fica. Com a lousa ligada,
+    o título não aparece mais por cima da cena (a opção antiga "Título por cima" só vale com a
+    lousa desligada).
+
+NOVO NA 2.2
+  - ELENCO NOVO nos vídeos animados (parte E se...?): três partículas do átomo, cada uma
+    com a personalidade da sua carga:
+      PEDRON (o próton, +)    o otimista: vermelho, de cachinho, acha tudo incrível
+      ELINTON (o elétron, -)  o pessimista: pequeno, azul, flutua num anel de faíscas, espera o pior
+      NEYTRON (o nêutron, 0)  o estoico: cinza, de cavanhaque e mãos para trás, nada o abala
+    Só dois aparecem em cada vídeo, e a dupla muda a cada vídeo (Pedron + Elinton, depois
+    Elinton + Neytron, depois Neytron + Pedron...). A linha BONECOS: P E no topo do roteiro
+    escolhe a dupla; em Ajustes > Vídeos animados > Personagens dá para deixar uma fixa.
+  - LABORATÓRIO: as conversas acontecem num laboratório com tabela periódica, átomo de neon
+    (com os elétrons girando), lousa (a legenda aparece nela), frascos borbulhando e bancada.
+  - CENAS ANIMADAS NA TELA TODA: quando a fala ilustra o que acontece, os personagens saem
+    e a cena animada (espaço, mar, cidade...) ocupa a tela inteira, com a voz de quem fala
+    (o nome dele aparece em cima da legenda) ou a do narrador, nos exemplos e explicações.
+  - EXPERIMENTOS NA BANCADA: quem fala faz um experimento para mostrar a ideia e o outro
+    reage do jeito dele: ímã, vulcão, circuito com lâmpada, béquer que muda de cor, balança,
+    prisma (arco-íris), pêndulo, queda (gravidade), foguete, aquecer (ferver), gelo
+    derretendo, balão enchendo, planta crescendo, átomo, microscópio e cronômetro.
+  - A palavra falada fica na cor de quem fala (Pedron vermelho, Elinton azul, Neytron
+    verde-água). Cada um tem a sua voz, o seu tom e a sua velocidade (Ajustes > Vídeos
+    animados > Personagens; vozes da Microsoft ou do ElevenLabs).
+  - A IA escreve os roteiros já com a dupla do vídeo, as personalidades, as cenas animadas
+    e os experimentos. Roteiros antigos (A e B) continuam funcionando: A vira o primeiro da
+    dupla e B o segundo.
+  - Prévia em vídeo: escolha a dupla ao lado do botão "Gerar a prévia".
+  - COMEÇO NO ESTILO DOS REELS nos vídeos de Curiosidades (Ajustes > Vídeos antigos >
+    Começo do vídeo): cortes rápidos com zoom no gancho, no ritmo das palavras, e a
+    palavra-chave do gancho (*entre asteriscos*) batendo na tela toda, gigante e em 3D, com
+    partículas voando, um "whoosh" e um impacto. Quando a palavra tem desenho (dinheiro,
+    foguete, lua...), ele entra girando como uma moeda. Botão "Ver as cartelas" para ver
+    como fica. Vale para os roteiros novos e também para os antigos (é só produzir de novo).
+  - CENAS ANIMADAS REDESENHADAS: os cenários da tela toda (espaço, noite, céu, mar, cidade,
+    natureza, gelo, calor, laboratório, lousa) e os 52 desenhos ganharam contorno grosso,
+    sombra e camadas, no mesmo estilo dos experimentos. A cena de laboratório usa o próprio
+    laboratório dos personagens. A lua de enfeite some quando a cena é "a Lua some".
+  - BÉQUER CONSERTADO: o líquido não sai mais para fora do vidro, o tubo de ensaio fica
+    preso num suporte com garra e despeja um fio de líquido, a fumaça é clara e o frasco da
+    prateleira não aparece mais através do vidro. O vidro de todos os experimentos ficou
+    transparente de verdade (antes as bolhas e os brilhos "furavam" o líquido).
+  - ERROS COM DETALHES: se a voz de um personagem falhar (voz da biblioteca do ElevenLabs no
+    plano grátis, limite do mês, chave, internet...), o vídeo sai com outra voz no lugar e o
+    registro diz qual falhou e por quê. O motivo técnico de cada falha fica em
+    _cache\erros.log (botão "Ver detalhes" na mensagem de erro). Em Ajustes > Vídeos
+    animados > Personagens, o botão "Testar as vozes" testa as três e deixa ouvir cada uma.
+  - Nomes dos personagens no roteiro: "Pedron:", "Elinton:" e "Neytron:" (ou P:, E:, N:).
+  - NOME DE QUEM FALA logo acima da legenda, em todas as cenas (laboratório, experimentos e
+    cenas animadas), quando a opção "Nome de quem fala" está ligada.
+  - TÍTULO NO COMEÇO dos vídeos do E se...?: nos 3 primeiros segundos, o título no estilo do
+    desenho (letreiro 3D) com os apresentadores embaixo ("COM Pedron E Elinton", com a carinha
+    de cada um). Opção "Título no começo" em Ajustes > Vídeos animados > Personagens.
+  - CAPAS E THUMBS NO ESTILO DO DESENHO: a capa automática dos vídeos animados mostra o
+    cenário do vídeo, o desenho principal e a dupla reagindo, com o título em letreiro 3D. Na
+    aba Thumbs há o estilo novo "Desenho" (os vídeos animados já abrem nele, inclusive os feitos
+    antes desta versão, se o roteiro ainda existir).
+
+NOVO NA 2.1
+  - VÍDEOS ANIMADOS 100% ANIMAÇÃO: a parte E se...? não usa mais foto nem desenho de IA.
+    O quadro em cima dos bonecos mostra um CENÁRIO animado (espaço, céu, noite, mar,
+    cidade, natureza, gelo, calor, laboratório, lousa) com coisas que se mexem: a Terra
+    gira, a Lua some, o carro atravessa, o foguete decola, milhões de pessoas aparecem...
+    São mais de 50 desenhos feitos pela própria Fábrica (Ajustes > Vídeos animados >
+    "Ver os desenhos do quadro"). A IA de texto escreve no roteiro o que aparece em cada
+    cena; sem isso, a Fábrica escolhe pelo que a fala diz. Cena de foto/vídeo/desenho num
+    roteiro de E se...? vira os bonecos com o quadro animado (e a fala vira da B).
+  - Os bonecos ficaram mais vivos: quem ouve balança a cabeça, a B aponta para o quadro,
+    o palco brilha, e o botão SEGUIR fica em cima do quadro (não tampa o desenho).
+  - AJUSTES EM 3 ABAS: "Vídeos antigos" (Curiosidades), "Vídeos animados" (E se...?) e
+    "Geral". As legendas dos vídeos animados têm ajustes só delas.
+  - VOZES DOS BONECOS: todas as vozes da Microsoft e do ElevenLabs (as da sua conta e as
+    da biblioteca do ElevenLabs em português, que vão para a sua conta com um clique).
+    No plano grátis do ElevenLabs os áudios não podem ir para vídeo monetizado.
+  - PRÉVIA EM VÍDEO da animação (Ajustes > Vídeos animados > "Gerar a prévia"): três
+    falas com os bonecos, as vozes, a legenda e a música escolhidos (uns 20 a 40 s).
+  - MÚSICAS: 4 trilhas originais da Fábrica para os vídeos animados (pasta
+    musicas\animacao: Curiosidade leve, Desenho animado, Mistério divertido, Laboratório),
+    livres para usar. Escolha a música de cada parte em Ajustes (com botão de ouvir) ou de
+    um vídeo só no botão "Música" do editor de roteiros (vira a linha MUSICA: no topo).
+  - O aviso "ILUSTRAÇÃO FEITA POR IA" não aparece mais na tela (dá para ligar em Ajustes >
+    Vídeos antigos > Ilustrações por IA). O vídeo continua marcado como IA no YouTube e no
+    Instagram; no TikTok, ligue "conteúdo gerado por IA" ao postar.
+  - Texto do número animado (ex.: "MILHÕES DE ANOS") não sai mais cortado: diminui até caber.
+
+NOVO NA 2.0
+  - DUAS PARTES: "Curiosidades" e "E se...?". A parte aberta muda a cor da janela e
+    mostra só as ideias, os roteiros, os vídeos e as thumbs dela. Os vídeos saem em
+    prontos\curiosidades e prontos\hipoteticos, cada uma com videos, thumbs e textos
+    (os vídeos de antes vão sozinhos para prontos\curiosidades na primeira vez).
+  - BONECOS ANIMADOS (parte E se...?): Tico (o curioso, laranja) e Nina (a cientista
+    de óculos). Desenhados pela própria Fábrica (personagens originais, sem copiar
+    ninguém): piscam, respiram, mexem a boca no ritmo da voz, mudam de expressão
+    (feliz, rindo, surpreso, assustado, bravo, triste, pensativo, confuso), apontam
+    para o desenho... Cada um fala com a sua voz. Em cima deles aparece um QUADRO com
+    o desenho do que está sendo explicado (feito por IA) ou, sem IA, um balão com a
+    palavra-chave. Nomes, cores, vozes e tom: Ajustes > Bonecos ("Ver os bonecos").
+  - MEMES: "> meme: descrição | TEXTO" faz uma imagem de reação com o texto de meme
+    em cima (sem IA de desenho, o próprio boneco vira o meme).
+  - Cada parte pode ter o seu PRESET de edição (Ajustes > Presets: "Curiosidades usa"
+    / "E se...? usa"). A E se...? já vem com o preset "Bonecos (E se...?)": cores vivas,
+    sem filtro escuro.
+
+NOVO NA 1.9
+  - GERAR TUDO SOZINHO (botão no topo da barra lateral): diga quantos vídeos e, se
+    quiser, um assunto. A IA escolhe o tema (de preferência uma ideia sua que já tem
+    fonte na Wikipédia), escreve o roteiro, confere os fatos e monta o vídeo, um de
+    cada vez. Precisa de uma IA automática (o Gemini é grátis).
+  - FILA (aba nova): escreva vários temas (um por linha) e a Fábrica escreve um
+    roteiro de cada vez, na ordem, e (se quiser) já produz cada vídeo. Dá para mudar
+    a ordem, pausar, cancelar o que está sendo escrito e tentar de novo. "Escrever
+    roteiros" na aba Ideias também manda para a fila.
+  - MAIS VISTOS (aba nova): os vídeos que mais deram certo em canais de referência
+    (Você Sabia?, Ciência Todo Dia, Fatos Desconhecidos, Nerdologia — mude em
+    "Canais") e o que eles têm em comum: duração, jeito do título, palavras e começos
+    que se repetem, dia da semana. "Ideias com IA" transforma esses padrões em ideias
+    para o seu canal (sem copiar os temas) e você marca quais vão para a aba Ideias.
+    Sem chave ela mostra os 15 vídeos mais recentes de cada canal; com a chave grátis
+    da API do YouTube (Conexões > YouTube), os mais vistos de todos os tempos.
+  - POSTAR SOZINHO (Conexões): o YouTube posta sozinho nos horários do Cronograma; o
+    Instagram (beta) publica na hora se a Fábrica estiver aberta. Ver o item 11.
+  - Em Vídeos prontos: "Postar agora" / "Agendar" no YouTube e no Instagram, e
+    "Copiar e abrir o TikTok Studio".
+
+NOVO NA 1.8 (o que mudou para os vídeos darem mais views qualificadas)
+  - FATOS COM FONTE: a IA escreve em cima do artigo da Wikipédia do tema e depois
+    confere cada fato com a fonte (o que não estiver lá é corrigido ou marcado no
+    roteiro). Ideias ganham o selo "✓ fonte".
+  - NOTA DE RETENÇÃO embaixo do roteiro: gancho curto e curioso, primeira cena com
+    imagem forte, ritmo, duração, final que emenda no começo (loop), cenas variadas
+    (vídeo "de molde" perde alcance e não monetiza), legenda fora dos botões do app.
+  - PEDIDO DE SEGUIR NO PICO: um botão "SEGUIR" animado aparece na cena mais forte do
+    vídeo (a que prende mais), e não no fim, quando metade já saiu (Ajustes > Retenção).
+  - MAPA DO MUNDO: "> mapa: Pripyat, Ucrânia", "> mapa: Lisboa -> Salvador" (rota).
+  - JOGOS: "> jogo: GTA V" busca prints oficiais na loja Steam (do jogo certo).
+  - DESENHO DO QUE ESTÁ SENDO DITO: a IA de desenho (Cloudflare grátis, Gemini ou
+    Pollinations) e a IA confere se a foto achada combina com a frase.
+  - LAYOUT DE REFERÊNCIA: preset "Referência (cartão)" (imagem num cartão
+    arredondado, fundo de grade e legenda que acende palavra por palavra).
+  - HASHTAGS por rede (Instagram no máximo 5), variando entre um vídeo e outro.
+
+NOVO NA 1.7
+  - CRONOGRAMA: aba nova com os dias e horários de postar. A Fábrica põe os vídeos
+    prontos em cada horário (na ordem da fila), mostra o que vai em cada um, copia o
+    texto de cada rede, marca "Postei"/"Agendei" e avisa quando chegar a hora.
+  - VOZES FAVORITAS e VOZ ALEATÓRIA: marque vozes com a estrela (aba Voz) e ligue
+    "Voz aleatória" para cada vídeo sair com uma voz sorteada entre as favoritas.
+  - PRESETS DE EDIÇÃO (Ajustes): guarde o visual e o som do vídeo com um nome e volte
+    a ele num clique (a voz pode ir junto).
+  - PASTAS SEPARADAS: dentro de "prontos" agora há videos, thumbs e textos. Os vídeos
+    que já estavam lá são organizados sozinhos na primeira vez que a Fábrica abre.
+
+NOVO NA 1.6
+  - LEGENDA NO TEMPO DA VOZ: até a 1.5, em alguns PCs o som do vídeo pronto perdia
+    uns 3 segundos em várias trocas de cena (o FFmpeg novo reiniciava a mistura do
+    áudio), e a voz corria na frente das legendas. Agora o áudio é misturado num passo
+    separado e conferido no vídeo pronto. Vídeos feitos antes: produza de novo.
+  - THUMBS: aba nova para fazer a capa (vertical) e a thumb do YouTube (horizontal).
+  - PRÉVIA ANIMADA em Ajustes: voz, legendas, movimento, cortes e som, na hora.
+
+
+1) INSTALAR (uma vez só)
+---------------------------------------------------------------------
+- Python 3.10 ou mais novo. No PowerShell:
+      winget install -e --id Python.Python.3.12
+  (ou baixe em python.org e MARQUE "Add python.exe to PATH")
+- Dê dois cliques no Fabrica.bat. Na primeira vez ele instala o resto sozinho
+  (edge-tts e Pillow) e depois abre a janela da Fábrica. A janela é aberta pelo
+  Microsoft Edge em "modo aplicativo" (sem abas nem barra de endereço), com o mesmo
+  visual do Baixador. Fechou a janela, a Fábrica fecha junto (se estiver produzindo
+  um vídeo, ela termina o vídeo antes; abrir de novo mostra o andamento).
+- Se a barra lateral mostrar "Falta o FFmpeg", clique em "Instalar": a Fábrica
+  instala o FFmpeg (o motor que monta os vídeos) pelo winget.
+- RECOMENDADO: abra a página CONEXÕES e conecte as 2 contas grátis:
+    Pixabay  -> vídeos e fotos de fundo em boa qualidade
+    Gemini   -> a IA escreve ideias, roteiros e descrições sozinha
+  Cada cartão tem o passo a passo, o botão que abre o site certo e um campo para
+  colar a chave. "Testar e salvar" confere a chave na hora (chave errada não é
+  salva). As chaves ficam só no seu PC, no config.ini.
+  Sem chave a Fábrica funciona igual, mas só com FOTOS (Openverse + Wikimedia) e a
+  IA no modo copiar e colar.
+
+
+2) A IA (ideias e roteiros)
+---------------------------------------------------------------------
+Em Conexões (ou Ajustes > IA) você escolhe quem escreve:
+  - Manual (padrão, grátis, sem chave): a Fábrica copia o pedido, abre o
+    Claude/ChatGPT/Gemini no navegador, você cola, copia a resposta e cola
+    de volta na Fábrica. Dá para pedir até 3 roteiros de uma vez.
+  - Gemini (automático e GRÁTIS): Conexões > Google Gemini (pegue a chave em
+    https://aistudio.google.com/apikey, cole e clique em Testar e salvar).
+    "Modelo = auto" escolhe sozinho o modelo "flash" mais novo.
+    O plano grátis tem limite por minuto e por dia (se aparecer
+    "limite de uso atingido", espere um pouco).
+  - Claude (automático, pago por uso): chave em https://console.anthropic.com
+  - Outro (OpenAI): qualquer serviço compatível com a API da OpenAI
+    (Groq, OpenRouter, um servidor seu...). Preencha o endereço base que
+    termina em /v1, a chave (se tiver) e o nome do modelo.
+  Use "Testar a IA" (Ajustes > IA) para conferir se está tudo certo (testa a principal e a reserva).
+
+IA RESERVA (recomendado): o Gemini grátis às vezes responde "sobrecarregado"
+(HTTP 503). Isso é do lado do Google e costuma passar em minutos. A Fábrica tenta de
+novo, troca para outro modelo do Gemini e, se ainda falhar, passa sozinha para a
+IA reserva: qualquer outra que estiver conectada (ex.: Groq grátis em Conexões >
+Outra IA compatível, endereço https://api.groq.com/openai/v1 + a chave). O modelo do
+Groq é escolhido sozinho. O registro mostra quem escreveu, e o topo do roteiro também.
+Dá para desligar em Ajustes > IA > "IA reserva".
+
+O roteiro segue a estrutura que mais segura gente nos vídeos curtos:
+  gancho (até 12 palavras) -> contexto -> virada -> escalada -> revelação -> pergunta.
+Cada cena tem uma palavra-chave *entre asteriscos*: na tela ela entra sozinha, grande,
+com um zoom na imagem. Depois que a IA escreve, a Fábrica faz uma REVISÃO AUTOMÁTICA
+(marca a palavra-chave que faltou, iguala a "> frase:" à narração, limita telas escuras
+e ilustrações) e anota o que mudou no topo do roteiro ("// revisão: ..."). O botão
+"Revisar" do editor faz a mesma revisão em qualquer roteiro.
+
+O pedido que vai para a IA está no arquivo PROMPT_PARA_IA.txt — pode editar
+(tom, tamanho, regras). As ideias ficam guardadas em temas.json.
+
+IMPORTANTE: IA erra fatos. Todo roteiro escrito por IA ganha a linha
+"// GERADO POR IA — confira os fatos" e a linha "// FONTE:" com onde conferir.
+Leia antes de gerar o vídeo.
+
+
+3) USAR (a janela da Fábrica)
+---------------------------------------------------------------------
+- IDEIAS: "Gerar ideias" (com um assunto opcional e a série). Marque as
+  melhores (quadradinho no canto) e clique em "Escrever roteiros". Ligue "já gerar
+  os vídeos" para a Fábrica emendar direto na produção. Cada ideia mostra se já tem
+  roteiro, vídeo ou se já foi postada.
+- ROTEIROS: lista à esquerda e editor colorido à direita (Ctrl+S salva; ele também
+  salva sozinho). Cenas em vermelho, animações em roxo, letreiros em azul e a
+  *palavra-chave* em amarelo.
+    "+ Cena"          coloca uma cena pronta (mapa, número, jornal...)
+    "Revisar"         a revisão automática (mostra o que vai mudar antes)
+    "Produzir vídeo"  monta o vídeo deste roteiro
+  Embaixo do texto aparece a duração estimada (verde = dentro do tamanho escolhido).
+  A barra de baixo mostra o andamento, tem Cancelar e o Registro (o log).
+- VÍDEOS PRONTOS: clique num vídeo para assistir ali mesmo, copiar o texto de cada
+  rede (TikTok, Instagram, YouTube título e descrição), refazer a descrição e marcar
+  como postado. "Abrir pasta" abre a pasta dos vídeos, das thumbs ou dos textos da
+  parte aberta. A pasta onde os vídeos são salvos aparece na barra lateral ("Trocar
+  pasta"; a opção GOOGLE DRIVE aparece quando o Google Drive para computador está
+  instalado: os vídeos vão direto para o Drive e aparecem no celular).
+  Embaixo do texto: "Postar agora"/"Agendar" (YouTube e Instagram conectados) e
+  "Copiar e abrir o TikTok Studio".
+- FILA: vários temas, um roteiro de cada vez (veja NOVO NA 1.9).
+- MAIS VISTOS: os campeões dos canais de referência e as ideias da IA (NOVO NA 1.9).
+- THUMBS: escolha o vídeo na lista e monte a capa:
+    Fundo   quadros do vídeo SEM legenda (marcados em verde; a Fábrica guarda 1 por
+            cena ao produzir), quadros do vídeo pronto ou uma imagem do seu PC.
+            Com zoom, arraste a imagem na prévia para enquadrar.
+    Texto   curto (2 a 5 palavras). A palavra entre *asteriscos* ganha cor.
+            "Sugerir textos" pede ideias à IA (ou usa o título, sem IA).
+    Estilo  Impacto, Faixa, Mistério ou Contraste; cor, tamanho, posição, fonte,
+            selo da série e um círculo/seta para apontar algo (clique na imagem).
+    "Áreas seguras" mostra o que o perfil do Instagram corta (quadrado 3:4) e onde
+    ficam os botões e a legenda do TikTok/Reels. "Salvar thumb" grava na pasta
+    thumbs: nome_capa.jpg (vertical 1080x1920) e nome_thumb_youtube.jpg (1280x720).
+    O estilo que você salvar vira o padrão das capas automáticas dos próximos vídeos.
+    Onde usar: Instagram (Editar capa > adicionar do rolo da câmera), TikTok (Editar
+    capa > Enviar) e YouTube Studio (thumb do vídeo; nos Shorts, só para canais
+    liberados pelo YouTube).
+- CRONOGRAMA: escolha os horários da semana (dias, hora e redes: TikTok, Instagram,
+  YouTube). Para começar, use uma sugestão ("1 vídeo por dia" às 19h ou "2 por dia"
+  às 12h e 19h; no Brasil o uso das redes cresce no fim do dia) e depois ajuste pelo
+  horário em que os SEUS seguidores aparecem (análises do TikTok Studio, painel
+  profissional do Instagram e YouTube Studio).
+    Agenda   o que vai em cada horário dos próximos dias. "Copiar" pega o texto da
+             rede; "Postei" (ou "Agendei", se for para mais tarde) marca o vídeo naquela
+             rede e a fila anda. "..." tem Pular este horário e Tirar da fila.
+             Cada rede anda sozinha: com 2 horários no TikTok e 1 no YouTube, o TikTok
+             avança mais rápido na fila.
+    Fila     a ordem dos vídeos (os novos entram no fim). Setas mudam a ordem.
+    Topo     a próxima postagem, quantos vídeos estão na fila e quantos FALTAM para
+             cobrir os próximos 7 dias.
+    Lembretes  com a Fábrica aberta, um aviso aparece na hora (ou X minutos antes); dá
+             para ligar a notificação do Windows. Para o celular: "Horários (toda
+             semana)" salva um arquivo .ics na pasta Downloads; importe no Google Agenda
+             pelo computador (calendar.google.com > Configurações > Importar e exportar).
+             Os horários aparecem na agenda do celular; se o aviso não vier junto, ligue
+             as notificações dessa agenda.
+    Dica: dá para deixar agendado sem estar on-line na hora. TikTok: pelo site (TikTok
+    Studio), até 10 dias antes. Instagram (conta profissional): "Programar" nas
+    configurações avançadas do Reel. YouTube: "Agendar" na etapa Visibilidade do YouTube
+    Studio. Depois marque "Agendei" na Fábrica.
+- VOZ: escolha e ouça as vozes, ajuste velocidade e tom, ou use o ElevenLabs.
+    Estrela      marca a voz como favorita ("Só favoritas" filtra a lista).
+    Voz aleatória  cada vídeo sai com uma voz sorteada entre as favoritas (passa por
+                 todas antes de repetir e nunca repete a do vídeo anterior). Com menos
+                 de 2 favoritas, sorteia entre as vozes em português do Brasil. Roteiro
+                 com VOZ: no topo continua com a voz dele. A voz usada aparece no vídeo
+                 (Vídeos prontos) e no registro.
+- CONEXÕES: as chaves (Pixabay, Gemini, ElevenLabs, Pollinations, Claude...).
+- AJUSTES: tudo salva na hora. Legendas, edição, áudio, IA e o botão para criar um
+  atalho na Área de Trabalho. PRESETS DE EDIÇÃO (no topo): "Salvar os ajustes atuais
+  como preset" guarda legendas, fonte, cores, movimento, cortes, filtros, música e
+  efeitos com um nome (marque "Guardar também a voz" para levar a voz junto). Clique
+  num preset para aplicar; "Desfazer" volta como estava. O "Padrão da Fábrica" volta
+  tudo ao de fábrica (sem mexer na voz). Os presets ficam em presets.json. A PRÉVIA ANIMADA ao lado mostra uma cena de exemplo
+  feita pelo mesmo motor do vídeo (voz, legenda palavra por palavra, zoom, cortes,
+  filtros e som): mude um ajuste e ela muda na hora. Botões: tocar/pausar, som
+  (vem desligado) e trocar as fotos (usa as que a Fábrica já baixou para você).
+- Na pasta dos vídeos (a "prontos" ou a que você escolher) você recebe, para cada roteiro,
+  dentro da pasta da parte (curiosidades ou hipoteticos):
+      videos\nome.mp4               o vídeo
+      thumbs\nome_capa.jpg          capa vertical (feita sozinha; refaça na aba Thumbs)
+      thumbs\nome_thumb_youtube.jpg thumb horizontal (só se você salvar na aba Thumbs)
+      textos\nome_descricao.txt     o texto pronto do TikTok, do Instagram e do YouTube
+      textos\nome_creditos.txt      de onde veio cada imagem
+  e, na raiz:  painel.html          todos os vídeos com botões "copiar" para cada rede
+  Os horários do Cronograma ficam em cronograma.json; as marcações de "postado", em
+  prontos\_postados.json.
+- Janela antiga (caso a nova não abra): rode   Fabrica.bat classica
+- Modo antigo, no cmd: abra o cmd nesta pasta e rode   Fabrica.bat texto
+
+
+4) FORMATO DO ROTEIRO
+---------------------------------------------------------------------
+TITULO: O dia em que o Mappin acabou        <- aparece no topo e na capa
+SERIE: Arquivo Perdido                      <- opcional: etiqueta acima do título
+VOZ: pt-BR-AntonioNeural                    <- opcional
+MUSICA: trilha_sombria.mp3                  <- opcional ("nenhuma" = sem música)
+
+> wiki: Edifício Mappin São Paulo           <- o que aparece na tela
+@ São Paulo, 1999                           <- texto digitado na tela (não é narrado)
+Em *1999*, o Mappin fechou as portas.       <- o que a voz narra (*palavra* = destaque)
+
+POST:                                       <- dados para a descrição dos posts:
+GANCHO: Você sabia que o Mappin faliu?
+EXPLICACAO: A maior loja de SP fechou em 1999 com dívidas bilionárias.
+PERGUNTA: Você chegou a conhecer o Mappin?
+AREA: historia
+ASSUNTOS: mappin, saopaulo
+(o POST antigo, com legenda e #hashtags livres, também funciona)
+
+Tipos de cena depois do ">":
+  FUNDOS
+  > video: termos      vídeo do Pixabay (termos em INGLÊS)
+  > foto: termos       foto do Pixabay ou do Openverse (em inglês)
+  > wiki: termos       foto histórica da Wikimedia (ganha cor de filme antigo)
+  > termos             tenta vídeo, depois foto, depois Wikimedia
+  > ... #2             pega o 2º resultado (troque o número se não gostar)
+  > arquivo.jpg        um arquivo seu da pasta "midias" (foto ou vídeo)
+  > escuro             fundo escuro (bom para a revelação)
+  >                    (vazio) repete a imagem da cena anterior
+  ANIMAÇÕES (desenhadas pela Fábrica)
+  > mapa: Varginha, MG | janeiro de 1996        mapa do Brasil com zoom e pino
+  > numero: R$ 1,2 bilhão | em dívidas          número subindo na tela
+  > linha do tempo: 1913 Fundação | 1999 Fim    marcos aparecendo um a um
+  > jornal: MANCHETE | linha fina | 1999        página de jornal girando
+  > frase: e ninguém explicou                   frase de impacto, palavra por palavra
+  > mapa: Pripyat, Ucrânia                     fora do Brasil: mapa do mundo
+  > mapa: Lisboa -> Salvador                    rota entre dois lugares
+  JOGOS
+  > jogo: GTA V                                 prints oficiais do jogo (loja Steam)
+  > jogo: GTA V | car chase                     a IA escolhe o print que combina
+  PARTE E SE...? (o roteiro tem a linha MODO: hipoteticos; tudo é animação)
+  BONECOS: P E                                  (no topo) a dupla do vídeo: P, E ou N
+  > lab: P surpreso, E desanimado               os dois conversando no laboratório
+  P: E se a Lua sumisse?                        quem fala vem no começo (P:, E: ou N:)
+  > cena: espaço; terra gira; lua some          cena animada na tela toda, sem eles
+  E: As noites iam ficar bem mais escuras.      (com a letra: a voz dele; sem: o narrador)
+  > experimento: ímã | atrai os clipes          quem fala faz o experimento na bancada
+  > meme: chocado | NINGUÉM ESPERAVA            quem fala bem grande, com o texto de meme
+  "cena:" = um cenário (espaço, céu, noite, mar, cidade, natureza, gelo, calor,
+  laboratório, lousa) e até 3 coisas com o que elas fazem (gira, para, some, explode,
+  cai, sobe, voa, cresce, encolhe, derrete, treme, pulsa, orbita, brilha, apaga, congela,
+  esquenta, muitos). Ex.: "cena: mar; onda cresce; navio treme", "cena: muitas pessoas".
+  Experimentos: ímã, vulcão, circuito, béquer, balança, prisma, pêndulo, queda, foguete,
+  aquecer, gelo, balão, planta, átomo, microscópio, cronômetro (béquer: "azul vira rosa").
+  Expressões: neutro, feliz, rindo, surpreso, assustado, bravo, triste, pensativo,
+  confuso, desanimado (cada um faz do seu jeito). Nas cenas de número e mapa a fala é do
+  narrador, a não ser que comece com "P:", "E:" ou "N:".
+  Roteiros antigos: "> boneco: A surpreso" vira o laboratório (A = o 1º da dupla, B = o 2º).
+  MUSICA: animacao/misterio_divertido.mp3       (no topo) a música deste vídeo
+  DESENHO POR IA
+  > ilustracao: abandoned hospital at night     desenho feito por IA
+      Use só quando não existir foto real (só nos vídeos antigos). Ao postar no
+      TikTok, marque o vídeo como conteúdo de IA. Quem desenha: Cloudflare
+      (grátis, rápido: Conexões > Cloudflare), Gemini ou Pollinations (sem chave, mas
+      lento: ~45 s entre desenhos). Se falhar, a cena usa uma foto comum.
+Linhas começando com // são comentários.
+
+Dicas de edição que a Fábrica já faz sozinha:
+  - legendas animadas: o bloco entra com um pulo, a caixa amarela desliza de palavra
+    em palavra e a *palavra-chave* entra sozinha, grande, com uma pancada
+  - zoom rápido + tremidinha na imagem quando a *palavra-chave* é falada
+  - fotos deitadas "flutuam" sobre o próprio fundo borrado, cada camada num ritmo
+    (efeito de profundidade); fotos em pé ocupam a tela toda
+  - troca de imagem a cada ~3 s (Ajustes > Vídeos > "Trocar a imagem a cada")
+  - transições variadas: chicote (whip), zoom, escurecer, luz quente, flash, glitch
+  - se uma busca não acha nada, a Fábrica tenta termos mais simples e, em último
+    caso, pede uma ilustração para a IA (no máximo 2 por vídeo)
+  - "impacto" no começo, efeitos nas animações, música que abaixa na fala
+  - barrinha de progresso no topo
+
+
+5) NARRAÇÃO — 3 jeitos
+---------------------------------------------------------------------
+a) AUTOMÁTICA E GRÁTIS (padrão): vozes neurais da Microsoft (edge-tts).
+   Ouça todas na página Voz (botão ▶) e ajuste velocidade e tom ali mesmo.
+   Obs.: é um serviço gratuito e não oficial. Se o canal crescer e
+   monetizar, considere migrar para a opção b.
+
+b) ELEVENLABS (a mais realista): chave em Conexões; na página Voz > ElevenLabs
+   aparecem as vozes da sua conta (▶ para ouvir, clique para escolher). Sem voz
+   escolhida, a Fábrica usa uma da sua conta (de preferência em português).
+   O plano GRÁTIS não permite uso comercial. Para monetizar, precisa do
+   Starter (cerca de US$ 6/mês) ou superior.
+
+c) SUA VOZ (ou um áudio pronto de qualquer IA/CapCut):
+   grave e salve com o MESMO nome do roteiro:
+      roteiros\mappin.txt  +  roteiros\mappin.mp3
+   A Fábrica usa o áudio automaticamente e corta as cenas no tempo da sua fala.
+   Para a legenda ficar exata, instale o Whisper na página Voz.
+
+
+6) DESCRIÇÃO DOS POSTS
+---------------------------------------------------------------------
+Assim que o vídeo termina, a Fábrica escreve o nome_descricao.txt seguindo o padrão
+do arquivo MODELOS_DE_DESCRICAO.txt (pode editar; Ajustes > IA > "Editar os modelos de descrição"):
+  TikTok      gancho + explicação + pergunta + 5 hashtags
+  Instagram   o mesmo, com "Segue @umbra.fatos..." e 5 hashtags
+  YouTube     título (gancho + 2 hashtags, até 100 caracteres) e descrição com #shorts
+Hashtags: #curiosidades #umbrafatos + 1 de área + 2 do assunto do vídeo.
+De onde vêm os textos, nesta ordem:
+  1. do próprio roteiro: o POST pode trazer as linhas GANCHO:, EXPLICACAO:, PERGUNTA:,
+     AREA: e ASSUNTOS: (os roteiros escritos pela IA já vêm assim)
+  2. da IA, se ela estiver no modo automático (Conexões) e "Descrição com IA" ligado
+  3. montados a partir da narração (sem IA nenhuma)
+Sempre confira antes de postar.
+
+
+7) TAMANHO DOS VÍDEOS
+---------------------------------------------------------------------
+Ajustes > Vídeos > "Tamanho dos vídeos" muda o pedido para a IA e a meta do editor:
+  Curto 20–30 s   (padrão — a faixa dos Shorts/Reels que mais viralizam)
+  Médio 35–45 s
+  Longo 65–80 s   (o TikTok só paga, no programa Recompensas, vídeos com mais de 1 minuto)
+
+
+8) MÚSICA E EFEITOS
+---------------------------------------------------------------------
+- Pasta "musicas": um arquivo é sorteado por vídeo. Já vem a
+  "trilha_sombria.mp3" (feita para você, livre de direitos).
+  Pegue mais em bibliotecas sem direitos autorais (Biblioteca de Áudio do
+  YouTube, Pixabay Music). NÃO use música famosa: derruba áudio e monetização.
+- Pasta "efeitos": transicao.mp3 (whoosh), impacto.mp3, glitch.mp3,
+  digitacao.mp3 e tique.mp3. Pode trocar por outros com o mesmo começo
+  de nome. Volumes em Ajustes > Áudio.
+
+
+9) PROBLEMAS COMUNS
+---------------------------------------------------------------------
+- Legenda fora do tempo da voz / som que "pula" pedaços: era o defeito do áudio da
+  1.5 (ver NOVO NA 1.6). Produza o vídeo de novo. Ao terminar, a Fábrica confere o
+  som do vídeo pronto e, se faltar algum pedaço, coloca o áudio de novo sozinha.
+- "a narração veio cortada várias vezes": a conexão com o serviço de voz caiu.
+  A Fábrica confere cada fala (se o áudio vier cortado ela pede de novo, até
+  narrar frase por frase), mas se a internet estiver ruim ela desiste: espere um
+  minuto e produza de novo. Ela também atualiza o edge-tts a cada 3 dias.
+- IA: "chave recusada" = confira a chave; "limite de uso" = espere um pouco;
+  "modelo não encontrado" = deixe o modelo em "auto" (Gemini); "sobrecarregado
+  (HTTP 503)" = o serviço está cheio: com a IA reserva conectada a Fábrica segue
+  sozinha pela reserva (ver a parte 2).
+- Mapa sem o lugar: escreva "Cidade, UF" ou ponha as coordenadas à mão:
+      > mapa: Sítio do Seu Zé @ -21.55, -45.43 | onde tudo começou
+- Imagem que não combina: mude os termos de busca ou use #2, #3...
+- Vídeo saiu sem legenda: instale o FFmpeg do gyan.dev
+  (winget install -e --id Gyan.FFmpeg).
+- Fonte da legenda: Ajustes > Legendas > Fonte. Vêm duas na pasta "fontes"
+  (Archivo Black e Anton, licença livre). Para usar outra, ponha o .ttf/.otf na
+  pasta "fontes" e escolha na lista. A Fábrica confere se o FFmpeg desenha a fonte
+  certa antes de montar o vídeo (na 1.4 isso falhava no Windows e as palavras da
+  legenda encavalavam).
+- A janela não abriu: rode "Fabrica.bat classica" (a janela antiga) e veja o
+  _cache\erro_interface.log.
+- Detalhes de erros: _cache\erros.log e _cache\ultimo_ffmpeg.log
+  (se a janela nem abrir: _cache\erro_interface.log)
+- Pode apagar a pasta _cache quando quiser liberar espaço.
+- Sobrou algum arquivo solto em "prontos" (fora de videos, thumbs e textos)? Ele estava
+  aberto em outro programa quando a Fábrica organizou a pasta. Feche o programa: a
+  Fábrica leva o arquivo para a pasta certa sozinha. Se já existia um com o mesmo nome
+  na subpasta, fica o mais novo e o outro vai para _cache\lixeira.
+- O lembrete do Cronograma não apareceu: ele só aparece com a Fábrica aberta. Para ser
+  lembrado no celular, use o arquivo .ics (aba Cronograma > Lembretes).
+- Trocou a pasta dos vídeos e eles sumiram da lista? A Fábrica oferece levar os antigos
+  junto. Se não levou, use "Trocar pasta…" e aponte de volta para a pasta antiga.
+
+
+10) ANTES DE POSTAR
+---------------------------------------------------------------------
+- Assista o vídeo inteiro: confira os fatos e se as imagens combinam.
+  Vídeo 100% automático e sem revisão é exatamente o tipo de conteúdo que
+  TikTok, Instagram e YouTube estão punindo.
+- Imagens da Wikimedia/Openverse com licença CC BY / CC BY-SA pedem crédito:
+  cole as linhas delas (do nome_creditos.txt) num comentário fixado.
+- Tem desenho feito por IA? Ligue o aviso de conteúdo gerado por IA.
+- O TikTok só paga (Programa de Recompensas) por vídeos com mais de 1 minuto.
+
+
+11) POSTAR SOZINHO (Conexões > Postar sozinho)
+---------------------------------------------------------------------
+YOUTUBE (oficial, grátis) — uns 10 minutos, uma vez só:
+  1. console.cloud.google.com/apis/library/youtube.googleapis.com > ATIVAR (com a
+     conta do Google do canal; se pedir, crie um projeto com qualquer nome).
+  2. Tela de consentimento OAuth (Google Auth Platform): tipo Externo, nome do app
+     (ex.: Fábrica Dark) e o seu e-mail. Em Público-alvo, adicione o seu e-mail como
+     usuário de teste e clique em PUBLICAR APP (senão o login vence a cada 7 dias).
+  3. Clientes > Criar cliente > App para computador. Copie o ID do cliente e a Chave
+     secreta e cole na Fábrica.
+  4. "Entrar com o Google": o navegador abre; entre com a conta do canal. O Google
+     avisa que o app não foi verificado (o app é seu): Avançado > Acessar Fábrica Dark.
+  Depois ligue "postar sozinho nos horários do Cronograma". O vídeo sobe antes (por
+  padrão 1 dia antes; a Fábrica precisa estar aberta em algum momento desse
+  intervalo) como PRIVADO COM DATA MARCADA, e o próprio YouTube publica na hora, mesmo
+  com o computador desligado. Título, descrição e tags vêm do _descricao.txt; vídeos
+  com desenho de IA levam o aviso de "conteúdo alterado ou sintético".
+INSTAGRAM (beta, oficial da Meta) — precisa de conta PROFISSIONAL ligada a uma
+  página do Facebook. Crie um app em developers.facebook.com (tipo Empresa), copie o
+  ID e a Chave secreta do app, gere um token no Graph API Explorer com as permissões
+  instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement e
+  business_management, e cole os três na Fábrica. O acesso vale ~60 dias. O Instagram
+  não deixa marcar a hora pela API: a Fábrica publica quando o horário chega (se ela
+  estiver fechada na hora, fica o lembrete de sempre).
+TIKTOK — a API do TikTok só deixa programas postarem vídeo PÚBLICO depois de uma
+  auditoria da empresa (sem ela o vídeo sai privado). Continue com o lembrete do
+  Cronograma e o agendador do TikTok Studio (pelo computador, até 10 dias antes).
+As senhas de acesso ficam em contas.json (pasta da Fábrica) e o que já foi enviado
+em postagens.json. NÃO mande o contas.json para ninguém.
