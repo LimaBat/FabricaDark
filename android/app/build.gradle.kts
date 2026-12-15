@@ -13,8 +13,8 @@ android {
         applicationId = "com.limabat.fabricadark"
         minSdk = 24
         targetSdk = 34
-        versionCode = (System.getenv("VERSAO_CODIGO") ?: "30401").toInt()
-        versionName = System.getenv("VERSAO_NOME") ?: "3.4.1"
+        versionCode = (System.getenv("VERSAO_CODIGO") ?: "30402").toInt()
+        versionName = System.getenv("VERSAO_NOME") ?: "3.4.2"
     }
 
     // celular = arm64 (o que vai no Release); x86_64 = o emulador do teste automático no GitHub

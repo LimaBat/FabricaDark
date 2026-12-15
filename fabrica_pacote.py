@@ -91,9 +91,13 @@ def titulos_por_ia(r: Any, cfg: Any) -> list[str]:
     """3 títulos pedidos à IA (com o bloco [TITULO] do guia), quando o roteiro não trouxe a linha TITULOS."""
     import fabrica_ia as IA
     narr = " ".join(_primeira_frase(c.texto) for c in _falas_da_historia(r))[:900]
+    import fabrica_direto as FD
+    if FD.ligado(cfg):                       # 3.4.2: títulos diretos, sem gancho
+        regra = FD.REGRA_TITULO_IA
+    else:
+        regra = "sem #; sem \"Você sabia\"; começando direto pelo tema, com duas palavras fortes; UMA palavra-chave em MAIÚSCULAS"
     pedido = (f"Escreva 3 títulos para um vídeo curto, em português do Brasil.\n\n{IA.trocas_guia_texto('TITULO')}"
-              f"Regras: até {IA.TITULO_MAX} caracteres contando os espaços; sem #; sem \"Você sabia\"; começando direto "
-              "pelo tema, com duas palavras fortes; UMA palavra-chave em MAIÚSCULAS; só fatos que estão no vídeo; "
+              f"Regras: até {IA.TITULO_MAX} caracteres contando os espaços; {regra}; só fatos que estão no vídeo; "
               "três jeitos diferentes de contar a mesma história. Responda só com JSON: [\"...\", \"...\", \"...\"]\n\n"
               f"Título atual: {r.titulo}\nNarração: {narr}")
     dados = IA._bloco_json(IA.chamar_ia(pedido, cfg, json_saida=True, max_tokens=400))

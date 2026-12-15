@@ -41,7 +41,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.4.1"  # 3.4.1: site e aviso de versão nova
+VERSAO = "3.4.2"  # 3.4.2: título e começo diretos (sem gancho) e uma aba de Ajustes para cada parte animada
 if __name__ == "__main__":          # quem fizer "import fabrica" (IA, animações) recebe ESTE módulo, não uma cópia
     sys.modules.setdefault("fabrica", sys.modules[__name__])
 
@@ -420,6 +420,10 @@ tamanho = curto
 aprovar_antes = nao
 ; 3.4 (item 14): as regras do gancho (1ª fala em até 12 palavras, assunto nas 2 primeiras, lacuna que fecha no fim)
 regras_gancho = sim
+; 3.4.2: título e começo diretos, sem gancho: nada de frase antes dos dois pontos no título ("Gelo PROIBIDO: e se a
+; água nunca congelasse?" vira "E se a água nunca congelasse?"), nenhuma palavra em MAIÚSCULAS (só siglas) e a 1ª fala
+; é o próprio título. Ligado, as regras do gancho acima ficam de fora (sim | nao)
+direto = sim
 ; 3.3: nada de produção em massa: roteiro mais parecido que isto (em %) com um dos últimos 30 do mesmo canal é
 ; barrado (com IA automática, ela reescreve com outra história). 0 desliga a checagem
 semelhanca_maxima = 60
@@ -563,10 +567,15 @@ atual = fatos
 ; preset de edição de cada parte (o nome de um preset de Ajustes; vazio = o visual de Ajustes)
 preset_fatos =
 preset_hipoteticos = Bonecos (E se...?)
+; 3.4.2: a Ciência e as Histórias têm o preset delas (antes usavam o do E se...?)
+preset_ciencia = Bonecos (E se...?)
+preset_historias = Bonecos (E se...?)
 ; música de cada parte: auto (sorteia: Curiosidades usa as da pasta musicas, E se...? as da pasta
 ;   musicas\animacao) | nenhuma | o nome do arquivo (ex.: animacao/curiosidade.mp3)
 musica_fatos = auto
 musica_hipoteticos = auto
+; 3.4.2: a música da Ciência (auto = sorteia da pasta musicas\animacao)
+musica_ciencia = auto
 ; 3.3: a música das Histórias animadas (auto = sorteia da pasta musicas\\historias)
 musica_historias = auto
 
@@ -3213,8 +3222,17 @@ CAMPOS_POR_PARTE = ("estilo.estilo_legenda", "estilo.fonte", "estilo.cor_destaqu
                     "audio.abaixar_musica")          # 3.4 (item 5): a música na fala pode ser diferente nos animados
 
 
+PARTES_ANIMADAS = ("hipoteticos", "ciencia", "historias")     # 3.4.2: cada uma com a sua aba em Ajustes
+
+
+def parte_visual(modo: object) -> str:
+    """3.4.2: a parte de Ajustes do visual (preset, ajustes próprios e música): fatos, hipoteticos, ciencia ou
+    historias — cada parte animada tem os seus (antes a Ciência e as Histórias usavam os do E se...?)."""
+    return modo_valido(modo)
+
+
 def secao_da_parte(modo: str) -> str:
-    return f"visual_{parte_do_modo(modo)}"          # 3.3: a Ciência usa o [visual_hipoteticos]
+    return f"visual_{parte_visual(modo)}"           # 3.4.2: [visual_hipoteticos], [visual_ciencia], [visual_historias]
 
 
 def ajustes_da_parte(cfg: Cfg, modo: str) -> dict[str, str]:
@@ -3228,7 +3246,8 @@ def ajustes_da_parte(cfg: Cfg, modo: str) -> dict[str, str]:
 def cfg_do_modo(cfg: Cfg, modo: str) -> Cfg:
     """2.0: cada parte pode ter o seu preset de edição ([modos] preset_fatos / preset_hipoteticos).
     Devolve uma cópia da configuração com o visual daquele preset (o config.ini não muda).
-    2.1: e, por cima, os ajustes feitos só para a parte (aba "Vídeos animados")."""
+    2.1: e, por cima, os ajustes feitos só para a parte (aba "Vídeos animados").
+    3.4.2: cada parte animada tem a sua aba (E se...?, Ciência e Histórias), com o preset e os ajustes dela."""
     proprio = ajustes_da_parte(cfg, modo)
     base = _cfg_preset_do_modo(cfg, modo)
     if not proprio:
@@ -3243,7 +3262,9 @@ def cfg_do_modo(cfg: Cfg, modo: str) -> Cfg:
 
 
 def _cfg_preset_do_modo(cfg: Cfg, modo: str) -> Cfg:
-    nome = cfg.s("modos", f"preset_{parte_do_modo(modo)}", "")          # 3.3: a Ciência usa o preset do E se
+    parte = parte_visual(modo)                                           # 3.4.2: o preset de cada parte
+    chave = f"preset_{parte}" if cfg.cp.has_option("modos", f"preset_{parte}") else f"preset_{parte_do_modo(modo)}"
+    nome = cfg.s("modos", chave, "")
     if not nome:
         return cfg
     try:
@@ -3260,7 +3281,7 @@ def _cfg_preset_do_modo(cfg: Cfg, modo: str) -> Cfg:
         if not novo.cp.has_section(sec):
             novo.cp.add_section(sec)
         novo.cp.set(sec, ch, str(v))
-    msg(f"   🎨 preset da parte {MODOS[parte_do_modo(modo)]['curto']}: {nome}", "fraco")
+    msg(f"   🎨 preset da parte {MODOS[parte_visual(modo)]['curto']}: {nome}", "fraco")
     return novo
 
 
@@ -6309,10 +6330,11 @@ def escolher_musica(r: Roteiro, cfg: Cfg | None = None) -> Path | None:
         for c in (P_MUSICAS / r.musica, r.arquivo.parent / r.musica, Path(r.musica)):
             if c.exists() and c.is_file():
                 return c
-    modo = parte_do_modo(getattr(r, "modo", ""))       # 3.3: a Ciência usa a música do E se...? (pasta animacao)
-    if e_historia(getattr(r, "modo", "")):            # 3.3 (item 42): as Histórias têm a escolha e a pasta delas
-        modo = "historias"
-    escolha = (cfg.s("modos", f"musica_{modo}", "auto") if cfg is not None else "auto").strip() or "auto"
+    modo = parte_visual(getattr(r, "modo", ""))       # 3.4.2: cada parte tem a sua escolha (a Ciência, a pasta animacao)
+    chave = f"musica_{modo}"
+    if cfg is not None and not cfg.cp.has_option("modos", chave):
+        chave = f"musica_{parte_do_modo(modo)}"
+    escolha = (cfg.s("modos", chave, "auto") if cfg is not None else "auto").strip() or "auto"
     if sem_acento(escolha).lower() in _SEM_MUSICA:
         return None
     if escolha.lower() != "auto":
@@ -6809,6 +6831,16 @@ def produzir(arq: Path, cfg: Cfg, previa: Path | None = None) -> Path:
         if sem.get("com"):
             msg(f"   ♻ semelhança com os últimos {FAP.ULTIMOS} do canal: {sem['pct']}% (\"{sem['titulo']}\"; "
                 f"limite {sem['limite']}%)", "fraco")
+    if previa is None:                                            # 3.4.2: título e começo diretos (sem gancho)
+        import fabrica_direto as FD
+        try:
+            av_dir, novo_txt = FD.arrumar_arquivo(arq, cfg, falas_gravadas=bool(achar_narracao_propria(r)))
+            for a in av_dir:
+                msg(f"   ✂ {a}", "fraco")
+            if novo_txt:
+                r = ler_roteiro(arq, novo_txt)
+        except Exception as e:  # noqa: BLE001 — sem isso, o vídeo sai com o roteiro como está
+            registrar_falha("título e começo diretos", e)
     if previa is None and tem_elenco(r.modo):                     # 3.3 (item 46): perigo real só com fonte
         import fabrica_formatos as FFMT
         prob = FFMT.problemas_sobrevivencia(r, ler_texto(arq))
@@ -7515,6 +7547,34 @@ def salvar_config(mudancas: dict[tuple[str, str], str]) -> None:
     CONFIG_ARQ.write_text("\n".join(linhas), encoding="utf-8")
 
 
+def _migrar_partes_342() -> bool:
+    """3.4.2: a aba "Vídeos animados" virou três (E se...?, Ciência e Histórias). Cada parte começa com os ajustes
+    que valiam para as três (o preset, a música e o visual próprio do E se...?) e, daí em diante, muda sozinha.
+    Roda uma vez: o config.ini que já tem "preset_ciencia" (o novo, ou o que já passou por aqui) fica como está."""
+    if not CONFIG_ARQ.exists():
+        return False
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        cp.read_string(ler_texto(CONFIG_ARQ))
+    except configparser.Error:
+        return False
+    if not cp.has_section("modos") or cp.has_option("modos", "preset_ciencia"):
+        return False
+    base_preset = cp.get("modos", "preset_hipoteticos", fallback="Bonecos (E se...?)")
+    mud: dict[tuple[str, str], str] = {("modos", "preset_ciencia"): base_preset}
+    if not cp.has_option("modos", "preset_historias"):
+        mud[("modos", "preset_historias")] = base_preset
+    if not cp.has_option("modos", "musica_ciencia"):
+        mud[("modos", "musica_ciencia")] = cp.get("modos", "musica_hipoteticos", fallback="auto")
+    if cp.has_section("visual_hipoteticos"):       # o visual feito só para os animados vale para as três
+        proprios = {k: v for k, v in cp.items("visual_hipoteticos") if k in CAMPOS_POR_PARTE}
+        for parte in ("ciencia", "historias"):
+            if not cp.has_section(f"visual_{parte}"):
+                mud.update({(f"visual_{parte}", k): v for k, v in proprios.items()})
+    salvar_config(mud)
+    return True
+
+
 def limpar_secao(sec: str) -> None:
     """Apaga as opções de uma seção do config.ini (mantém os comentários). Ex.: voltar ao visual do preset."""
     if not CONFIG_ARQ.exists():
@@ -7752,6 +7812,9 @@ def carregar_guia() -> dict[str, str]:
 
 def trocas_guia() -> dict[str, str]:
     g = carregar_guia()
+    import fabrica_direto as FD
+    if FD.ligado():                              # 3.4.2: sem gancho (só as linhas iguais às do guia padrão mudam)
+        g = {k: FD.guia_direto(v) for k, v in g.items()}
     return {"[GUIA_ROTEIRO]": g.get("ROTEIRO", ""), "[GUIA_TITULO]": g.get("TITULO", ""),
             "[GUIA_CAPA]": g.get("CAPA", ""), "[GUIA_DESCRICAO]": g.get("DESCRICAO", "")}
 
@@ -7809,6 +7872,11 @@ def _migrar_guia_33() -> bool:
     return False
 
 
+def _direto(cfg: "Cfg | None" = None) -> bool:
+    import fabrica_direto as FD
+    return FD.ligado(cfg)
+
+
 def regra_final(cfg: "Cfg | None" = None, e_se: bool = False) -> str:
     cfg = cfg or carregar_cfg()
     if e_se:                   # 3.0: o vídeo do E se...? termina com a resposta clara (o pedido de seguir vem depois)
@@ -7819,8 +7887,9 @@ def regra_final(cfg: "Cfg | None" = None, e_se: bool = False) -> str:
     if cfg.b("retencao", "final_em_loop", True):
         return ("uma frase curta que fecha a história e se encaixa na primeira frase do vídeo, para que, quando "
                 "o vídeo recomeçar sozinho, as duas pareçam uma frase só (a pessoa assiste de novo sem perceber). "
-                "Ex.: gancho \"A loja mais famosa de São Paulo faliu de um dia para o outro.\" + fecho \"E até hoje "
-                "muita gente não sabe por que...\". Não termine com pergunta, \"segue\" nem \"curte\".")
+                + ("Ex.: começo \"O Mappin, a loja mais famosa de São Paulo, faliu de um dia para o outro.\" + fecho "
+                   if _direto(cfg) else "Ex.: gancho \"A loja mais famosa de São Paulo faliu de um dia para o outro.\" + fecho ")
+                + "\"E até hoje muita gente não sabe por que...\". Não termine com pergunta, \"segue\" nem \"curte\".")
     return "uma pergunta curta que faça a pessoa comentar."
 
 
@@ -7908,7 +7977,10 @@ def montar_prompt_ia(tema: str, cfg: "Cfg | None" = None, modo: str = "", dupla:
         # pedido antigo editado pela pessoa (sem o [REGRA_FINAL]): a regra nova do fecho vai no fim
         texto += "\nATENÇÃO (vale mais do que o que estiver escrito acima sobre o fecho): a última cena deve ser " + \
             regra_final(cfg) + "\n"
-    if cfg.b("roteiro", "regras_gancho", True):  # 3.4 (item 14): o gancho decide se a pessoa fica (reel do Filipe)
+    import fabrica_direto as FD
+    if FD.ligado(cfg):                          # 3.4.2: sem gancho — o título e a 1ª fala diretos
+        texto = FD.pedido_direto(texto).rstrip() + "\n" + FD.regras(modo)
+    elif cfg.b("roteiro", "regras_gancho", True):  # 3.4 (item 14): o gancho decide se a pessoa fica (reel do Filipe)
         texto = texto.rstrip() + "\n" + REGRAS_GANCHO_34
     return normalizar_linhas(texto).strip() + "\n"
 
@@ -8752,6 +8824,13 @@ NOVAS_OPCOES += [   # 3.4 (item 14): o reel do Filipe
         "; 3.4 (item 14): as regras do gancho (1ª fala em até 12 palavras, assunto nas 2 primeiras, lacuna que fecha no fim)",
         "regras_gancho = sim"]),
 ]
+NOVAS_OPCOES += [   # 3.4.2: título e começo diretos (sem gancho)
+    ("roteiro", "direto", [
+        "; 3.4.2: título e começo diretos, sem gancho: nada de frase antes dos dois pontos no título (\"Gelo PROIBIDO: e se a",
+        "; água nunca congelasse?\" vira \"E se a água nunca congelasse?\"), nenhuma palavra em MAIÚSCULAS (só siglas) e a 1ª fala",
+        "; é o próprio título. Ligado, as regras do gancho ficam de fora (sim | nao)",
+        "direto = sim"]),
+]
 NOVAS_OPCOES += [   # 3.4 (item 10)
     ("narracao", "elevenlabs_chave_2", [
         "; 3.4 (item 10): chaves reserva do ElevenLabs (cole em Conexões). Quando os créditos de uma chave acabam (ou não",
@@ -9128,6 +9207,10 @@ def garantir_pastas() -> None:
         CONFIG_ARQ.write_text(CONFIG_PADRAO, encoding="utf-8")
     else:
         atualizar_config()
+        try:
+            _migrar_partes_342()
+        except Exception as e:  # noqa: BLE001
+            registrar_falha("ajustes de cada parte (3.4.2)", e)
     try:                       # 2.0: prontos/curiosidades e prontos/hipoteticos, cada um com videos, thumbs e textos
         carregar_cfg()
         for m in MODOS:

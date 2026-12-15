@@ -462,6 +462,10 @@ def corpo_youtube(video: Path, quando: dt.datetime | None, cfg: F.Cfg) -> dict:
     t = textos_do_video(video)
     try:                                       # 3.3: o título dentro das regras (até 50, sem #, sem "Você sabia")
         import fabrica_ia as IA
+        import fabrica_direto as FD
+        if FD.ligado(cfg):                     # 3.4.2: vídeo feito antes: o título sai sem a frase antes dos dois pontos
+            prim = re.split(r"(?<=[.!?…])\s+", (t.get("youtube_descricao") or "").strip(), maxsplit=1)[0]
+            t["youtube_titulo"] = FD.sem_prefixo(t["youtube_titulo"], prim) or t["youtube_titulo"]
         t["youtube_titulo"] = IA.validar_titulo(t["youtube_titulo"], None, usar_ia=False) or t["youtube_titulo"]
     except Exception:  # noqa: BLE001
         pass

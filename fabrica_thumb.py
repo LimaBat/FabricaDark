@@ -160,15 +160,26 @@ def palavras_do_titulo(meta: dict) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", _sem(meta.get("titulo", ""))) if len(w) >= 3 and w not in _VAZIAS}
 
 
+# 3.4.2: o título direto começa por "E se", "Por que", "Do que", "Quem ganha"...: essas palavras não são o assunto
+_NAO_ASSUNTO = {"ganha", "ganham", "acontece", "aconteceria", "aconteceu", "existe", "existem", "seria", "fica",
+                "ficaria", "pode", "podia", "consegue", "conseguem", "faz", "fazer", "nunca", "sempre", "quanto",
+                "quantos", "porque", "voce", "pra", "tem", "teria", "dentro", "entre"}
+
+
 def assunto_do_titulo(meta: dict) -> str:
-    """O assunto: o tema com que o título começa ("Mappin", "Terra", "Remela") ou a palavra-chave dele."""
+    """O assunto: o tema com que o título começa ("Mappin", "Terra", "Remela") ou a palavra-chave dele.
+    3.4.2: no título direto ("E se a água nunca congelasse?"), a 1ª palavra que diz a coisa ("água")."""
     tit = re.sub(r"\s+", " ", meta.get("titulo") or "").strip()
     ws = re.findall(r"[A-Za-zÀ-ÿ0-9]+", tit)
     for w in ws[:3]:
-        if _sem(w) not in _VAZIAS and len(w) >= 3 and not (w.isupper() and len(ws) > 1 and w == ws[1]):
+        if _sem(w) not in _VAZIAS and _sem(w) not in _NAO_ASSUNTO and len(w) >= 3 and \
+                not (w.isupper() and len(ws) > 1 and w == ws[1]):
             return w if not w.isupper() else w.capitalize()
     caps = [w for w in ws if w.isupper() and len(w) >= 3]
-    return caps[0].capitalize() if caps else (ws[0] if ws else "")
+    if caps:
+        return caps[0].capitalize()
+    fortes = [w for w in ws if _sem(w) not in _VAZIAS and _sem(w) not in _NAO_ASSUNTO and len(w) >= 3]
+    return fortes[0] if fortes else (ws[0] if ws else "")
 
 
 def icone_do_assunto(meta: dict) -> str:

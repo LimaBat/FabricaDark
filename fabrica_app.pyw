@@ -493,6 +493,8 @@ CAMPOS_CONFIG = [   # (seção, chave) que a página de Ajustes pode ler e grava
     ("profundidade", "historias"), ("profundidade", "intensidade"),
     ("nuvem", "ligada"), ("nuvem", "videos"),                                                    # 3.4 (item 13)
     ("atualizar", "avisar"),                                                                     # 3.4.1
+    ("roteiro", "direto"), ("modos", "preset_ciencia"), ("modos", "preset_historias"),             # 3.4.2
+    ("modos", "musica_ciencia"),
     ("modos", "musica_historias"), ("historias", "velocidade_voz"), ("postagem", "grade_historias"),   # 3.3 (42)
     ("imagens", "trocar_imagem_a_cada"), ("imagens", "modo_imagem"), ("imagens", "modo_video"),
     ("imagens", "movimento"), ("imagens", "intensidade_zoom"), ("imagens", "camera_na_mao"),
@@ -571,10 +573,13 @@ def valores_config() -> dict:
         fontes += sorted(p.name for p in list(F.P_FONTES.glob("*.ttf")) + list(F.P_FONTES.glob("*.otf"))
                          if p.name not in embut)
     pool, origem = F.pool_aleatorio(c)
+    partes: dict[str, Any] = {"proprios_por_modo": {}}
     with F.Quieto():                                  # 2.1: o visual que os vídeos animados usam de verdade
-        efetivo = F.cfg_do_modo(c, "hipoteticos")
-    partes = {"hipoteticos": {k: efetivo.s(*k.split(".", 1)) for k in F.CAMPOS_POR_PARTE},
-              "proprios": sorted(F.ajustes_da_parte(c, "hipoteticos"))}
+        for m in F.PARTES_ANIMADAS:                   # 3.4.2: o de cada parte (E se...?, Ciência e Histórias)
+            efetivo = F.cfg_do_modo(c, m)
+            partes[m] = {k: efetivo.s(*k.split(".", 1)) for k in F.CAMPOS_POR_PARTE}
+            partes["proprios_por_modo"][m] = sorted(F.ajustes_da_parte(c, m))
+    partes["proprios"] = partes["proprios_por_modo"]["hipoteticos"]
     return {"valores": vals, "partes": partes, "fontes": fontes, "chaves": estado_chaves(c), "pasta": str(F.P_PRONTOS),
             "padrao": F.P_PRONTOS == F.P_PRONTOS_PADRAO, "tem_whisper": _tem_whisper(),
             "ffmpeg": str(F.FFMPEG or ""), "cores": list(F.CORES_DESTAQUE),
@@ -582,12 +587,17 @@ def valores_config() -> dict:
             "sorteio": {"n": len(pool), "origem": origem, "nomes": [F.nome_voz(x) for x in pool][:30]}}
 
 
+# 3.4.2: o prefixo das opções de cada parte animada em Ajustes (h: E se...?, c: Ciência, s: Histórias)
+PREFIXO_PARTE = {"h:": "hipoteticos", "c:": "ciencia", "s:": "historias"}
+
+
 def salvar_valores(valores: dict) -> None:
     permitidos = {f"{s}.{k}" for s, k in CAMPOS_CONFIG}
     mud = {}
     for chave, v in (valores or {}).items():
-        if chave.startswith("h:") and chave[2:] in F.CAMPOS_POR_PARTE:     # 2.1: só para os vídeos animados
-            mud[(F.secao_da_parte("hipoteticos"), chave[2:])] = ("sim" if v else "nao") if isinstance(v, bool) else str(v)
+        parte = PREFIXO_PARTE.get(chave[:2])                     # 2.1: só para uma parte animada (3.4.2: cada uma)
+        if parte and chave[2:] in F.CAMPOS_POR_PARTE:
+            mud[(F.secao_da_parte(parte), chave[2:])] = ("sim" if v else "nao") if isinstance(v, bool) else str(v)
             continue
         if chave not in permitidos:
             continue
@@ -926,9 +936,9 @@ def _trabalho(lista: list[Path]) -> None:
 PREVIA_ANIM: dict = {"ativa": False, "erro": "", "pronto": False, "seq": 0, "t": 0.0, "avisos": []}
 
 
-def iniciar_previa_anim(dupla: str = "") -> None:
+def iniciar_previa_anim(dupla: str = "", modo: str = "hipoteticos") -> None:
     """2.1: monta a prévia em vídeo dos bonecos (Ajustes > Vídeos animados) numa thread silenciosa.
-    2.2: com a dupla escolhida (vazio = a próxima do rodízio)."""
+    2.2: com a dupla escolhida (vazio = a próxima do rodízio). 3.4.2: com o visual da aba (E se...? ou Ciência)."""
     with TRAVA:
         if PREVIA_ANIM["ativa"]:
             return
@@ -940,7 +950,7 @@ def iniciar_previa_anim(dupla: str = "") -> None:
             import fabrica_bonecos as FB
             F.garantir_ffmpeg()
             F.AVISOS_VOZ.clear()
-            FB.previa_video(cfg(), dupla)
+            FB.previa_video(cfg(), dupla, modo)
         except (F.ErroUsuario, IA.ErroIA) as e:
             erro = str(e)
             F.registrar_falha("prévia dos vídeos animados", e)
@@ -1480,8 +1490,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/musicas":                       # 2.1: a lista de músicas (com a escolhida de cada parte)
             c = cfg()
             return self._json({"musicas": F.listar_musicas(),
-                               "escolhas": {m: c.s("modos", "musica_historias" if F.e_historia(m) else
-                                                   f"musica_{F.parte_do_modo(m)}", "auto") or "auto"
+                               "escolhas": {m: c.s("modos", f"musica_{F.parte_visual(m)}", "auto") or "auto"
                                             for m in F.MODOS}})
         if p == "/api/musica":
             arq = F._musica_valida(q.get("nome", ""))
@@ -2170,7 +2179,8 @@ class Handler(BaseHTTPRequestHandler):
             r = F.adicionar_voz_biblioteca(chave, str(d.get("dono") or ""), str(d.get("id") or ""), str(d.get("nome") or ""))
             return ok(id=r["id"], nome=r["nome"])
         if p == "/api/bonecos/previa_video":
-            iniciar_previa_anim(str(d.get("dupla") or "")[:4])
+            iniciar_previa_anim(str(d.get("dupla") or "")[:4],
+                                "ciencia" if F.modo_valido(d.get("modo")) == "ciencia" else "hipoteticos")
             return ok()
         if p == "/api/elenco/testar":                       # 2.2: confere a voz de cada personagem
             return ok(vozes=testar_vozes_elenco())

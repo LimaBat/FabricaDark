@@ -5,7 +5,8 @@
   FÁBRICA DARK — a abertura do programa (2.3)
 
   Nos vídeos com o elenco (parte E se...?), todo vídeo começa assim:
-    1. o gancho: quem abre o vídeo diz o tema ("E se a Lua sumisse?") — a IA escreve no roteiro;
+    1. o título: quem abre o vídeo diz o tema ("E se a Lua sumisse?") — a IA escreve no roteiro (3.4.2: direto,
+       sem frase antes dos dois pontos);
     2. a apresentação, que a Fábrica coloca sozinha na hora de produzir ([programa] no config.ini):
          quem disse o gancho:  "Eu sou o Neytron, o nêutron!"
          o outro:              "E eu sou o Pedron, o próton, e você está no Minuto Periódico!"
@@ -211,13 +212,15 @@ def duas_fortes(texto: str) -> bool:
     return len(pals) == 2 and not any(p in PALAVRAS_FRACAS_INICIO or len(p) <= 2 for p in pals)
 
 
-def garantir_gancho(r: Any) -> bool:
+def garantir_gancho(r: Any, cfg: Any = None) -> bool:
     """3.0: o gancho é o tema do vídeo. Se a 1ª fala não diz o tema do título ("E se...?"), ele entra na frente.
-    3.3: quando a 1ª fala já abre com duas palavras fortes ("Terra parada: e se ela parasse?"), nada entra na frente."""
+    3.3: quando a 1ª fala já abre com duas palavras fortes ("Terra parada: e se ela parasse?"), nada entra na frente.
+    3.4.2: com o começo direto (sem gancho), a 1ª fala é o próprio título: as duas palavras fortes não bastam."""
     tit = re.sub(r"\s+", " ", (r.titulo or "")).strip()
     if not r.cenas or not tit.endswith("?"):
         return False
-    if duas_fortes(r.cenas[0].texto):
+    import fabrica_direto as FD
+    if duas_fortes(r.cenas[0].texto) and not FD.ligado(cfg):
         return False
     pal_t = {w for w in _simples(tit).split() if len(w) > 3}
     if not pal_t:
@@ -260,8 +263,8 @@ def preparar_roteiro(r: Any, cfg: Any) -> list[str]:
         n = sem_narrador(r)
         if n:
             avisos.append(f"{n} fala(s) sem dono foram para os apresentadores (as explicações, para a lousa)")
-    if garantir_gancho(r):
-        avisos.append("o gancho agora começa pelo tema do vídeo")
+    if garantir_gancho(r, cfg):
+        avisos.append("a 1ª fala agora começa pelo título do vídeo")
     return avisos
 
 

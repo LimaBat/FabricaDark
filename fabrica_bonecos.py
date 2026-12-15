@@ -851,16 +851,20 @@ ROTEIRO_PREVIA = ROTEIROS_PREVIA["PE"]
 ARQ_PREVIA = "previa_bonecos.mp4"
 
 
-def previa_video(cfg: F.Cfg, dupla: str = "") -> Path:
+def previa_video(cfg: F.Cfg, dupla: str = "", modo: str = "hipoteticos") -> Path:
     """Monta um trecho curto (laboratório, cena animada, mapa, lousa de perto e experimento) com a dupla, as vozes, a
     legenda e a música escolhidas em Ajustes. Roda em silêncio (não mexe na barra de produção nem no registro).
-    3.0: sem a tela final (o pedido de seguir), para a prévia continuar curta."""
+    3.0: sem a tela final (o pedido de seguir), para a prévia continuar curta.
+    3.4.2: modo = a aba de Ajustes (E se...? ou Ciência): a prévia sai com o visual e a música daquela parte."""
     par = FE.ler_dupla(dupla) or F.proxima_dupla(cfg)
     chave = next((k for k in ROTEIROS_PREVIA if set(k) == set(par)), "PE")
     pasta = F.P_CACHE / "previa_bonecos"
     pasta.mkdir(parents=True, exist_ok=True)
     arq = pasta / "previa_bonecos.txt"
-    arq.write_text(ROTEIROS_PREVIA[chave], encoding="utf-8")
+    texto = ROTEIROS_PREVIA[chave]
+    if F.modo_valido(modo) == "ciencia":
+        texto = texto.replace("MODO: hipoteticos", "MODO: ciencia", 1)
+    arq.write_text(texto, encoding="utf-8")
     c = F.copiar_cfg(cfg)
     for sec, k, v in (("ilustracao", "ativar", "nao"), ("imagens", "conferir_com_ia", "nao"),
                       ("programa", "pedido_seguir", "nao")):

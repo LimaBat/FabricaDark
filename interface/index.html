@@ -1093,7 +1093,9 @@ body[data-modo=historias] .eyebrow .parte{background:rgba(245,158,11,.14);color:
       <p class="sub">Tudo é salvo na hora. A prévia ao lado mostra o vídeo do jeito que ele vai sair.</p>
       <div class="abas-aj" id="abasAjustes">
         <button data-aba="fatos">Vídeos antigos <small>Fatos (Umbra)</small></button>
-        <button data-aba="hipoteticos">Vídeos animados <small>E se, Ciência e Histórias</small></button>   <!-- 3.3 -->
+        <button data-aba="hipoteticos">E se...? <small>Minuto Periódico</small></button>   <!-- 3.4.2: uma aba para cada parte animada -->
+        <button data-aba="ciencia">Ciência <small>Minuto Periódico</small></button>
+        <button data-aba="historias">Histórias <small>animadas</small></button>
         <button data-aba="geral">Geral <small>todos</small></button>
         <button data-aba="3d">3D e 2,5D <small>cada parte</small></button>   <!-- 3.4 (item 11) -->
       </div></div>
@@ -3184,8 +3186,16 @@ const Nuvem = {
 
 // ================================================================ AJUSTES
 const CORES = {amarelo: "#ffd600", vermelho: "#eb2828", verde: "#3cdc5a", ciano: "#00dcff", laranja: "#ff8c00", rosa: "#ff50b4", branco: "#ffffff", roxo: "#aa5aff"};
-const SECOES = [
-  {aba: "hipoteticos", t: "Personagens", d: "O elenco dos vídeos animados, com a personalidade da carga de cada um: Pedron (o próton, +, o otimista), Elinton (o elétron, −, o pessimista) e Neytron (o nêutron, 0, o estoico). Só dois aparecem em cada vídeo; cada um fala com a sua voz.", campos: [
+// 3.4.2: uma aba para cada parte animada (E se...?, Ciência e Histórias). As opções com prefixo (h: E se...?, c: Ciência,
+// s: Histórias) valem só para aquela parte; as outras (personagens, abertura, cenas e mapas) valem para o E se...? e a
+// Ciência juntos — são os mesmos apresentadores.
+const PREFIXO_ABA = {hipoteticos: "h", ciencia: "c", historias: "s"}, ABA_DO_PREFIXO = {h: "hipoteticos", c: "ciencia", s: "historias"};
+const ABAS_ANIMADAS = ["hipoteticos", "ciencia", "historias"];
+const JUNTOS = " <b>Vale para o E se...? e a Ciência juntos</b> (são os mesmos apresentadores).";
+function secoesDaParte(aba) {
+  const p = PREFIXO_ABA[aba], elenco = aba !== "historias", nome = {hipoteticos: "os vídeos do E se...?", ciencia: "os vídeos de Ciência", historias: "as Histórias"}[aba];
+  return [
+  {aba, so: "elenco", t: "Personagens", d: "O elenco dos vídeos animados, com a personalidade da carga de cada um: Pedron (o próton, +, o otimista), Elinton (o elétron, −, o pessimista) e Neytron (o nêutron, 0, o estoico). Só dois aparecem em cada vídeo; cada um fala com a sua voz." + JUNTOS, campos: [
     {k: "elenco.dupla", n: "Dupla de cada vídeo", tipo: "sel", ops: [["rodizio", "Rodízio (muda a cada vídeo)"], ["PE", "Sempre Pedron + Elinton"], ["EN", "Sempre Elinton + Neytron"], ["NP", "Sempre Neytron + Pedron"]], a: "no rodízio: Pedron + Elinton, depois Elinton + Neytron, depois Neytron + Pedron..."},
     {k: "elenco.voz_p", n: "Voz do Pedron (+)", tipo: "voz", tom: "elenco.tom_p", vel: "elenco.velocidade_p", frase: "Que demais! Imagina se a Lua sumisse de repente!", a: "Microsoft (grátis) ou qualquer voz do ElevenLabs"},
     {k: "elenco.tom_p", n: "Tom do Pedron", tipo: "faixa", min: -20, max: 30, passo: 1, un: " Hz"},
@@ -3202,68 +3212,71 @@ const SECOES = [
     {k: "elenco.lousa_zoom", n: "Zoom na lousa", tipo: "chave", a: "a câmera chega perto da lousa e volta para o laboratório (desligado: corte seco)"},
     {k: "elenco.lousa_mao", n: "Mão apontando na lousa", tipo: "chave", a: "a mão de quem fala aponta cada parte da explicação"},
     {k: "elenco.titulo_no_comeco", n: "Título por cima", tipo: "chave", a: "o título no estilo do desenho por cima da cena, nos primeiros 3 segundos (só quando a lousa da abertura está desligada)"},
-    {k: "elenco.close_no_comeco", n: "Close no começo", tipo: "chave", a: "3.3: o vídeo abre num close de quem diz o gancho, já reagindo, com o título em cima (no feed, o 1º quadro é a capa)"},
+    {k: "elenco.close_no_comeco", n: "Close no começo", tipo: "chave", a: "3.3: o vídeo abre num close de quem faz a pergunta do título, já reagindo, com o título em cima (no feed, o 1º quadro é a capa)"},
     {k: "elenco.close_reacao", n: "Close na palavra forte", tipo: "chave", a: "3.3: um close rápido em quem fala, na palavra mais forte da fala"},
     {k: "elenco.rosto_nas_cenas", n: "Rosto nas cenas", tipo: "chave", a: "3.3: nas cenas em tela cheia, quem fala aparece num círculo no canto (o rosto fica na tela pelo menos 1/3 do tempo)"}],
     botoes: [["Testar as vozes", "testarVozes"], ["Ver os personagens", "verBonecos"], ["Ver os experimentos", "verExperimentos"], ["Ver os desenhos das cenas", "verIcones"]]},
-  {aba: "hipoteticos", t: "Abertura do programa", d: "Todo vídeo com o elenco começa com o gancho (o tema do vídeo, escrito pela IA) e, logo depois, a apresentação dos dois. Enquanto isso, a lousa do laboratório mostra a logo do programa, o título do vídeo e os apresentadores; tudo sai junto com o resto do quadro, na transição para a cena seguinte.", campos: [
+  {aba, so: "elenco", t: "Abertura do programa", d: "Todo vídeo com o elenco começa com o título (a pergunta do vídeo, dita direto) e, logo depois, a apresentação dos dois. Enquanto isso, a lousa do laboratório mostra a logo do programa, o título do vídeo e os apresentadores; tudo sai junto com o resto do quadro, na transição para a cena seguinte." + JUNTOS, campos: [
     {k: "programa.nome", n: "Nome do programa", tipo: "texto", a: "dito na apresentação"},
-    {k: "programa.apresentacao", n: "Apresentação depois do gancho", tipo: "chave", a: "quem disse o gancho se apresenta primeiro; depois, o outro"},
+    {k: "programa.apresentacao", n: "Apresentação depois do título", tipo: "chave", a: "quem fez a pergunta se apresenta primeiro; depois, o outro"},
     {k: "programa.fala_1", n: "1ª fala", tipo: "texto", a: "{nome} = quem fala · {particula} = o próton, o elétron ou o nêutron · *palavra* = a palavra-chave da legenda · vazia = sem esta fala"},
     {k: "programa.fala_2", n: "2ª fala", tipo: "texto", a: "{nome} = o outro apresentador · {particula} = a partícula dele · {programa} = o nome do programa"},
     {k: "programa.lousa_na_abertura", n: "Lousa da abertura", tipo: "chave", a: "a logo (bonecos\\logo_programa.png), o título e os apresentadores na lousa; nessas cenas a legenda desce para a frente da bancada"},
     {k: "programa.pedido_seguir", n: "Pedido no fim", tipo: "chave", a: "3.3: um dos dois pede, na lousa, logo depois da revelação: comentar a palavra (a mão digita num painel de comentário) ou seguir (aperta o botão de seguir). Qual pedido: em Geral > Retenção"},
     {k: "programa.fala_seguir", n: "Fala de seguir", tipo: "texto", a: "{programa} = o nome do programa · *palavra* = a palavra-chave da legenda"}],
     botoes: [["Ver a lousa da abertura", "verLousa"], ["Ver a lousa de perto", "verLousaPerto"]]},
-  {aba: "hipoteticos", t: "Histórias animadas", d: "3.3: as histórias 100% desenho, contadas por um narrador (sem laboratório e sem apresentadores). Música que cresce com a emoção: ponha MP3 na pasta musicas\\historias.", campos: [
-    {k: "modos.musica_historias", n: "Música das histórias", tipo: "musica", modo: "historias"},
+  {aba, so: "historias", t: "Histórias animadas", d: "3.3: as histórias 100% desenho, contadas por um narrador (sem laboratório e sem apresentadores).", campos: [
     {k: "historias.velocidade_voz", n: "Velocidade da voz", tipo: "texto", a: "a voz do narrador nas histórias: -8% = um pouco mais devagar (voz calma)"},
     {k: "postagem.grade_historias", n: "Grade das histórias", tipo: "sel", ops: [["historias", "Histórias (a grade delas)"], ["umbra", "Umbra"], ["minuto", "Minuto Periódico"]], a: "o canal das histórias ainda não existe: até você criar, elas podem entrar na grade do Umbra ou na do Minuto Periódico"}]},
-  {aba: "hipoteticos", t: "Música dos vídeos animados", d: "Trilhas originais da Fábrica (livres para usar) e as suas: ponha MP3 na pasta musicas\\animacao.", campos: [
-    {k: "modos.musica_hipoteticos", n: "Música", tipo: "musica", modo: "hipoteticos"},
-    {k: "h:audio.volume_musica", n: "Volume da música", tipo: "faixa", min: 0, max: .5, passo: .01},
-    {k: "h:audio.abaixar_musica", n: "Música na fala", tipo: "seg", ops: [["sim", "Abaixa quando alguém fala"], ["nao", "Sempre no mesmo volume"]], a: "3.4: vale para E se, Ciência e Histórias"}]},
-  {aba: "hipoteticos", t: "Cenas e experimentos", d: "As cenas animadas na tela toda (a Terra gira, a Lua some...) e os experimentos da bancada são desenhados pela Fábrica, sem foto e sem IA de imagem. Cada desenho aparece na hora em que a fala cita ele.", campos: [
+  {aba, t: "Música", d: aba === "historias" ? "Música que cresce com a emoção: ponha MP3 na pasta musicas\\historias (sem elas, a Fábrica usa as da animacao)." : "Trilhas originais da Fábrica (livres para usar) e as suas: ponha MP3 na pasta musicas\\animacao.", campos: [
+    {k: "modos.musica_" + aba, n: "Música", tipo: "musica", modo: aba},
+    {k: p + ":audio.volume_musica", n: "Volume da música", tipo: "faixa", min: 0, max: .5, passo: .01},
+    {k: p + ":audio.abaixar_musica", n: "Música na fala", tipo: "seg", ops: [["sim", "Abaixa quando alguém fala"], ["nao", "Sempre no mesmo volume"]], a: "3.4.2: só nesta parte"},
+    {k: p + ":audio.volume_efeitos_extras", n: aba === "historias" ? "Efeitos sonoros" : "Efeitos das animações", tipo: "faixa", min: 0, max: 1, passo: .05, a: aba === "historias" ? "os sons das cenas da história" : "o estouro do vulcão, o clique do circuito..."}]},
+  {aba, so: "elenco", t: "Cenas e experimentos", d: "As cenas animadas na tela toda (a Terra gira, a Lua some...) e os experimentos da bancada são desenhados pela Fábrica, sem foto e sem IA de imagem. Cada desenho aparece na hora em que a fala cita ele." + JUNTOS, campos: [
     {k: "elenco.cena_completa", n: "Completar as cenas", tipo: "chave", a: "a cena ganha as coisas que a fala cita e que a cena esqueceu (até 4 desenhos, com setas entre eles)"},
     {k: "elenco.selo_numero", n: "Número em destaque no desenho", tipo: "chave", a: "o número que a fala diz (\"8 MINUTOS\", \"1.700 KM/H\") aparece num selo amarelo, na hora em que é dito"},
     {k: "elenco.desenhos_lab", n: "Desenhos na lousa do laboratório", tipo: "chave", a: "na conversa, o que a fala cita aparece desenhado a giz na lousa do fundo (só com a legenda parada embaixo)"},
-    {k: "elenco.camera_nas_cenas", n: "Câmera nas cenas", tipo: "chave", a: "3.3: a câmera chega perto do que está sendo falado (zoom e deslize leves)"},
-    {k: "h:audio.volume_efeitos_extras", n: "Efeitos das animações", tipo: "faixa", min: 0, max: 1, passo: .05, a: "o estouro do vulcão, o clique do circuito..."}]},
-  {aba: "hipoteticos", t: "Mapas", d: "O mapa no estilo do desenho: a câmera vai até o lugar (ou um globo gira até ele) e as coisas da fala aparecem desenhadas em cima do mapa (meteoro caindo, onda atravessando o oceano, país pintado, área em volta, rota de avião...), na hora em que são ditas.", campos: [
+    {k: "elenco.camera_nas_cenas", n: "Câmera nas cenas", tipo: "chave", a: "3.3: a câmera chega perto do que está sendo falado (zoom e deslize leves)"}]},
+  {aba, so: "elenco", t: "Mapas", d: "O mapa no estilo do desenho: a câmera vai até o lugar (ou um globo gira até ele) e as coisas da fala aparecem desenhadas em cima do mapa (meteoro caindo, onda atravessando o oceano, país pintado, área em volta, rota de avião...), na hora em que são ditas." + JUNTOS, campos: [
     {k: "elenco.mapa_desenho", n: "Mapa do desenho", tipo: "chave", a: "desligado: o mapa escuro dos vídeos antigos, só com o pino"},
     {k: "elenco.mapa_nomes", n: "Nome dos lugares", tipo: "chave", a: "uma etiqueta com o nome de cada lugar, na primeira vez que ele aparece"}]},
-  {aba: "hipoteticos", t: "Legendas dos vídeos animados", d: "Valem só para os vídeos animados (por cima do preset da parte).", campos: [
-    {k: "h:estilo.legenda_fixa", n: "Legenda parada embaixo", tipo: "chave", a: "sempre no mesmo lugar, sem pulo nem tremida, em todas as cenas (desligada: muda de lugar em cada cena, como antes)"},
-    {k: "h:estilo.altura_legenda_fixa", n: "Altura da legenda parada", tipo: "faixa", min: 55, max: 90, passo: 1, un: "%", a: "72% = logo acima da descrição e dos botões do TikTok · mais alto o número, mais embaixo"},
-    {k: "h:estilo.estilo_legenda", n: "Estilo", tipo: "seg", ops: [["caixa", "Caixa"], ["destaque", "Destaque"], ["surgindo", "Surgindo"], ["simples", "Simples"], ["previa", "Prévia"]], a: "Prévia: a frase aparece em cinza e cada palavra acende ao ser falada"},
-    {k: "h:estilo.fonte", n: "Fonte", tipo: "fonte"},
-    {k: "h:estilo.tamanho_legenda", n: "Tamanho", tipo: "faixa", min: 56, max: 120, passo: 1},
-    {k: "h:estilo.palavras_por_legenda", n: "Palavras por vez", tipo: "seg", ops: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]},
-    {k: "h:estilo.maiusculas", n: "Tudo em MAIÚSCULAS", tipo: "chave"},
-    {k: "h:estilo.cor_legenda", n: "Cor do texto", tipo: "cor"},
-    {k: "h:estilo.contorno_legenda", n: "Contorno das letras", tipo: "seg", ops: [["nenhum", "Nenhum"], ["fino", "Fino"], ["medio", "Médio"], ["grosso", "Grosso"]]},
-    {k: "h:estilo.sombra_legenda", n: "Sombra nas letras", tipo: "chave"},
-    {k: "h:estilo.fundo_legenda", n: "Fundo atrás da legenda", tipo: "seg", ops: [["nenhum", "Nenhum"], ["caixa", "Caixa escura"]]},
-    {k: "h:estilo.palavra_falada_destaque", n: "Palavra falada em destaque", tipo: "chave", a: "a caixa (ou a cor) que acompanha a voz, palavra por palavra · desligado: a frase inteira igual"},
-    {k: "h:estilo.cor_destaque", n: "Cor da palavra falada", tipo: "cor"},
-    {k: "h:estilo.palavras_chave_destaque", n: "Palavras-chave em destaque", tipo: "chave", a: "a *palavra* do roteiro (e as palavras em MAIÚSCULAS) maior e colorida · desligado: fica igual às outras"},
-    {k: "h:estilo.palavra_chave_sozinha", n: "Palavra-chave sozinha na tela", tipo: "chave", a: "a *palavra* entra grande, com pancada"},
-    {k: "h:estilo.cor_enfase", n: "Cor das palavras-chave", tipo: "cor"},
-    {k: "h:estilo.enfase_numeros", n: "Números em destaque", tipo: "chave"},
-    {k: "h:estilo.legenda_animada", n: "Legenda animada", tipo: "chave", a: "entrada com pulo e caixa deslizando (só com a legenda parada desligada)"},
-    {k: "h:estilo.barra_progresso", n: "Barra de progresso", tipo: "chave", a: "linha que enche no topo"}],
+  {aba, t: "Legendas", d: `Valem só para ${nome} (por cima do preset da parte).`, campos: [
+    {k: p + ":estilo.legenda_fixa", n: "Legenda parada embaixo", tipo: "chave", a: "sempre no mesmo lugar, sem pulo nem tremida, em todas as cenas (desligada: muda de lugar em cada cena, como antes)"},
+    {k: p + ":estilo.altura_legenda_fixa", n: "Altura da legenda parada", tipo: "faixa", min: 55, max: 90, passo: 1, un: "%", a: "72% = logo acima da descrição e dos botões do TikTok · mais alto o número, mais embaixo"},
+    {k: p + ":estilo.estilo_legenda", n: "Estilo", tipo: "seg", ops: [["caixa", "Caixa"], ["destaque", "Destaque"], ["surgindo", "Surgindo"], ["simples", "Simples"], ["previa", "Prévia"]], a: "Prévia: a frase aparece em cinza e cada palavra acende ao ser falada"},
+    {k: p + ":estilo.fonte", n: "Fonte", tipo: "fonte"},
+    {k: p + ":estilo.tamanho_legenda", n: "Tamanho", tipo: "faixa", min: 56, max: 120, passo: 1},
+    {k: p + ":estilo.palavras_por_legenda", n: "Palavras por vez", tipo: "seg", ops: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]},
+    {k: p + ":estilo.maiusculas", n: "Tudo em MAIÚSCULAS", tipo: "chave"},
+    {k: p + ":estilo.cor_legenda", n: "Cor do texto", tipo: "cor"},
+    {k: p + ":estilo.contorno_legenda", n: "Contorno das letras", tipo: "seg", ops: [["nenhum", "Nenhum"], ["fino", "Fino"], ["medio", "Médio"], ["grosso", "Grosso"]]},
+    {k: p + ":estilo.sombra_legenda", n: "Sombra nas letras", tipo: "chave"},
+    {k: p + ":estilo.fundo_legenda", n: "Fundo atrás da legenda", tipo: "seg", ops: [["nenhum", "Nenhum"], ["caixa", "Caixa escura"]]},
+    {k: p + ":estilo.palavra_falada_destaque", n: "Palavra falada em destaque", tipo: "chave", a: "a caixa (ou a cor) que acompanha a voz, palavra por palavra · desligado: a frase inteira igual"},
+    {k: p + ":estilo.cor_destaque", n: "Cor da palavra falada", tipo: "cor"},
+    {k: p + ":estilo.palavras_chave_destaque", n: "Palavras-chave em destaque", tipo: "chave", a: "a *palavra* do roteiro (e as palavras em MAIÚSCULAS) maior e colorida · desligado: fica igual às outras"},
+    {k: p + ":estilo.palavra_chave_sozinha", n: "Palavra-chave sozinha na tela", tipo: "chave", a: "a *palavra* entra grande, com pancada"},
+    {k: p + ":estilo.cor_enfase", n: "Cor das palavras-chave", tipo: "cor"},
+    {k: p + ":estilo.enfase_numeros", n: "Números em destaque", tipo: "chave"},
+    {k: p + ":estilo.legenda_animada", n: "Legenda animada", tipo: "chave", a: "entrada com pulo e caixa deslizando (só com a legenda parada desligada)"},
+    {k: p + ":estilo.barra_progresso", n: "Barra de progresso", tipo: "chave", a: "linha que enche no topo"}],
     botoes: [["Voltar ao visual do preset", "limparParte"]]},
-  {aba: "hipoteticos", t: "Nome de quem fala", d: "A plaquinha com o nome logo acima da legenda (\"NEYTRON ESTÁ DIZENDO\"), sempre com a mesma fonte da legenda (o nome e o sinal da bolinha mudam junto quando você troca a fonte).", campos: [
+  {aba, so: "elenco", t: "Nome de quem fala", d: "A plaquinha com o nome logo acima da legenda (\"NEYTRON ESTÁ DIZENDO\"), sempre com a mesma fonte da legenda (o nome e o sinal da bolinha mudam junto quando você troca a fonte). Mostrar o nome vale para o E se...? e a Ciência; o visual da plaquinha é só desta parte.", campos: [
     {k: "elenco.nome_na_cena", n: "Mostrar o nome", tipo: "chave", a: "em todas as cenas (laboratório, lousa, experimentos e cenas animadas)"},
-    {k: "h:estilo.texto_nome", n: "Texto", tipo: "texto", a: "{nome} = o nome · {particula} = próton, elétron ou nêutron · ex.: \"{nome}, o {particula}\""},
-    {k: "h:estilo.tamanho_nome", n: "Tamanho", tipo: "faixa", min: 30, max: 90, passo: 5, un: "%", a: "em % do tamanho da legenda"},
-    {k: "h:estilo.cor_nome", n: "Cor", tipo: "seg", ops: [["legenda", "Igual à legenda"], ["personagem", "Cor de quem fala"], ["branco", "Branco"], ["amarelo", "Amarelo"]]},
-    {k: "h:estilo.bolinha_nome", n: "Bolinha com o sinal (+ − 0)", tipo: "chave", a: "na frente do nome, na cor do personagem"},
-    {k: "h:estilo.tamanho_bolinha", n: "Tamanho da bolinha", tipo: "faixa", min: 60, max: 250, passo: 10, un: "%", a: "em % do tamanho das letras do nome (130 = um pouco maior que as letras); o sinal cresce junto"},
-    {k: "h:estilo.contorno_nome", n: "Contorno das letras", tipo: "seg", ops: [["nenhum", "Nenhum"], ["fino", "Fino"], ["medio", "Médio"], ["grosso", "Grosso"]]},
-    {k: "h:estilo.sombra_nome", n: "Sombra nas letras", tipo: "chave"},
-    {k: "h:estilo.fundo_nome", n: "Fundo atrás do nome", tipo: "seg", ops: [["nenhum", "Nenhum"], ["caixa", "Plaquinha escura"], ["borda", "Plaquinha com borda"]]},
-    {k: "h:estilo.distancia_nome", n: "Espaço até a legenda", tipo: "seg", ops: [["pequeno", "Pequeno"], ["medio", "Médio"], ["grande", "Grande"]]}]},
+    {k: p + ":estilo.texto_nome", n: "Texto", tipo: "texto", a: "{nome} = o nome · {particula} = próton, elétron ou nêutron · ex.: \"{nome}, o {particula}\""},
+    {k: p + ":estilo.tamanho_nome", n: "Tamanho", tipo: "faixa", min: 30, max: 90, passo: 5, un: "%", a: "em % do tamanho da legenda"},
+    {k: p + ":estilo.cor_nome", n: "Cor", tipo: "seg", ops: [["legenda", "Igual à legenda"], ["personagem", "Cor de quem fala"], ["branco", "Branco"], ["amarelo", "Amarelo"]]},
+    {k: p + ":estilo.bolinha_nome", n: "Bolinha com o sinal (+ − 0)", tipo: "chave", a: "na frente do nome, na cor do personagem"},
+    {k: p + ":estilo.tamanho_bolinha", n: "Tamanho da bolinha", tipo: "faixa", min: 60, max: 250, passo: 10, un: "%", a: "em % do tamanho das letras do nome (130 = um pouco maior que as letras); o sinal cresce junto"},
+    {k: p + ":estilo.contorno_nome", n: "Contorno das letras", tipo: "seg", ops: [["nenhum", "Nenhum"], ["fino", "Fino"], ["medio", "Médio"], ["grosso", "Grosso"]]},
+    {k: p + ":estilo.sombra_nome", n: "Sombra nas letras", tipo: "chave"},
+    {k: p + ":estilo.fundo_nome", n: "Fundo atrás do nome", tipo: "seg", ops: [["nenhum", "Nenhum"], ["caixa", "Plaquinha escura"], ["borda", "Plaquinha com borda"]]},
+    {k: p + ":estilo.distancia_nome", n: "Espaço até a legenda", tipo: "seg", ops: [["pequeno", "Pequeno"], ["medio", "Médio"], ["grande", "Grande"]]}]}
+  ].filter(s => !s.so || (s.so === "elenco" ? elenco : s.so === aba));
+}
+const SECOES = [
+  ...secoesDaParte("hipoteticos"), ...secoesDaParte("ciencia"), ...secoesDaParte("historias"),
   {aba: "fatos", t: "Legendas", d: "O que mais prende nos vídeos curtos.", previa: true, campos: [
     {k: "estilo.estilo_legenda", n: "Estilo", tipo: "seg", ops: [["caixa", "Caixa"], ["destaque", "Destaque"], ["surgindo", "Surgindo"], ["simples", "Simples"], ["previa", "Prévia"]], a: "Prévia: a frase aparece em cinza e cada palavra acende ao ser falada"},
     {k: "estilo.fonte", n: "Fonte", tipo: "fonte"},
@@ -3309,8 +3322,8 @@ const SECOES = [
     {k: "estilo.vinheta", n: "Vinheta", tipo: "chave", a: "bordas escuras"},
     {k: "estilo.grao", n: "Granulado de filme", tipo: "faixa", min: 0, max: 20, passo: 1},
     {k: "imagens.conferir_com_ia", n: "A IA confere as imagens", tipo: "chave", a: "descarta foto que não mostra o que a frase fala (usa o Gemini)"}]},
-  {aba: "fatos", t: "Começo do vídeo (gancho)", d: "O estilo dos reels que prendem nos 3 primeiros segundos: cortes rápidos com zoom no ritmo das palavras e a palavra-chave do gancho (*entre asteriscos*) batendo na tela toda, em 3D, com partículas voando.", campos: [
-    {k: "abertura.cortes_rapidos", n: "Cortes rápidos no gancho", tipo: "chave", a: "um pulo de zoom a cada ~1 s na primeira cena"},
+  {aba: "fatos", t: "Começo do vídeo", d: "O estilo dos reels que prendem nos 3 primeiros segundos: cortes rápidos com zoom no ritmo das palavras e a palavra-chave da 1ª frase (*entre asteriscos*) batendo na tela toda, em 3D, com partículas voando.", campos: [
+    {k: "abertura.cortes_rapidos", n: "Cortes rápidos no começo", tipo: "chave", a: "um pulo de zoom a cada ~1 s na primeira cena"},
     {k: "abertura.cartela", n: "Cartela da palavra-chave", tipo: "chave", a: "a 1ª palavra-chave (entre 0,5 e 7 s) vira uma cartela de ~1 s na tela toda"},
     {k: "abertura.desenho_na_cartela", n: "Desenho na cartela", tipo: "chave", a: "dinheiro, foguete, lua... entra girando como moeda quando a palavra tem desenho"},
     {k: "abertura.som_da_cartela", n: "Whoosh + impacto", tipo: "chave", a: "som na entrada da cartela e quando a palavra bate"}],
@@ -3395,10 +3408,11 @@ const SECOES = [
     {k: "madrugada.ciencia", n: "Vídeos de Ciência", tipo: "faixa", min: 0, max: 5, passo: 1},
     {k: "madrugada.historias", n: "Vídeos de Histórias", tipo: "faixa", min: 0, max: 5, passo: 1}],
     botoes: [["Rodar o turno agora", "madrugadaAgora"], ["Agendar no Windows (abre a Fábrica sozinha)", "madrugadaAgendar"], ["Tirar do Agendador do Windows", "madrugadaTirar"]]},
-  {aba: "geral", t: "Postagem e gancho", d: "3.4: do reel do Filipe — aprovar de manhã o que vai sair, testar o reel com quem não te segue e um gancho que prende no 1º segundo.", campos: [
+  {aba: "geral", t: "Postagem e começo", d: "3.4: do reel do Filipe — aprovar de manhã o que vai sair e testar o reel com quem não te segue. 3.4.2: o título e o começo do vídeo diretos, sem gancho.", campos: [
     {k: "postagem.aprovar_antes_de_postar", n: "Aprovar antes de postar", tipo: "chave", a: "cada vídeo só é postado sozinho depois que você aprova (Cronograma › Vídeos de hoje, no PC ou no celular)"},
     {k: "postagem.instagram_teste", n: "Reel de teste no Instagram", tipo: "sel", ops: [["nao", "Não (posta para todos)"], ["automatico", "Só para quem não segue (o Instagram libera se for bem)"], ["manual", "Só para quem não segue (você libera no app)"]], a: "o vídeo aparece primeiro só para quem não te segue"},
-    {k: "roteiro.regras_gancho", n: "Regras do gancho", tipo: "chave", a: "1ª fala em até 12 palavras, o assunto nas 2 primeiras, uma lacuna que só fecha no fim"}]},
+    {k: "roteiro.direto", n: "Título e começo diretos (sem gancho)", tipo: "chave", a: "3.4.2: nada de frase antes dos dois pontos (\"Gelo PROIBIDO: e se a água nunca congelasse?\" vira \"E se a água nunca congelasse?\"), nenhuma palavra em MAIÚSCULAS no título e a 1ª fala é o próprio título — no vídeo, no título do YouTube e nas descrições"},
+    {k: "roteiro.regras_gancho", n: "Regras do gancho", tipo: "chave", a: "só vale com o título e começo diretos desligado: 1ª fala em até 12 palavras, o assunto nas 2 primeiras, uma lacuna que só fecha no fim"}]},
   {aba: "geral", t: "Arquivos de cada vídeo", d: "3.4: por padrão cada vídeo sai só com a descrição (textos\\nome_descricao.txt) e UMA capa vertical para Shorts/Reels/TikTok (thumbs\\nome_capa.jpg).", campos: [
     {k: "post.capas_extras", n: "Capas extras (capa2 e capa3)", tipo: "chave", a: "para testar e comparar capas"},
     {k: "post.thumb_youtube", n: "Capa horizontal do YouTube", tipo: "chave", a: "os Shorts não usam"},
@@ -3417,11 +3431,11 @@ const Presets = {
   renderModos() {
     const v = (typeof Ajustes !== "undefined" && Ajustes.v) || {};
     const opcoes = atual => `<option value="">Os ajustes desta tela</option>` + this.lista.map(p => `<option ${p.nome === atual ? "selected" : ""}>${esc(p.nome)}</option>`).join("");
-    $("#presetsModo").innerHTML = [["fatos", "Curiosidades usa"], ["hipoteticos", "E se...? usa"]].map(([m, rot]) =>
+    $("#presetsModo").innerHTML = [["fatos", "Curiosidades usa"], ["hipoteticos", "E se...? usa"], ["ciencia", "Ciência usa"], ["historias", "Histórias usa"]].map(([m, rot]) =>   // 3.4.2
       `<div><div class="lb">${rot}</div><div class="sel"><select data-pm="${m}">${opcoes(v["modos.preset_" + m] || "")}</select></div></div>`).join("");
     $$("#presetsModo select").forEach(sel => sel.onchange = async () => {
       try { await api("/api/config/salvar", {valores: {["modos.preset_" + sel.dataset.pm]: sel.value}}); if (Ajustes.v) Ajustes.v["modos.preset_" + sel.dataset.pm] = sel.value;
-        aviso(sel.value ? `Os vídeos de ${sel.dataset.pm === "hipoteticos" ? "E se...?" : "Curiosidades"} saem com o preset "${sel.value}".` : "Essa parte usa os ajustes desta tela.", "ok", 3000); }
+        aviso(sel.value ? `Os vídeos de ${sel.dataset.pm === "fatos" ? "Curiosidades" : NOME_PARTE[sel.dataset.pm]} saem com o preset "${sel.value}".` : "Essa parte usa os ajustes desta tela.", "ok", 3000); }
       catch (e) { falhou(e); }
     });
   },
@@ -3495,11 +3509,11 @@ const Presets = {
 $("#btnSalvarPreset").onclick = () => Presets.novo();
 
 const Ajustes = {
-  v: {}, fontes: [], tSalvar: 0, tPrevia: 0, pend: {}, aba: "", partes: {hipoteticos: {}, proprios: []}, nomesEleven: {}, musicas: [],
+  v: {}, fontes: [], tSalvar: 0, tPrevia: 0, pend: {}, aba: "", partes: {hipoteticos: {}, ciencia: {}, historias: {}, proprios_por_modo: {}}, nomesEleven: {}, musicas: [],
   async mostrar() {
     let r; try { r = await api("/api/config"); } catch (e) { return falhou(e); }
     this.v = r.valores; this.fontes = r.fontes; this.partes = r.partes || this.partes; this.nomesEleven = r.eleven_nomes || {};
-    if (!this.aba) this.aba = animado(MODO) ? "hipoteticos" : "fatos";      // 3.3: a Ciência usa os ajustes dos animados
+    if (!this.aba) this.aba = ABAS_ANIMADAS.includes(MODO) ? MODO : "fatos";      // 3.4.2: cada parte animada tem a sua aba
     try { this.musicas = (await api("/api/musicas")).musicas || []; } catch (e) { this.musicas = []; }
     this.render();
     Presets.carregar();
@@ -3510,7 +3524,10 @@ const Ajustes = {
     this.aba = a; this.render();
     if (a === "fatos") Previa.pedir(this.v, true);
   },
-  valor(k) { return k.startsWith("h:") ? (this.partes.hipoteticos || {})[k.slice(2)] ?? "" : this.v[k] ?? ""; },
+  valor(k) {      // 3.4.2: "h:", "c:" e "s:" = a opção só do E se...?, da Ciência ou das Histórias
+    const pa = k[1] === ":" ? ABA_DO_PREFIXO[k[0]] : "";
+    return pa ? (this.partes[pa] || {})[k.slice(2)] ?? "" : this.v[k] ?? "";
+  },
   nomeVoz(ref) {
     if (!ref) return ["A voz da narração", ""];
     if (ref.startsWith("eleven:")) return [this.nomesEleven[ref.slice(7)] || "voz do ElevenLabs", "ElevenLabs"];
@@ -3525,16 +3542,17 @@ const Ajustes = {
   render() {
     const sim = x => ["sim", "s", "true", "1", "yes", "on"].includes(String(x).toLowerCase());
     $$("#abasAjustes button").forEach(b => { b.classList.toggle("on", b.dataset.aba === this.aba); b.onclick = () => this.trocarAba(b.dataset.aba); });
-    const semLado = this.aba === "geral" || this.aba === "3d";    // 3.4: a aba 3D e 2,5D tem a prévia dela
-    $("#cardPresets").hidden = semLado;
-    $("#cardAnim").hidden = this.aba !== "hipoteticos";
+    const semLado = ["geral", "3d", "historias"].includes(this.aba);    // 3.4: a aba 3D e 2,5D tem a prévia dela
+    $("#cardPresets").hidden = this.aba === "geral" || this.aba === "3d";
+    $("#cardAnim").hidden = !["hipoteticos", "ciencia"].includes(this.aba);    // 3.4.2: a prévia da dupla no laboratório
     $("#cardPreviaFoto").hidden = this.aba !== "fatos";
     $("#ladoAjustes").hidden = semLado;
     $("#gradeAjustes").classList.toggle("sem-lado", semLado);
-    const proprios = new Set((this.partes.proprios || []).map(k => "h:" + k));
+    const pfx = PREFIXO_ABA[this.aba] || "h";
+    const proprios = new Set(((this.partes.proprios_por_modo || {})[this.aba] || []).map(k => pfx + ":" + k));
     $("#secoesAjustes").innerHTML = SECOES.filter(s => s.aba === this.aba).map((s, si) => `<div class="card secao"><h2>${s.t}</h2>${s.d ? `<p class="mut peq">${s.d}</p>` : ""}
       ${s.campos.map(c => {
-        const val = this.valor(c.k), ajuda = c.a ? `<small>${c.a}</small>` : (proprios.has(c.k) ? `<small>ajustado só para os animados</small>` : "");
+        const val = this.valor(c.k), ajuda = c.a ? `<small>${c.a}</small>` : (proprios.has(c.k) ? `<small>ajustado só para esta parte</small>` : "");
         let ctrl = "";
         if (c.tipo === "seg") ctrl = `<div class="seg">${c.ops.map(([v, n]) => `<button data-v="${v}" class="${String(val).toLowerCase() === v ? "on" : ""}">${n}</button>`).join("")}</div>`;
         else if (c.tipo === "sel" || c.tipo === "fonte") {
@@ -3578,7 +3596,12 @@ const Ajustes = {
     $$("#secoesAjustes [data-acao]").forEach(b => b.onclick = () => this.acao(b.dataset.acao, b));
   },
   mudar(k, valor) {
-    if (k.startsWith("h:")) { this.partes.hipoteticos[k.slice(2)] = valor; if (!(this.partes.proprios || []).includes(k.slice(2))) (this.partes.proprios = this.partes.proprios || []).push(k.slice(2)); }
+    const pa = k[1] === ":" ? ABA_DO_PREFIXO[k[0]] : "";      // 3.4.2: a opção só de uma parte animada
+    if (pa) {
+      (this.partes[pa] = this.partes[pa] || {})[k.slice(2)] = valor;
+      const pr = this.partes.proprios_por_modo = this.partes.proprios_por_modo || {};
+      if (!(pr[pa] = pr[pa] || []).includes(k.slice(2))) pr[pa].push(k.slice(2));
+    }
     else this.v[k] = valor;
     this.pend[k] = valor;
     clearTimeout(this.tSalvar);
@@ -3614,10 +3637,11 @@ const Ajustes = {
         if (!await confirmar("Arquivos extras dos vídeos antigos", "Mover para a lixeira da Fábrica (_cache\\lixeira) os créditos, pacotes, legendas .srt, capa2, capa3 e capas do YouTube dos vídeos que já estão prontos? Só os tipos que estão desligados aqui. Dá para pegar de volta na lixeira.", "Mover")) return;
         const r = await api("/api/prontos/limpar_extras", {}); aviso(r.msg, "ok", 3200);
       }
-      if (a === "limparParte") {
-        if (!await confirmar("Voltar ao visual do preset", "Apagar os ajustes de legenda e volume feitos só para os vídeos animados?", "Voltar")) return;
-        const r = await api("/api/ajustes/parte/limpar", {modo: "hipoteticos"});
-        this.partes = r.config.partes; this.render(); aviso("Os vídeos animados voltaram ao visual do preset da parte.", "ok", 2600);
+      if (a === "limparParte") {      // 3.4.2: só a parte da aba aberta
+        const nome = NOME_PARTE[this.aba] || "esta parte";
+        if (!await confirmar("Voltar ao visual do preset", `Apagar os ajustes de legenda e volume feitos só para ${nome}?`, "Voltar")) return;
+        const r = await api("/api/ajustes/parte/limpar", {modo: this.aba});
+        this.partes = r.config.partes; this.render(); aviso(`${nome} voltou ao visual do preset da parte.`, "ok", 2600);
       }
       if (a === "verBonecos") {
         const d = document.createElement("div");
@@ -3650,7 +3674,7 @@ const Ajustes = {
         const d = document.createElement("div");
         d.innerHTML = `<div class="mut peq" data-carregando style="padding:24px 0;text-align:center"><span class="spin"></span> Desenhando a lousa…</div>
           <img src="/api/programa/lousa.png?t=${T}&n=${Date.now()}" alt="A lousa da abertura" style="width:100%;max-width:380px;margin:0 auto;border-radius:14px;display:block" onload="this.previousElementSibling.remove()">
-          <p class="mut peq" style="margin-top:10px">Assim fica a lousa durante o gancho e a apresentação (aqui com um título de exemplo e a próxima dupla do rodízio). No vídeo, a logo pula na lousa, o título é escrito a giz e os nomes aparecem embaixo; tudo sai na transição para a cena seguinte. Para usar outra logo, troque o arquivo <b>bonecos\\logo_programa.png</b> por uma imagem PNG de fundo transparente.</p>`;
+          <p class="mut peq" style="margin-top:10px">Assim fica a lousa durante a pergunta do título e a apresentação (aqui com um título de exemplo e a próxima dupla do rodízio). No vídeo, a logo pula na lousa, o título é escrito a giz e os nomes aparecem embaixo; tudo sai na transição para a cena seguinte. Para usar outra logo, troque o arquivo <b>bonecos\\logo_programa.png</b> por uma imagem PNG de fundo transparente.</p>`;
         modal({titulo: "A abertura do programa", corpo: d, botoes: [{texto: "Fechar", classe: "p"}]});
       }
       if (a === "verLousaPerto") {
@@ -3665,7 +3689,7 @@ const Ajustes = {
         d.innerHTML = `<div class="mut peq" data-carregando style="padding:24px 0;text-align:center"><span class="spin"></span> Desenhando os exemplos…</div>
           <img src="/api/abertura/cartelas.png?t=${T}&n=${Date.now()}" alt="Exemplos da cartela" style="width:100%;border-radius:14px;display:block" onload="this.previousElementSibling.remove()">
           <p class="mut peq" style="margin-top:10px">No vídeo a cartela dura ~1 s: o fundo é a própria imagem da cena (desfocada), a palavra bate na tela com uma tremida e as partículas voam na direção da câmera. Ela usa a 1ª palavra-chave (*entre asteriscos*) das duas primeiras cenas, entre 0,5 e 7 segundos.</p>`;
-        modal({titulo: "A cartela do gancho", corpo: d, larga: true, botoes: [{texto: "Fechar", classe: "p"}]});
+        modal({titulo: "A cartela do começo", corpo: d, larga: true, botoes: [{texto: "Fechar", classe: "p"}]});
       }
       if (a === "verIcones") {
         const d = document.createElement("div");
@@ -3691,7 +3715,7 @@ const PreviaAnim = {
     b.disabled = true; b.innerHTML = `<span class="spin"></span>Gerando a prévia…`;
     tela.innerHTML = `<div class="vazio-anim"><span class="spin"></span><br>Montando o laboratório, as vozes e a música…</div>`;
     $("#avisosAnim").innerHTML = "";
-    try { await api("/api/bonecos/previa_video", {dupla: ($("#dupPrevia") || {}).value || ""}); } catch (e) { falhou(e); return this.pronto(); }
+    try { await api("/api/bonecos/previa_video", {dupla: ($("#dupPrevia") || {}).value || "", modo: Ajustes.aba}); } catch (e) { falhou(e); return this.pronto(); }
     clearInterval(this.tm);
     this.tm = setInterval(async () => {
       let r; try { r = await api("/api/bonecos/previa_video"); } catch (e) { return; }
@@ -3818,7 +3842,9 @@ const MusicaPicker = {
     const a = $("#audio");
     if (!nome || nome === "auto") {
       if (!this.lista.length) await this.carregar();
-      const da = this.lista.filter(m => modo === "hipoteticos" ? m.pasta === "animacao" : !m.pasta);
+      const pasta = {hipoteticos: "animacao", ciencia: "animacao", historias: "historias"}[modo] || "";   // 3.4.2
+      let da = this.lista.filter(m => pasta ? m.pasta === pasta : !m.pasta);
+      if (!da.length && modo === "historias") da = this.lista.filter(m => m.pasta === "animacao");
       if (!da.length) return aviso("Nenhuma música na pasta dessa parte.", "info", 2400);
       nome = da[0].nome;
     }
@@ -3830,16 +3856,18 @@ const MusicaPicker = {
     await this.carregar();
     const d = document.createElement("div");
     const fmt = s => s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : "";
-    const animacao = this.lista.filter(m => m.pasta === "animacao"), principal = this.lista.filter(m => !m.pasta), outras = this.lista.filter(m => m.pasta && m.pasta !== "animacao");
-    const grupos = modo === "hipoteticos" ? [["Para os vídeos animados", animacao], ["Da pasta musicas", principal], ["Outras pastas", outras]]
-                                          : [["Da pasta musicas", principal], ["Da pasta musicas\\animacao", animacao], ["Outras pastas", outras]];
+    const animacao = this.lista.filter(m => m.pasta === "animacao"), principal = this.lista.filter(m => !m.pasta), historias = this.lista.filter(m => m.pasta === "historias"), outras = this.lista.filter(m => m.pasta && m.pasta !== "animacao" && m.pasta !== "historias");
+    const anim = modo === "hipoteticos" || modo === "ciencia";      // 3.4.2: a Ciência tem a escolha dela (mesma pasta)
+    const grupos = anim ? [["Para os vídeos animados", animacao], ["Da pasta musicas", principal], ["Da pasta musicas\\historias", historias], ["Outras pastas", outras]]
+                 : modo === "historias" ? [["Para as histórias", historias], ["Para os vídeos animados", animacao], ["Da pasta musicas", principal], ["Outras pastas", outras]]
+                 : [["Da pasta musicas", principal], ["Da pasta musicas\\animacao", animacao], ["Da pasta musicas\\historias", historias], ["Outras pastas", outras]];
     const card = (nome, titulo, sub, on, ouvir = true) => `<div class="musica ${on ? "on" : ""}" data-n="${esc(nome)}"><div><b>${esc(titulo)}</b><small>${esc(sub)}</small></div>${ouvir ? `<button class="btn mini so" data-ouvir title="Ouvir">${ic("play")}</button>` : ""}</div>`;
     d.innerHTML = `<div class="lista-escolha">
-      ${card("auto", "Automática", modo === "hipoteticos" ? "sorteia entre as da pasta musicas\\animacao" : "sorteia entre as da pasta musicas", !atual || atual === "auto", false)}
+      ${card("auto", "Automática", anim ? "sorteia entre as da pasta musicas\\animacao" : modo === "historias" ? "sorteia entre as da pasta musicas\\historias (sem elas, as da animacao)" : "sorteia entre as da pasta musicas", !atual || atual === "auto", false)}
       ${card("nenhuma", "Sem música", "só a voz e os efeitos", ["nenhuma", "sem", "nao"].includes(String(atual).toLowerCase()), false)}
       ${grupos.filter(([, l]) => l.length).map(([t, l]) => `<div class="titulo-grupo">${t}</div>` + l.map(m => card(m.nome, m.titulo, [fmt(m.dur), m.sobre].filter(Boolean).join(" · "), m.nome === atual)).join("")).join("")}
       </div><p class="mut peq" style="margin-top:10px">As trilhas da pasta <b>musicas\\animacao</b> são originais da Fábrica (livres para usar). Para pôr as suas, coloque arquivos MP3 nessas pastas.</p>`;
-    const m = modal({titulo: modo === "hipoteticos" ? "Música dos vídeos animados" : (modo === "fatos" ? "Música dos vídeos antigos" : "Música deste vídeo"), corpo: d, larga: true,
+    const m = modal({titulo: {hipoteticos: "Música do E se...?", ciencia: "Música da Ciência", historias: "Música das Histórias", fatos: "Música dos vídeos antigos"}[modo] || "Música deste vídeo", corpo: d, larga: true,
       botoes: [{texto: "Abrir a pasta de músicas", acao: async () => { await api("/api/abrir/arquivo", {qual: "musicas"}); return false; }}, {texto: "Fechar"}], aoFechar: () => { const a = $("#audio"); a.pause(); this.tocando = ""; }});
     $$(".musica", d).forEach(c => {
       c.onclick = e => { if (e.target.closest("[data-ouvir]")) return; escolher(c.dataset.n); m.fechar(); };

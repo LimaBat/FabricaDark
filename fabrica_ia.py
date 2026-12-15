@@ -397,7 +397,43 @@ PORTA_DE_ENTRADA = ("- PORTA DE ENTRADA: prefira uma pessoa + um verbo simples, 
                     "no título. Mantenha o assunto do canal (não misture assuntos de outros canais).\n")
 
 
+# 3.4.2: com o começo direto, as ideias já vêm com o título direto e a 1ª fala sem gancho
+TROCAS_IDEIAS = (
+    ("- titulo: até 50 caracteres, com UMA palavra-chave em MAIÚSCULAS.\n",
+     "- titulo: até 50 caracteres, direto (sem frase antes de dois pontos e sem palavra em MAIÚSCULAS).\n"),
+    ("- titulo: até 50 caracteres, com UMA palavra-chave em MAIÚSCULAS, começando por duas palavras fortes "
+     "(ex.: \"REMELA no olho: do que ela é feita?\").\n",
+     "- titulo: até 50 caracteres, a pergunta dita direto, sem frase antes de dois pontos e sem palavra em "
+     "MAIÚSCULAS (ex.: \"Do que a remela do olho é feita?\").\n"),
+    ("- gancho: a primeira fala do vídeo (até 12 palavras): duas palavras fortes + a pergunta.\n",
+     "- gancho: a primeira fala do vídeo (até 12 palavras): a pergunta do título, dita direto.\n"),
+    ("- titulo: até 50 caracteres, com UMA palavra-chave em MAIÚSCULAS, começando por duas palavras fortes "
+     "(ex.: \"Terra PARADA: e se ela parasse de girar?\").\n",
+     "- titulo: até 50 caracteres, a pergunta \"E se...?\" dita direto, sem frase antes de dois pontos e sem palavra "
+     "em MAIÚSCULAS (ex.: \"E se a Terra parasse de girar?\").\n"),
+    ("- gancho: a primeira fala do vídeo (até 15 palavras): duas palavras fortes + a pergunta.\n",
+     "- gancho: a primeira fala do vídeo (até 15 palavras): a pergunta do título, dita direto.\n"),
+    ("- titulo: até 50 caracteres, do jeito que as pessoas pesquisam, sem # e sem \"Você sabia\", com UMA "
+     "palavra-chave em MAIÚSCULAS (ex.: \"Mappin FALIU: o fim de um gigante de São Paulo\").\n",
+     "- titulo: até 50 caracteres, do jeito que as pessoas pesquisam, direto, sem #, sem \"Você sabia\", sem frase "
+     "antes de dois pontos e sem palavra em MAIÚSCULAS (ex.: \"Por que o Mappin faliu?\").\n"),
+    ("- gancho: a primeira frase falada do vídeo (até 15 palavras), começando por duas palavras fortes, "
+     "chocante ou misteriosa e verdadeira.\n",
+     "- gancho: a primeira frase falada do vídeo (até 15 palavras): o assunto do título dito direto, verdadeiro e "
+     "sem dois pontos.\n"),
+)
+
+
 def prompt_temas(dados: dict, n: int = 10, foco: str = "", serie: str = "", modo: str = "fatos") -> str:
+    texto = _prompt_temas(dados, n, foco, serie, modo)
+    import fabrica_direto as FD
+    if FD.ligado():
+        for velho, novo in TROCAS_IDEIAS:
+            texto = texto.replace(velho, novo)
+    return texto
+
+
+def _prompt_temas(dados: dict, n: int = 10, foco: str = "", serie: str = "", modo: str = "fatos") -> str:
     modo = F.modo_valido(modo)
     descr = dict(SERIES_PADRAO)
     series = "\n".join(f"- {s}" + (f" ({descr[s]})" if s in descr else "") for s in dados["series"])
@@ -506,7 +542,8 @@ def prompt_temas(dados: dict, n: int = 10, foco: str = "", serie: str = "", modo
 
 def _descricao_tema(t: dict) -> str:
     txt = t["titulo"].strip()
-    if t.get("gancho"):
+    import fabrica_direto as FD
+    if t.get("gancho") and not FD.ligado():       # 3.4.2: com o começo direto, a ideia não leva o gancho antigo
         txt += f' — gancho sugerido: "{t["gancho"].strip()}"'
     if t.get("serie"):
         txt += f' (série: {t["serie"].strip()})'
@@ -659,6 +696,14 @@ def preparar_roteiro(texto: str, t: dict | None, origem: str, notas: list[str] |
     texto, avisos = F.revisar_roteiro("\n".join(linhas))
     texto, av_tit = ajustar_titulos_no_texto(texto)     # 3.3: o TITULO (e os TITULOS do POST) dentro das regras
     avisos = list(avisos) + av_tit
+    try:                                                 # 3.4.2: a 1ª fala sem gancho (a IA às vezes ainda põe)
+        import fabrica_direto as FD
+        texto2, av_dir = FD.arrumar_texto(texto)
+        if av_dir:
+            texto = texto2.replace("// revisão: 3.4.2 — título e começo diretos (sem gancho)\n", "")
+            avisos += av_dir
+    except Exception as e:  # noqa: BLE001 — sem isso, o roteiro sai como a IA escreveu
+        F.registrar_falha("começo direto", e)
     ULTIMA_REVISAO[:] = avisos
     if avisos:                     # o que a revisão automática mexeu fica anotado no próprio roteiro
         linhas = texto.split("\n")
@@ -1371,10 +1416,15 @@ def palavras_do_gancho(texto: str) -> int:
 
 
 def prompt_gancho_curto(roteiro: str, n: int) -> str:
-    return ("A primeira fala deste roteiro de vídeo curto (o gancho, na cena 1) tem " + str(n) + " palavras. "
-            f"Reescreva SÓ essa fala com no máximo {GANCHO_MAX} palavras: as DUAS PRIMEIRAS palavras levam o assunto "
-            "e o impacto, o fato mais estranho continua lá e nada é inventado. O que sobrar pode ir para o começo da "
-            "fala da cena 2. Não mude mais nada. Responda com o roteiro completo, no mesmo formato.\n\n"
+    import fabrica_direto as FD
+    if FD.ligado():                          # 3.4.2: a 1ª fala é o título dito direto (sem gancho)
+        regra = ("vai direto ao assunto (o título dito em voz alta), sem frase de efeito e sem dois pontos, e nada é "
+                 "inventado")
+    else:
+        regra = "as DUAS PRIMEIRAS palavras levam o assunto e o impacto, o fato mais estranho continua lá e nada é inventado"
+    return ("A primeira fala deste roteiro de vídeo curto (a cena 1) tem " + str(n) + " palavras. "
+            f"Reescreva SÓ essa fala com no máximo {GANCHO_MAX} palavras: {regra}. O que sobrar pode ir para o começo "
+            "da fala da cena 2. Não mude mais nada. Responda com o roteiro completo, no mesmo formato.\n\n"
             f"ROTEIRO:\n<<<\n{roteiro}\n>>>")
 
 
@@ -1494,7 +1544,12 @@ def pedido_com_base(tema: str, base: str, modo: str, cfg: F.Cfg, acao: str = "ba
     tema = (tema or "").strip() or titulo_da_base(base) or "o assunto da base"
     pedido = F.montar_prompt_ia(tema, cfg, modo, dupla, formato, momento)
     if acao == "melhorar" and base.strip():
-        return pedido + BLOCO_MELHORAR.replace("{texto}", F.normalizar_linhas(base).strip()[:9000])
+        bloco = BLOCO_MELHORAR
+        import fabrica_direto as FD
+        if FD.ligado(cfg):                   # 3.4.2: melhorar também tira o gancho
+            bloco = bloco.replace("(gancho com duas palavras fortes, pequenas",
+                                  "(começo direto: a 1ª fala é o título, sem gancho nem dois pontos; pequenas")
+        return pedido + bloco.replace("{texto}", F.normalizar_linhas(base).strip()[:9000])
     if acao == "base" and base.strip():
         return pedido + BLOCO_BASE + "\n\nBASE:\n<<<\n" + F.normalizar_linhas(base).strip()[:7000] + "\n>>>"
     return pedido
@@ -2087,12 +2142,30 @@ def ajustar_titulo(titulo: str, r: F.Roteiro | None = None) -> str:
     if tirou_sabia and t.endswith("?"):
         t = t[:-1].rstrip()                      # "Você sabia que X?" -> "X"
     nomes, siglas = _nomes_e_siglas(r)
-    if tirou_sabia:
+    import fabrica_direto as FD
+    direto = FD.ligado()
+    if tirou_sabia and not direto:
         m = re.match(r"(?i)(o|a|os|as)\s+([A-ZÁÉÍÓÚÂÊÔÃÕ]\S*)", t)
         if m and _sem(m.group(2)) in nomes:      # "o Mappin faliu" -> "Mappin faliu" (direto no tema)
             t = t[m.end(1):].lstrip()
     if not t:
         return ""
+    if direto:
+        # 3.4.2: título direto — sem a frase antes dos dois pontos e sem palavra em MAIÚSCULAS (a sigla fica)
+        busca = ""
+        if r is not None:
+            try:
+                busca = campos_do_roteiro(r).get("busca", "")
+            except Exception:  # noqa: BLE001
+                busca = ""
+        t = FD.sem_prefixo(t, busca, _primeira_fala(r), nomes if r is not None else None)
+        t = FD.sem_maiusculas(t, nomes, lambda w: _e_sigla(w, siglas)).strip(" -–—:,")
+        if nomes:                                # o nome próprio da narração volta com a maiúscula ("mappin" -> "Mappin")
+            t = re.sub(r"[A-Za-zÀ-ÿ0-9]+", lambda m: nomes.get(_sem(m.group(0)), m.group(0))
+                       if m.group(0).islower() else m.group(0), t)
+        if t and t[0].islower():
+            t = t[0].upper() + t[1:]
+        return re.sub(r"\s+", " ", t)
     partes = re.split(r"(\s+)", t)
     idx = [i for i, p in enumerate(partes) if re.search(r"[A-Za-zÀ-ÿ]", p)]
     limpa = lambda p: re.sub(r"[^A-Za-zÀ-ÿ0-9]", "", p)            # noqa: E731
@@ -2131,10 +2204,23 @@ def ajustar_titulo(titulo: str, r: F.Roteiro | None = None) -> str:
     return re.sub(r"\s+", " ", t)
 
 
+def _primeira_fala(r: F.Roteiro | None) -> str:
+    """3.4.2: a 1ª fala do vídeo (ajuda a saber se o título sem a frase antes dos dois pontos ainda diz o assunto)."""
+    try:
+        return (r.cenas[0].texto or "") if r is not None and r.cenas else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _encurtar_titulo_ia(t: str, cfg: F.Cfg) -> str:
+    import fabrica_direto as FD
+    if FD.ligado(cfg):                      # 3.4.2: o título direto
+        regra = FD.REGRA_TITULO_IA + "; sem emoji"
+    else:
+        regra = ("Comece direto pelo tema, com duas palavras fortes; sem #, sem \"Você sabia\" e sem emoji; deixe UMA "
+                 "palavra-chave em MAIÚSCULAS (no máximo duas seguidas)")
     pedido = (f"Encurte este título de vídeo curto para no máximo {TITULO_MAX} caracteres, contando os espaços, "
-              "sem mudar o sentido e sem inventar nada. Comece direto pelo tema, com duas palavras fortes; sem #, sem "
-              "\"Você sabia\" e sem emoji; deixe UMA palavra-chave em MAIÚSCULAS (no máximo duas seguidas). "
+              f"sem mudar o sentido e sem inventar nada. {regra}. "
               f"Responda só com o título.\n\n{trocas_guia_texto('TITULO')}Título: {t}")
     resp = chamar_ia(pedido, cfg, max_tokens=200)
     linha = next((li.strip().strip('"“”') for li in resp.splitlines() if li.strip()), "")
@@ -2153,7 +2239,25 @@ def trocas_guia_texto(bloco: str) -> str:
 def validar_titulo(titulo: str, r: F.Roteiro | None = None, cfg: F.Cfg | None = None,
                    usar_ia: bool | None = None, avisos: list | None = None) -> str:
     """O título dentro das regras (itens 18, 20 e 23). Passou de 50: pede à IA uma versão menor; sem IA (ou se a
-    IA não acertar), corta numa palavra inteira sem quebrar o sentido."""
+    IA não acertar), corta numa palavra inteira sem quebrar o sentido.
+    3.4.2: com o começo direto, o título com uma frase antes dos dois pontos que levava o assunto ("PIMENTA arde:
+    por que queima a sua boca?") é reescrito pela IA ("Por que a pimenta queima a boca?")."""
+    import fabrica_direto as FD
+    bruto = re.sub(r"\s+", " ", F.normalizar_linhas(titulo or "")).strip()
+    sep = FD.separar(bruto)
+    if sep and FD.ligado(cfg) and not FD.autossuficiente(sep[1], sep[0], _primeira_fala(r)):
+        cfg = cfg or F.carregar_cfg()
+        if usar_ia is None:
+            usar_ia = automatica(cfg)
+        if usar_ia:
+            try:
+                d = FD.pela_ia(bruto, _primeira_fala(r), "", cfg)
+                t_ia = ajustar_titulo(d.get("titulo", ""), r) if d.get("titulo") else ""
+                if t_ia and FD._titulo_valido(t_ia, bruto, _primeira_fala(r)):
+                    titulo = t_ia
+            except ErroIA as e:
+                if avisos is not None:
+                    avisos.append(f"título: a IA não deixou o título direto ({e}); tirei a frase antes dos dois pontos")
     t = ajustar_titulo(titulo, r)
     if len(t) <= TITULO_MAX:
         return t
@@ -2180,6 +2284,13 @@ def titulo_ok(t: str, siglas: set[str] | None = None) -> list[str]:
         probs.append("tem #")
     if _RE_VOCE_SABIA.match(t):
         probs.append("começa com \"Você sabia\"")
+    import fabrica_direto as FD
+    if FD.ligado():                          # 3.4.2: o título direto
+        if FD.tem_prefixo(t):
+            probs.append("tem uma frase antes dos dois pontos")
+        if FD.tem_maiuscula(t, lambda w: _e_sigla(w, siglas or set())):
+            probs.append("tem palavra em MAIÚSCULAS")
+        return probs
     ws = [re.sub(r"[^A-Za-zÀ-ÿ0-9]", "", w) for w in t.split()]
     caps = [w for w in ws if len(w) >= 2 and w.isupper() and not _e_sigla(w, siglas or set())]
     if not caps:
@@ -2381,6 +2492,16 @@ def campos_automaticos(r: F.Roteiro) -> dict[str, str]:
 
 def prompt_descricao(r: F.Roteiro) -> str:
     canal = F.dados_canal(F.canal_do_modo(r.modo))
+    import fabrica_direto as FD
+    if FD.ligado():                          # 3.4.2: sem gancho — a 1ª frase e os títulos diretos
+        r_gancho = "- gancho: a 1ª frase do vídeo, dita direto (o assunto do título), até 12 palavras, sem dois pontos.\n"
+        r_titulos = (f"- titulos: 3 títulos de até {TITULO_MAX} caracteres. {FD.REGRA_TITULO_IA} (ex.: Por que o Mappin "
+                     "faliu?).\n")
+    else:
+        r_gancho = '- gancho: uma frase curta com o tema e as duas palavras fortes do vídeo, até 12 palavras (nunca "Você sabia").\n'
+        r_titulos = (f"- titulos: 3 títulos de até {TITULO_MAX} caracteres, sem #, sem \"Você sabia\", começando pelo tema "
+                     "com duas palavras fortes e com UMA palavra-chave em MAIÚSCULAS (ex.: Mappin FALIU: o fim de um "
+                     "gigante de São Paulo).\n")
     return (
         f'Você escreve a descrição dos posts do perfil "{canal["rotulo"]}" (vídeos curtos no TikTok, Instagram Reels e '
         "YouTube Shorts), em português do Brasil, a partir do roteiro do vídeo.\n\n"
@@ -2389,13 +2510,12 @@ def prompt_descricao(r: F.Roteiro) -> str:
         '{"gancho": "...", "explicacao": "...", "pergunta": "...", "busca": "...", "titulos": ["...", "...", "..."], '
         '"area": "...", "assuntos": ["...", "...", "..."]}\n\n'
         "Regras:\n"
-        '- gancho: uma frase curta com o tema e as duas palavras fortes do vídeo, até 12 palavras (nunca "Você sabia").\n'
+        + r_gancho +
         "- explicacao: 1 ou 2 frases curtas explicando o fato principal, só com fatos que estão no roteiro.\n"
         "- pergunta: uma pergunta fácil para as pessoas comentarem.\n"
         "- busca: como as pessoas pesquisariam esse assunto no YouTube, de 3 a 6 palavras, em minúsculas "
         "(ex.: por que o mappin faliu).\n"
-        f"- titulos: 3 títulos de até {TITULO_MAX} caracteres, sem #, sem \"Você sabia\", começando pelo tema com duas "
-        "palavras fortes e com UMA palavra-chave em MAIÚSCULAS (ex.: Mappin FALIU: o fim de um gigante de São Paulo).\n"
+        + r_titulos +
         f"- area: exatamente uma destas palavras: {', '.join(AREAS)}.\n"
         "- assuntos: 2 a 4 hashtags ESPECÍFICAS do assunto do vídeo (pessoa, lugar, coisa, jogo, evento), que "
         "alguém interessado procuraria; uma palavra cada, sem # e sem acento (ex.: egito, cleopatra, piramides). "

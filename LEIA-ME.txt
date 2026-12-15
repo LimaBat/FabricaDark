@@ -1,5 +1,5 @@
 ﻿=====================================================================
-  FÁBRICA DARK — guia rápido (versão 3.4.1)
+  FÁBRICA DARK — guia rápido (versão 3.4.2)
 =====================================================================
 
 O QUE ELA FAZ
@@ -18,6 +18,36 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   CIÊNCIA        curiosidades reais do dia a dia, com os mesmos apresentadores (Minuto Periódico)
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
+
+NOVO NA 3.4.2 (título e começo diretos, e uma aba de Ajustes para cada parte animada)
+  TÍTULO E COMEÇO DIRETOS (SEM GANCHO)
+  - Nada de frase antes dos dois pontos: "Gelo PROIBIDO: e se a água nunca congelasse?" agora sai
+    "E se a água nunca congelasse?". Vale no vídeo (a lousa da abertura, o close do começo e a capa),
+    no título do YouTube e nas descrições do TikTok e do Instagram.
+  - Nenhuma palavra em MAIÚSCULAS no título (só siglas, como DNA ou SP).
+  - O vídeo começa direto no assunto: a 1ª fala é o próprio título dito em voz alta ("E se a água
+    nunca congelasse?"); nos vídeos com os apresentadores, logo depois vem a apresentação e a
+    resposta. Nos fatos, a 1ª frase diz o assunto direto ("O Mappin, a loja mais famosa de São
+    Paulo, fechou de um dia para o outro."), sem "duas palavras de impacto" na frente.
+  - As IAs (ideias, roteiros, títulos e descrições) recebem as regras novas. Os roteiros que já
+    estavam prontos (de antes da 3.4.2) ficam diretos sozinhos na hora de virar vídeo: o TITULO, a
+    1ª fala e o GANCHO do POST são arrumados (e o arquivo do roteiro também). Quando o assunto
+    estava só na frase antes dos dois pontos ("PIMENTA arde: por que queima a sua boca?"), a IA
+    reescreve ("Por que a pimenta queima a boca?"); sem IA, a Fábrica usa a linha BUSCA do POST.
+  - Os vídeos que já estavam prontos e ainda vão ser postados também sobem para o YouTube com o
+    título direto.
+  - Desligar (volta ao gancho da 3.4): Ajustes › Geral › Postagem e começo › "Título e começo
+    diretos (sem gancho)".
+
+  UMA ABA DE AJUSTES PARA CADA PARTE ANIMADA
+  - A aba "Vídeos animados" virou três: E se...?, Ciência e Histórias. Cada uma tem o seu preset,
+    a sua música, o volume, as legendas e o nome de quem fala (o visual da plaquinha): mudar uma
+    não mexe nas outras. Onde este guia fala em "Ajustes > Vídeos animados", agora é a aba da parte.
+  - Na primeira vez que a 3.4.2 abre, as três começam com os ajustes que você já tinha nos
+    "Vídeos animados" (nada muda até você mexer).
+  - Personagens, Abertura do programa, Cenas e experimentos e Mapas aparecem no E se...? e na
+    Ciência e valem para os dois juntos (são os mesmos apresentadores).
+  - A prévia da animação, na aba da Ciência, sai com o visual da Ciência.
 
 NOVO NA 3.4.1 (site, código aberto e aviso de versão nova)
   - SITE: limabat.github.io/FabricaDark — os downloads de sempre a versão mais nova (FabricaDark.exe
