@@ -345,7 +345,10 @@ def analisar(texto: str, cfg: F.Cfg | None = None, nome: str = "roteiro") -> dic
     da_ia = bool(re.search(r"^\s*//\s*GERADO POR IA", bruto, re.I | re.M))
     sem_fonte = bool(re.search(r"^\s*//\s*SEM FONTE", bruto, re.I | re.M))
     duvidas = re.search(r"^\s*//\s*checagem:\s*(\d+) trecho", bruto, re.I | re.M)
-    if sem_fonte or duvidas:
+    ficcao = bool(re.search(r"^\s*HISTORIA\s*:\s*inventada", bruto, re.I | re.M))   # 3.5: história inventada
+    if ficcao:
+        ok_fonte, tit_fonte = True, "História inventada (ficção): sem fatos para conferir"
+    elif sem_fonte or duvidas:
         ok_fonte, tit_fonte = False, ("Sem fonte para os fatos" if sem_fonte
                                       else f"{duvidas.group(1) if duvidas else '?'} trecho(s) sem confirmação na fonte")
     elif conferida:

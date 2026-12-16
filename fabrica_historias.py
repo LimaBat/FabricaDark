@@ -87,38 +87,67 @@ SIN_TIPOS = {
 EXPRESSOES = ("neutro", "feliz", "triste", "surpreso", "assustado", "chorando", "emocionado", "bravo", "pensativo",
               "dormindo")
 SIN_EXPR = {
-    "feliz": ("feliz", "alegre", "sorri", "sorrindo", "rindo", "ri", "contente", "happy", "smile"),
-    "triste": ("triste", "tristeza", "sozinho", "sozinha", "cabisbaixo", "sad"),
-    "surpreso": ("surpreso", "surpresa", "espantado", "surprised"),
-    "assustado": ("assustado", "assustada", "medo", "com medo", "apavorado", "scared"),
-    "chorando": ("chorando", "chora", "choro", "lagrimas", "crying", "cries"),
-    "emocionado": ("emocionado", "emocionada", "comovido", "saudade", "orgulho", "orgulhoso", "moved"),
-    "bravo": ("bravo", "brava", "zangado", "raiva", "angry"),
-    "pensativo": ("pensativo", "pensa", "pensando", "lembra", "lembrando", "thinking"),
-    "dormindo": ("dormindo", "dorme", "sono", "sleeping"),
+    "feliz": ("feliz", "felizes", "alegre", "alegres", "sorri", "sorrindo", "sorriem", "rindo", "ri", "riem",
+              "contente", "animado", "animada", "animados", "empolgado", "empolgada", "aliviado", "aliviada",
+              "satisfeito", "satisfeita", "radiante", "determinado", "determinada", "confiante", "comemora",
+              "comemoram", "celebra", "celebram", "happy", "smile"),                                   # 3.5: mais
+    "triste": ("triste", "tristes", "tristeza", "sozinho", "sozinha", "cabisbaixo", "cabisbaixa", "preocupado",
+               "preocupada", "cansado", "cansada", "decepcionado", "decepcionada", "magoado", "magoada", "sad"),
+    "surpreso": ("surpreso", "surpresa", "surpresos", "espantado", "espantada", "chocado", "chocada",
+                 "impressionado", "impressionada", "maravilhado", "maravilhada", "boquiaberto", "surprised"),
+    "assustado": ("assustado", "assustada", "assustados", "medo", "com medo", "apavorado", "apavorada", "nervoso",
+                  "nervosa", "ansioso", "ansiosa", "desesperado", "desesperada", "scared"),
+    "chorando": ("chorando", "chora", "choram", "choro", "lagrimas", "crying", "cries"),
+    "emocionado": ("emocionado", "emocionada", "emocionados", "comovido", "comovida", "saudade", "orgulho",
+                   "orgulhoso", "orgulhosa", "grato", "grata", "agradecido", "agradecida", "moved"),
+    "bravo": ("bravo", "brava", "zangado", "zangada", "raiva", "irritado", "irritada", "frustrado", "frustrada",
+              "rosna", "rosnando", "late", "latindo", "angry"),
+    "pensativo": ("pensativo", "pensativa", "pensa", "pensando", "lembra", "lembrando", "concentrado",
+                  "concentrada", "curioso", "curiosa", "desconfiado", "desconfiada", "confuso", "confusa",
+                  "intrigado", "intrigada", "thinking"),
+    "dormindo": ("dormindo", "dorme", "sono", "cochila", "cochilando", "sleeping"),
 }
 POSES = ("parado", "acena", "anda", "corre", "abraca", "pula", "senta", "deita", "aponta", "abana")
 SIN_POSE = {
-    "acena": ("acena", "acenando", "tchau", "waves"),
-    "anda": ("anda", "andando", "caminha", "caminhando", "chega", "chegando", "volta", "voltando", "walks"),
-    "corre": ("corre", "correndo", "foge", "fugindo", "runs"),
+    "acena": ("acena", "acenando", "acenam", "tchau", "chama", "cumprimenta", "waves"),
+    "anda": ("anda", "andando", "caminha", "caminhando", "chega", "chegando", "volta", "voltando", "entra",
+             "entrando", "sai", "saindo", "levanta", "levantando", "vai", "segue", "walks"),
+    "corre": ("corre", "correndo", "correm", "foge", "fugindo", "runs"),
     "abraca": ("abraca", "abracando", "abraco", "abracam", "hugs"),
-    "pula": ("pula", "pulando", "salta", "comemora", "jumps"),
-    "senta": ("senta", "sentado", "sentada", "sits"),
-    "deita": ("deita", "deitado", "deitada", "lies"),
-    "aponta": ("aponta", "apontando", "mostra", "points"),
+    "pula": ("pula", "pulando", "pulam", "salta", "saltando", "tenta pular", "jumps"),
+    "senta": ("senta", "sentado", "sentada", "sentados", "trabalha", "trabalhando", "estuda", "estudando", "le",
+              "lendo", "escreve", "escrevendo", "assiste", "assistindo", "come", "comendo", "sits"),
+    "deita": ("deita", "deitado", "deitada", "descansa", "descansando", "lies"),
+    "aponta": ("aponta", "apontando", "mostra", "mostrando", "indica", "points"),
     "abana": ("abana", "abanando", "rabo"),
 }
-CENARIOS = ("casa", "rua", "escola", "hospital", "praca", "floresta", "fundo")
+# 3.5: mais lugares — cada cômodo da casa tem o seu fundo (antes "casa" era sempre a mesma sala)
+CENARIOS = ("casa", "sala", "cozinha", "quarto", "escritorio", "sotao", "loja", "rua", "escola", "hospital", "praca",
+            "floresta", "praia", "fazenda", "fundo")
 SIN_CENARIO = {
-    "casa": ("casa", "sala", "quarto", "cozinha", "lar", "home", "house", "room"),
-    "rua": ("rua", "calcada", "bairro", "cidade", "street", "city"),
+    "cozinha": ("cozinha", "kitchen"),
+    "quarto": ("quarto", "dormitorio", "bedroom"),
+    "escritorio": ("escritorio", "firma", "empresa", "office"),
+    "sotao": ("sotao", "porao", "garagem", "deposito", "despensa", "attic", "basement", "garage"),
+    "loja": ("loja", "mercado", "mercearia", "padaria", "supermercado", "armazem", "feira", "shopping", "store", "shop",
+             "market", "bakery"),
     "escola": ("escola", "sala de aula", "aula", "colegio", "school", "classroom"),
+    "sala": ("sala", "sala de estar", "casa", "lar", "home", "house", "room", "living"),
+    "rua": ("rua", "calcada", "bairro", "cidade", "street", "city"),
     "hospital": ("hospital", "clinica", "enfermaria", "hospital"),
     "praca": ("praca", "parque", "jardim", "park", "square"),
-    "floresta": ("floresta", "mata", "bosque", "trilha", "sitio", "roca", "forest", "woods"),
+    "floresta": ("floresta", "mata", "bosque", "trilha", "forest", "woods"),
+    "praia": ("praia", "litoral", "areia", "beach"),
+    "fazenda": ("fazenda", "sitio", "roca", "campo", "celeiro", "interior", "farm", "countryside"),
     "fundo": ("fundo", "nada", "vazio"),
 }
+# o lugar mais específico ganha do mais geral ("casa, sótão" é o sótão)
+GERAIS = {"sala", "casa", "rua", "fundo"}
+# 3.5: os nomes da história: "Celeste" é a "Dona Celeste"; "a avó" é ela também (se só ela é avó)
+TITULOS_NOME = {"dona", "seu", "senhor", "senhora", "sr", "sra", "dr", "dra", "doutor", "doutora", "tio", "tia", "vo",
+                "vovo", "vova", "professor", "professora", "dom", "padre", "mestre", "do", "da", "de", "dos", "das"}
+GRUPO = re.compile(r"\b(todos|todas|todo mundo|toda a familia|a familia|familia|a turma|turma|os amigos|as amigas|"
+                   r"juntos|juntas|os dois|as duas|os tres|as tres|everyone|all of them|family)\b")
 
 
 def _sa(t: str) -> str:
@@ -550,14 +579,162 @@ def _degrade(d: ImageDraw.ImageDraw, y0: int, y1: int, c0: tuple, c1: tuple) -> 
         d.rectangle([0, y, W, y + 4], fill=tuple(int(a + (b - a) * k) for a, b in zip(c0, c1)))
 
 
-@lru_cache(maxsize=16)
+def _por(im: Image.Image, nome: str, tam: int, cx: float, base: float, fase: int = 3) -> None:
+    """3.5: põe um desenho da biblioteca no fundo (um móvel), com a base em `base` (y do pé dele)."""
+    try:
+        ic = FC.icone(nome, tam, fase)
+        im.alpha_composite(ic, (int(cx - tam / 2), int(base - tam * 0.92)))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _moveis(nome: str, noite: bool) -> Image.Image:
+    """3.5: cada cômodo com os seus móveis (os desenhos da biblioteca), por cima da parede e do piso."""
+    base = _cenario_base("sala" if nome in ("sala", "quarto", "escritorio") else nome, noite).convert("RGBA")
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))           # os móveis numa camada (de noite, mais escuros)
+    d = ImageDraw.Draw(im, "RGBA")
+    if nome == "sala":
+        _por(im, "sofa", 560, 560, Y_CHAO - 30)
+        _por(im, "tv", 300, 930, Y_CHAO - 200)
+        d.rectangle([800, Y_CHAO - 220, 1060, Y_CHAO - 40], fill=(150, 98, 62), outline=TINTA, width=6)
+        _por(im, "flor", 170, 110, Y_CHAO - 30)
+    elif nome == "quarto":
+        _por(im, "cama", 620, 580, Y_CHAO - 10)
+        d.rectangle([860, 560, 1060, Y_CHAO - 40], fill=(196, 132, 78), outline=TINTA, width=6)   # o armário
+        d.line([(960, 580), (960, Y_CHAO - 60)], fill=TINTA, width=5)
+        for x in (940, 980):
+            d.ellipse([x - 8, 880, x + 8, 896], fill=(255, 214, 64), outline=TINTA, width=3)
+        _por(im, "ursinho", 150, 110, Y_CHAO - 30)
+    elif nome == "escritorio":
+        _por(im, "mesa", 520, 760, Y_CHAO - 20)
+        _por(im, "laptop", 220, 760, Y_CHAO - 300)
+        d.rectangle([40, 300, 380, 330], fill=(160, 104, 58), outline=TINTA, width=5)           # a estante
+        d.rectangle([40, 470, 380, 500], fill=(160, 104, 58), outline=TINTA, width=5)
+        for k, cor in enumerate(((232, 60, 60), (64, 156, 255), (90, 190, 90), (255, 196, 40), (168, 85, 247))):
+            d.rectangle([60 + k * 56, 210 + (k % 2) * 16, 104 + k * 56, 300], fill=cor, outline=TINTA, width=4)
+        _por(im, "papeis", 130, 120, 470)
+        _por(im, "cadeira", 300, 520, Y_CHAO - 10)
+    elif nome == "cozinha":
+        _por(im, "panela", 200, 330, 700)
+        _por(im, "garrafa", 120, 720, 690)
+        _por(im, "tigela", 150, 860, 700)
+    elif nome == "sotao":
+        _por(im, "caixa", 300, 180, Y_CHAO - 10)
+        _por(im, "caixa", 220, 330, Y_CHAO - 10)
+        _por(im, "caixa", 200, 900, Y_CHAO - 10)
+        _por(im, "retrato", 170, 950, 760)
+    elif nome == "loja":
+        for k, prod in enumerate(("garrafa", "leite", "pao", "maca", "chocolate", "queijo", "banana", "ovo")):
+            x = 150 + (k % 4) * 260
+            y = 520 + (k // 4) * 300
+            _por(im, prod, 130, x, y)
+    elif nome == "praia":
+        _por(im, "palmeira", 460, 160, Y_CHAO + 40)
+        _por(im, "guarda_chuva", 360, 880, Y_CHAO + 60)
+    elif nome == "fazenda":
+        _por(im, "vaca", 260, 880, Y_CHAO - 140)
+        _por(im, "galinha", 140, 120, Y_CHAO + 40)
+    if noite:
+        r, g, b, a = im.split()
+        rgb = Image.merge("RGB", (r, g, b)).point(lambda v: int(v * 0.55))
+        im = Image.merge("RGBA", (*rgb.split(), a))
+    base.alpha_composite(im)
+    return base.convert("RGB")
+
+
+@lru_cache(maxsize=24)
 def cenario(nome: str, noite: bool = False) -> Image.Image:
-    """O fundo da cena, desenhado em código (sempre igual para o mesmo cenário)."""
+    """O fundo da cena, desenhado em código (sempre igual para o mesmo cenário).
+    3.5: mais lugares (sala, cozinha, quarto, escritório, sótão, loja, praia e fazenda), com móveis."""
+    nome = "sala" if nome == "casa" else nome
+    if nome in ("sala", "quarto", "escritorio", "cozinha", "sotao", "loja", "praia", "fazenda"):
+        try:
+            return _moveis(nome, noite).filter(ImageFilter.SMOOTH)
+        except Exception:  # noqa: BLE001 — sem os móveis, a sala de sempre
+            nome = "sala"
+    return _cenario_base(nome, noite).filter(ImageFilter.SMOOTH)
+
+
+def _cenario_base(nome: str, noite: bool = False) -> Image.Image:
+    """As paredes, o chão e o céu de cada lugar (sem os móveis da biblioteca)."""
+    nome = "sala" if nome == "casa" else nome
     nome = nome if nome in CENARIOS else "fundo"
     im = Image.new("RGB", (W, H), (30, 24, 40))
     d = ImageDraw.Draw(im, "RGBA")
     ceu = ((22, 28, 66), (60, 54, 110)) if noite else ((120, 190, 245), (214, 236, 252))
-    if nome == "casa":
+    if nome == "cozinha":                                            # 3.5: azulejo, bancada e geladeira
+        d.rectangle([0, 0, W, Y_CHAO], fill=(236, 240, 226) if not noite else (110, 116, 110))
+        for y in range(0, 760, 70):
+            for x in range(0, W, 70):
+                d.rectangle([x + 3, y + 3, x + 67, y + 67], outline=(210, 220, 206), width=3)
+        d.rectangle([0, 700, 760, 760], fill=(200, 200, 210), outline=TINTA, width=6)        # a bancada
+        d.rectangle([0, 760, 760, Y_CHAO], fill=(176, 118, 70), outline=TINTA, width=6)
+        for x in (0, 253, 506):
+            d.rectangle([x + 20, 800, x + 233, Y_CHAO - 30], outline=TINTA, width=5)
+            d.rectangle([x + 110, 840, x + 140, 852], fill=(220, 220, 230), outline=TINTA, width=3)
+        d.rectangle([240, 640, 420, 700], fill=(60, 64, 80), outline=TINTA, width=5)        # o fogão
+        d.rectangle([800, 360, 1060, Y_CHAO], fill=(240, 244, 250), outline=TINTA, width=7)  # a geladeira
+        d.line([(800, 640), (1060, 640)], fill=TINTA, width=6)
+        d.rectangle([830, 420, 846, 600], fill=(170, 176, 190))
+        d.rectangle([830, 680, 846, 860], fill=(170, 176, 190))
+        d.rectangle([0, Y_CHAO, W, H], fill=(214, 214, 222) if not noite else (110, 110, 120))   # o piso
+        for x in range(0, W, 120):
+            d.line([(x, Y_CHAO), (x - 60, H)], fill=(190, 190, 200), width=3)
+    elif nome == "sotao":                                            # 3.5: telhado inclinado e luz fraca
+        d.rectangle([0, 0, W, H], fill=(120, 90, 66) if not noite else (70, 54, 44))
+        d.polygon([(0, 0), (W, 0), (W, 220), (0, 620)], fill=(90, 64, 46))
+        for k in range(8):
+            y0 = 620 - k * 52
+            d.line([(0, y0), (W, y0 - 400 + k * 0)], fill=(70, 50, 36), width=10)
+        d.ellipse([430, 300, 650, 520], fill=(150, 210, 250) if not noite else (40, 50, 90), outline=TINTA, width=10)
+        d.line([(540, 300), (540, 520)], fill=TINTA, width=8)
+        d.line([(430, 410), (650, 410)], fill=TINTA, width=8)
+        d.polygon([(500, 520), (580, 520), (760, Y_CHAO), (320, Y_CHAO)], fill=(255, 240, 180, 40))
+        d.rectangle([0, Y_CHAO, W, H], fill=(140, 100, 66))
+        for y in range(Y_CHAO + 40, H, 70):
+            d.line([(0, y), (W, y)], fill=(110, 78, 52), width=4)
+    elif nome == "loja":                                             # 3.5: prateleiras e balcão
+        d.rectangle([0, 0, W, Y_CHAO], fill=(250, 236, 214) if not noite else (120, 110, 100))
+        d.rectangle([0, 0, W, 140], fill=(230, 60, 60))
+        for k in range(0, W, 120):
+            d.rectangle([k, 140, k + 60, 200], fill=(230, 60, 60))
+            d.rectangle([k + 60, 140, k + 120, 200], fill=(250, 250, 250))
+        for y in (540, 840):
+            d.rectangle([40, y, 1040, y + 26], fill=(176, 118, 70), outline=TINTA, width=5)
+        d.rectangle([0, Y_CHAO - 260, W, Y_CHAO - 230], fill=(150, 98, 62), outline=TINTA, width=5)   # o balcão
+        d.rectangle([0, Y_CHAO - 230, W, Y_CHAO], fill=(196, 132, 78), outline=TINTA, width=5)
+        d.rectangle([0, Y_CHAO, W, H], fill=(210, 200, 186))
+        for x in range(0, W, 140):
+            d.line([(x, Y_CHAO), (x, H)], fill=(190, 180, 166), width=3)
+    elif nome == "praia":                                            # 3.5: céu, mar e areia
+        _degrade(d, 0, 900, *ceu)
+        d.ellipse([780, 160, 940, 320], fill=(255, 220, 120) if not noite else (250, 245, 220))
+        d.rectangle([0, 900, W, 1180], fill=(54, 140, 220) if not noite else (24, 50, 100))
+        for k in range(9):
+            y = 940 + k * 28
+            d.line([(40 + (k % 2) * 60, y), (300 + (k % 2) * 60, y)], fill=(200, 236, 255, 140), width=5)
+            d.line([(560 - (k % 2) * 40, y + 10), (820, y + 10)], fill=(200, 236, 255, 120), width=5)
+        d.rectangle([0, 1180, W, H], fill=(246, 216, 150) if not noite else (120, 110, 90))
+        for k in range(40):
+            x, y = (k * 137) % W, 1200 + (k * 89) % 700
+            d.ellipse([x, y, x + 6, y + 6], fill=(220, 186, 120))
+    elif nome == "fazenda":                                          # 3.5: morros, cerca e celeiro
+        _degrade(d, 0, Y_CHAO, *ceu)
+        d.ellipse([780, 160, 940, 320], fill=(255, 220, 120) if not noite else (250, 245, 220))
+        verde = (96, 176, 86) if not noite else (40, 80, 50)
+        d.ellipse([-300, 860, 700, 1500], fill=tuple(max(0, v - 20) for v in verde))
+        d.ellipse([400, 820, 1400, 1500], fill=verde)
+        d.rectangle([0, Y_CHAO - 60, W, H], fill=verde)
+        d.rectangle([90, 560, 430, Y_CHAO - 60], fill=(200, 60, 50), outline=TINTA, width=7)     # o celeiro
+        d.polygon([(60, 560), (260, 400), (460, 560)], fill=(160, 44, 40), outline=TINTA)
+        d.rectangle([200, 820, 320, Y_CHAO - 60], fill=(120, 40, 36), outline=TINTA, width=5)
+        d.line([(200, 820), (320, Y_CHAO - 60)], fill=(250, 250, 250), width=6)
+        d.line([(320, 820), (200, Y_CHAO - 60)], fill=(250, 250, 250), width=6)
+        for x in range(0, W, 110):                                   # a cerca
+            d.rectangle([x, Y_CHAO - 150, x + 18, Y_CHAO - 40], fill=(230, 214, 180), outline=TINTA, width=3)
+        for y in (Y_CHAO - 130, Y_CHAO - 80):
+            d.rectangle([0, y, W, y + 14], fill=(230, 214, 180), outline=TINTA, width=3)
+    elif nome == "sala":
         parede = (226, 196, 160) if not noite else (120, 96, 98)
         d.rectangle([0, 0, W, Y_CHAO], fill=parede)
         for x in range(0, W, 90):                                    # o papel de parede
@@ -678,10 +855,10 @@ def cenario(nome: str, noite: bool = False) -> Image.Image:
     else:
         _degrade(d, 0, H, (58, 44, 86), (24, 20, 36)) if not noite else _degrade(d, 0, H, (20, 18, 40), (8, 8, 16))
         d.rectangle([0, Y_CHAO, W, H], fill=(0, 0, 0, 60))
-    if noite and nome in ("casa", "escola", "hospital"):
+    if noite and nome in ("sala", "escola", "hospital", "cozinha", "sotao", "loja"):
         veu = Image.new("RGBA", (W, H), (20, 24, 70, 70))
         im = Image.alpha_composite(im.convert("RGBA"), veu).convert("RGB")
-    return im.filter(ImageFilter.SMOOTH)
+    return im
 
 
 # ======================================================================
@@ -719,18 +896,60 @@ def ler_personagens(texto: str) -> dict[str, str]:
     return out
 
 
+def apelidos(elenco: dict[str, str]) -> dict[str, str]:
+    """3.5: {jeito de chamar (sem acento): nome}. O nome inteiro, cada palavra dele sem "Dona", "Seu"... ("Celeste"
+    é a "Dona Celeste") e o tipo, quando só um personagem é daquele tipo ("a avó", "o cachorro")."""
+    out: dict[str, str] = {}
+    for nome in elenco:
+        out.setdefault(nome, nome)
+    for nome in elenco:
+        for w in nome.split():
+            if len(w) >= 3 and w not in TITULOS_NOME:
+                out.setdefault(w, nome)
+    por_tipo: dict[str, list[str]] = {}
+    for nome, tipo in elenco.items():
+        por_tipo.setdefault(tipo, []).append(nome)
+    for tipo, nomes in por_tipo.items():
+        if len(nomes) == 1:
+            for w in SIN_TIPOS.get(tipo, ()) + (tipo, TIPOS.get(tipo, {}).get("rotulo", "")):
+                if w and len(_sa(w)) >= 2:
+                    out.setdefault(_sa(w), nomes[0])
+    return out
+
+
 def _achar_figura(txt: str, elenco: dict[str, str]) -> tuple[str, str, str] | None:
-    """'Lucas triste' -> ('Lucas', 'menino', 'triste'); 'a mãe chora' -> ('Mãe', 'mae', 'chora')."""
+    """'Lucas triste' -> ('lucas', 'menino', 'triste'); 'a mãe chora' -> ('mae', 'mae', 'chora')."""
+    figs = _figuras_do_texto(txt, elenco)
+    return figs[0] if figs else None
+
+
+def _figuras_do_texto(txt: str, elenco: dict[str, str]) -> list[tuple[str, str, str]]:
+    """3.5: TODOS os personagens citados num pedaço da cena, cada um com o seu trecho (o que vem depois do nome até
+    o próximo nome): "Rex abana, Ana trabalha no laptop" -> [(rex, cachorro, "abana,"), (ana, mae, "trabalha...")]."""
     s = _sa(txt)
-    for nome in sorted(elenco, key=len, reverse=True):
-        if re.search(rf"\b{re.escape(nome)}\b", s):
-            resto = re.sub(rf"\b{re.escape(nome)}\b", " ", s)
-            return nome, elenco[nome], resto
-    for w in re.findall(r"[a-z_-]+", s):
-        t = tipo_valido(w)
-        if t:
-            return w, t, re.sub(rf"\b{re.escape(w)}\b", " ", s)
-    return None
+    ap = apelidos(elenco)
+    achados: list[tuple[int, int, str, str]] = []
+    for a in sorted(ap, key=len, reverse=True):
+        for m in re.finditer(rf"(?<![a-z0-9_]){re.escape(a)}(?![a-z0-9_])", s):
+            if any(not (m.end() <= x0 or m.start() >= x1) for x0, x1, _n, _t in achados):
+                continue
+            achados.append((m.start(), m.end(), ap[a], elenco[ap[a]]))
+    for m in re.finditer(r"[a-z_-]+", s) if not elenco else ():   # sem PERSONAGENS: "um menino", "a mãe"
+        if any(not (m.end() <= x0 or m.start() >= x1) for x0, x1, _n, _t in achados):
+            continue
+        t = tipo_valido(m.group(0))
+        if t and m.group(0) not in ("todos", "todas"):
+            achados.append((m.start(), m.end(), m.group(0), t))
+    achados.sort()
+    out, vistos = [], set()
+    for i, (x0, x1, nome, tipo) in enumerate(achados):
+        if nome in vistos:
+            continue
+        vistos.add(nome)
+        ate = achados[i + 1][0] if i + 1 < len(achados) else len(s)
+        antes = s[:x0] if i == 0 else ""                  # o que vem antes de um nome é de quem veio antes dele
+        out.append((nome, tipo, s[x1:ate] + " | " + antes))
+    return out
 
 
 def _palavra(resto: str, sin: dict[str, tuple[str, ...]]) -> str:
@@ -741,37 +960,93 @@ def _palavra(resto: str, sin: dict[str, tuple[str, ...]]) -> str:
     return ""
 
 
+def _jeito(trecho: str) -> tuple[str, str]:
+    """(expressão, pose) de um trecho; o que vem depois do nome vale mais do que o que vem antes."""
+    depois, _, antes = trecho.partition(" | ")
+    m = re.search(r"\bexpressao\s+(?:de\s+)?([a-z]+)", depois)
+    expr = (_palavra(m.group(1), SIN_EXPR) if m else "") or _palavra(depois, SIN_EXPR) or _palavra(antes, SIN_EXPR)
+    pose = _palavra(depois, SIN_POSE) or _palavra(antes, SIN_POSE)
+    return expr, pose
+
+
+# 3.5: objetos da cena e onde cada um fica (os móveis no chão, as coisas do céu lá em cima, o resto na mão)
+NAO_OBJETO = {"pessoa", "multidao", "cachorro", "gato", "interrogacao", "exclamacao", "check", "xis"}
+MOVEIS = {"sofa", "cama", "mesa", "cadeira", "porta", "tv", "caixa", "lixo", "bicicleta", "moto", "carro", "arvore",
+          "flor", "casa", "predio", "onibus", "caminhao", "trem", "fabrica", "ponte", "castelo", "hospital", "piramide",
+          "palmeira", "cacto", "montanha", "vulcao", "navio", "janela", "guarda_chuva", "vaca", "cavalo", "porco",
+          "galinha", "elefante", "leao", "urso"}
+CEU = {"sol", "lua", "estrela", "nuvem", "chuva", "neve", "raio", "aviao", "passaro", "balao", "foguete", "arcoiris",
+       "helicoptero", "meteoro", "ovni", "borboleta", "abelha", "nota", "fantasma", "coracao", "lampada",
+       "interrogacao", "exclamacao", "satelite", "planeta"}
+TAM_MOVEL = {"porta": 560, "arvore": 600, "casa": 560, "predio": 660, "castelo": 600, "fabrica": 560, "hospital": 560,
+             "ponte": 560, "piramide": 520, "palmeira": 600, "montanha": 560, "vulcao": 560, "carro": 440,
+             "onibus": 540, "caminhao": 540, "trem": 540, "navio": 520, "cama": 500, "sofa": 500, "mesa": 420,
+             "cadeira": 320, "tv": 340, "caixa": 280, "lixo": 260, "flor": 240, "bicicleta": 400, "moto": 420,
+             "janela": 380, "guarda_chuva": 400, "cacto": 340, "vaca": 380, "cavalo": 420, "porco": 300,
+             "galinha": 220, "elefante": 480, "leao": 380, "urso": 420}
+MAX_OBJETOS = 4
+# 3.5: quando a cena não diz o lugar (e não há cena antes), os objetos dizem
+LUGAR_DO_OBJETO = {"sofa": "sala", "tv": "sala", "cama": "quarto", "ursinho": "quarto", "panela": "cozinha",
+                   "tigela": "cozinha", "prato": "cozinha", "faca": "cozinha", "bolo": "cozinha", "laptop": "escritorio",
+                   "papeis": "escritorio", "caixa": "sotao", "sacola": "loja", "palmeira": "praia",
+                   "guarda_chuva": "praia", "vaca": "fazenda", "galinha": "fazenda", "porco": "fazenda",
+                   "cavalo": "fazenda", "arvore": "floresta", "onibus": "rua", "carro": "rua", "bicicleta": "rua",
+                   "hospital": "hospital", "remedio": "hospital"}
+
+
+def lugar_dos_objetos(objetos: list[str]) -> str:
+    return next((LUGAR_DO_OBJETO[o] for o in objetos if o in LUGAR_DO_OBJETO), "")
+
+
 def interpretar(termos: str, elenco: dict[str, str], close: bool = False) -> CenaHistoria:
-    """'casa; Lucas triste; Caramelo deita; carta' -> o cenário, as figuras (com expressão e pose) e os objetos."""
+    """'casa; Lucas triste; Caramelo deita; carta' -> o cenário, as figuras (com expressão e pose) e os objetos.
+    3.5: todos os personagens de cada pedaço (também separados por vírgula), "Celeste" = "Dona Celeste", "todos"
+    e "a família" chamam o elenco todo, e todos os objetos que têm desenho (até 4)."""
     ch = CenaHistoria()
     partes = [p.strip() for p in re.split(r"[;|]", str(termos or "")) if p.strip()]
     for p in partes:
         s = _sa(p)
-        if not ch.figuras or ch.cenario == "fundo":
-            cen = _palavra(s, SIN_CENARIO)
-            if cen and not _achar_figura(p, elenco):
-                ch.cenario = cen
-                ch.noite = ch.noite or bool(re.search(r"\b(noite|madrugada|escuro)\b", s))
-                continue
-        if re.fullmatch(r"(de )?(noite|madrugada)", s):
+        if re.search(r"\b(noite|madrugada|escuro|escurecer)\b", s):
             ch.noite = True
-            continue
-        fig = _achar_figura(p, elenco)
-        if fig:
-            nome, tipo, resto = fig
-            f = Figura(nome=nome, tipo=tipo, expr=_palavra(resto, SIN_EXPR) or "neutro",
-                       pose=_palavra(resto, SIN_POSE) or "parado", variante=variantes(elenco).get(nome, 0))
-            if f.expr == "chorando" and f.pose == "parado":
-                f.pose = "parado"
-            ch.figuras.append(f)
+        figs = _figuras_do_texto(p, elenco)
+        cen = _palavra(s, SIN_CENARIO)
+        if cen and (ch.cenario in GERAIS or ch.cenario == "fundo") and (cen not in GERAIS or ch.cenario == "fundo"):
+            ch.cenario = "sala" if cen == "casa" else cen
+        for nome, tipo, trecho in figs:
+            if any(f.nome == nome for f in ch.figuras):
+                continue
+            expr, pose = _jeito(trecho)
+            ch.figuras.append(Figura(nome=nome, tipo=tipo, expr=expr or "neutro", pose=pose or "parado",
+                                     variante=variantes(elenco).get(nome, 0)))
             if close and not ch.close:
                 ch.close = nome
-            continue
-        ach = FC._achar(p, FC._T_ICONES)
-        if ach:
-            ch.objetos.append(ach[0][1])
+        # o que não tem nome no pedaço ("expressão concentrada") vale para quem veio antes
+        if ch.figuras and not figs:
+            expr, pose = _palavra(s, SIN_EXPR), _palavra(s, SIN_POSE)
+            if expr and ch.figuras[-1].expr == "neutro":
+                ch.figuras[-1].expr = expr
+            if pose and ch.figuras[-1].pose == "parado":
+                ch.figuras[-1].pose = pose
+        if GRUPO.search(s) and not close:                 # "todos riem", "a família reunida"
+            expr, pose = _palavra(s, SIN_EXPR), _palavra(s, SIN_POSE)
+            for nome, tipo in elenco.items():
+                if not any(f.nome == nome for f in ch.figuras):
+                    ch.figuras.append(Figura(nome=nome, tipo=tipo, expr=expr or "feliz", pose="parado",
+                                             variante=variantes(elenco).get(nome, 0)))
+            for f in ch.figuras:
+                if expr and f.expr == "neutro":
+                    f.expr = expr
+        # os objetos: sem os nomes ("Rex" não é o T-rex) e sem as palavras do lugar ("casa, sótão")
+        limpo = " " + re.sub(r"[^a-z0-9 -]+", " ", s) + " "
+        for a in sorted(set(apelidos(elenco)) | {w for ws in SIN_CENARIO.values() for w in map(_sa, ws)},
+                        key=len, reverse=True):
+            limpo = re.sub(rf"(?<![a-z0-9]){re.escape(a)}(?![a-z0-9])", " ", limpo)
+        for _pos, ic in FC._achar(limpo, FC._T_ICONES):
+            if ic in NAO_OBJETO or ic in ch.objetos:
+                continue
+            ch.objetos.append(ic)
     ch.figuras = ch.figuras[:4]
-    ch.objetos = ch.objetos[:2]
+    ch.objetos = ch.objetos[:MAX_OBJETOS]
     return ch
 
 
@@ -793,14 +1068,95 @@ def _altura(tipo: str) -> int:
     return 900
 
 
+def _largura(f: Figura) -> tuple[int, int]:
+    """3.5: até onde o desenho do personagem vai para a esquerda e para a direita do meio (em pixels da tela)."""
+    try:
+        im = personagem(f.tipo, f.variante, f.expr, f.pose, 0, "", False, _altura(f.tipo))
+        bb = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)
+        return int(im.width / 2 - bb[0]), int(bb[2] - im.width / 2)
+    except Exception:  # noqa: BLE001
+        return 200, 200
+
+
+def arrumar_objetos(ch: CenaHistoria, xs: tuple) -> list[tuple[str, float, float, int, str]]:
+    """3.5: onde cada objeto fica, sem tampar o rosto de ninguém: (nome, x, y do meio, tamanho, camada).
+    Os móveis ficam no chão, atrás dos personagens; as coisas do céu (e o coração, a ideia...) lá em cima; o resto
+    na altura das mãos, num espaço livre entre os personagens (ou no chão, na frente dos pés, se não sobrar espaço)."""
+    obs = [o for o in ch.objetos if o in FC.DESENHOS][:MAX_OBJETOS]
+    out: list[tuple[str, float, float, int, str]] = []
+    if not obs:
+        return out
+    if not ch.figuras:                                   # só os objetos: grandes, no meio da tela
+        lug = {1: ((540, 820, 460),), 2: ((310, 820, 380), (770, 820, 380)),
+               3: ((290, 700, 330), (790, 700, 330), (540, 1060, 340)),
+               4: ((300, 680, 320), (780, 680, 320), (300, 1060, 320), (780, 1060, 320))}[len(obs)]
+        return [(o, x, y, t, "frente") for o, (x, y, t) in zip(obs, lug)]
+    ocupado = []
+    for k, f in enumerate(ch.figuras):
+        x = xs[k] if k < len(xs) else W / 2
+        e, d = _largura(f)
+        ocupado.append((x - e - 12, x + d + 12))
+
+    def livre(tam: int) -> float | None:
+        """O meio do maior espaço livre (entre 40 e W-40) que cabe `tam`; None se não couber."""
+        cortes = sorted(ocupado)
+        x0, melhor, larg = 40.0, None, 0.0
+        for a, b in cortes + [(W - 40, W - 40)]:
+            if a - x0 >= tam and a - x0 > larg:
+                melhor, larg = (x0 + a) / 2, a - x0
+            x0 = max(x0, b)
+        return melhor
+
+    ceu_x = [200, 880, 540, 380, 720]
+    for o in obs:
+        if o in CEU:
+            x = ceu_x.pop(0) if ceu_x else W / 2
+            out.append((o, x, 300 + 50 * (len(out) % 2), 210, "frente"))
+        elif o in MOVEIS:
+            tam = TAM_MOVEL.get(o, 380)
+            x = livre(int(tam * 0.7))
+            if x is None:                                  # sem espaço: atrás, no canto mais vazio
+                x = 150 if sum(xs[:len(ch.figuras)]) / max(1, len(ch.figuras)) > W / 2 else W - 150
+            ocupado.append((x - tam * 0.35, x + tam * 0.35))
+            out.append((o, x, Y_CHAO + 20 - tam * 0.42, tam, "atras"))
+        else:
+            tam = 180
+            x = livre(tam)
+            if x is not None:
+                ocupado.append((x - tam / 2, x + tam / 2))
+                out.append((o, x, 1000, tam, "frente"))
+            else:                                          # no chão, entre os pés (sem tampar o rosto)
+                n = len(ch.figuras)
+                meios = [(xs[i] + xs[i + 1]) / 2 for i in range(min(n, len(xs)) - 1)] or [W / 2]
+                x = meios[len([1 for _o, *_r, cam in out if cam == "chao"]) % len(meios)]
+                out.append((o, x, Y_CHAO - 80, 170, "chao"))
+    return out
+
+
 def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titulo: str = "") -> Iterator[Image.Image]:
     """Os quadros de uma cena da história: o cenário (com um zoom lento), as figuras no chão (cada uma com a sua
-    expressão e pose, olhando para as outras) e os objetos. No close, o rosto bem grande e a câmera devagar."""
+    expressão e pose, olhando para as outras) e os objetos. No close, o rosto bem grande e a câmera devagar.
+    3.5: os objetos têm lugar certo (móveis no chão atrás, coisas do céu em cima, o resto nas mãos ou no chão)."""
     import fabrica_anim as FA
     fps = ca.fps
     base = cenario(ch.cenario, ch.noite)
     figs = ch.figuras
     xs = POS_X.get(len(figs), POS_X[4])
+    arranjo = [] if ch.close else arrumar_objetos(ch, xs)
+
+    def objetos(fr: Image.Image, t: float, camadas: tuple) -> None:
+        for k, (nome, ox, oy, tam, cam) in enumerate(arranjo):
+            if cam not in camadas:
+                continue
+            e = FA.ease_out_back(min(1.0, max(0.0, (t - 0.12 * k) / 0.4)))
+            if e <= 0.05:
+                continue
+            tt = max(1, int(tam * e))
+            ic = FC.icone(nome, tam, int(t * 8) % 16)
+            if tt != tam:
+                ic = ic.resize((tt, tt), Image.LANCZOS)
+            boia = 0.0 if cam == "atras" else (10 if cam == "frente" else 4) * math.sin(t * 2.2 + k)
+            fr.alpha_composite(ic, (int(ox - tt / 2), int(oy - tt / 2 + boia)))
     vel = 0.5 if lento else 1.0                  # 3.3: câmera lenta nos momentos fortes
     for i in range(n):
         t = i / fps
@@ -812,6 +1168,7 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
         z = 1.0 + 0.05 * (t / max(0.1, n / fps)) * (0.6 if lento else 1.0)
         fr = base if z <= 1.001 else _zoom(base, z, W / 2, Y_CHAO - 300)
         fr = fr.copy().convert("RGBA")
+        objetos(fr, t, ("atras",))
         for k, f in enumerate(figs):
             x = xs[k] if k < len(xs) else W / 2
             outros = [xs[j] for j in range(len(figs)) if j != k]
@@ -830,16 +1187,162 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
             px = int(x + dx - im.width / 2)
             py = int(Y_CHAO + (z - 1) * 120 - im.height + 8)
             fr.alpha_composite(im, (max(-im.width, min(W, px)), py))
-        for k, nome in enumerate(ch.objetos):
-            tam = 200
-            ic = FC.icone(nome, tam, int(t * 8) % 16)
-            ox = W / 2 + (0 if len(ch.objetos) == 1 else (-150 if k == 0 else 150))
-            oy = 660 + 12 * math.sin(t * 2.2 + k)
-            e = FA.ease_out_back(min(1.0, t / 0.4))
-            if e > 0.05:
-                ic2 = ic.resize((max(1, int(tam * e)), max(1, int(tam * e))), Image.LANCZOS)
-                fr.alpha_composite(ic2, (int(ox - ic2.width / 2), int(oy - ic2.height / 2)))
+        objetos(fr, t, ("frente", "chao"))
         yield fr.convert("RGB")
+
+
+# ======================================================================
+#  3.5: a capa das Histórias (o fundo da thumb, sem o texto: o título entra por cima, no estilo do desenho)
+# ======================================================================
+EXPR_CAPA = ("surpreso", "assustado", "emocionado", "chorando", "feliz", "bravo", "triste", "pensativo", "dormindo",
+             "neutro")
+# o que não serve de "objeto da história" na capa (partes do corpo e sinais)
+NAO_CAPA = {"olho", "boca", "mao", "nariz", "orelha", "lingua", "dente", "cabelo", "coracao", "lagrima", "suor",
+            "sangue", "interrogacao", "exclamacao", "check", "xis", "alerta", "pessoa", "multidao"}
+
+
+def _cenas_da_historia(r: Any) -> list[tuple[Any, CenaHistoria]]:
+    """As cenas com o desenho da história: a de cada cena (depois de produzir) ou lida de novo do roteiro."""
+    out = []
+    elenco = tipos_do_roteiro(r)
+    anterior = None
+    for c in getattr(r, "cenas", []) or []:
+        ch = getattr(c, "historia", None)
+        if ch is None:
+            m = re.match(r"\s*(cena|close)\s*:\s*(.+)$", str(getattr(c, "midia", "") or ""), re.I | re.S)
+            if not m:
+                continue
+            ch = interpretar(m.group(2), elenco, close=m.group(1).lower() == "close")
+            if anterior is not None and ch.cenario == "fundo":
+                ch.cenario, ch.noite = anterior.cenario, anterior.noite or ch.noite
+            if ch.cenario == "fundo":
+                ch.cenario = lugar_dos_objetos(ch.objetos) or "fundo"
+            anterior = ch
+        out.append((c, ch))
+    return out
+
+
+def escolhas_da_capa(r: Any) -> dict:
+    """O que vai na capa: o lugar (o da cena do PICO), o protagonista (o 1º de PERSONAGENS) com a expressão mais
+    forte dele, quem mais aparece com ele e o objeto mais importante (o do PICO ou o que mais aparece)."""
+    from collections import Counter
+    elenco = tipos_do_roteiro(r)
+    cenas = _cenas_da_historia(r)
+    if not cenas:
+        return {}
+    pico = str(getattr(r, "pico", "") or "").strip()
+    no_pico = next((ch for c, ch in cenas if str(getattr(c, "num", "")) == pico and not ch.close), None)
+    vezes = Counter(f.nome for _c, ch in cenas for f in ch.figuras)
+    tipos = {f.nome: (f.tipo, f.variante) for _c, ch in cenas for f in ch.figuras}
+    for nome, tipo in elenco.items():
+        tipos.setdefault(nome, (tipo, variantes(elenco).get(nome, 0)))
+    ordem = [n for n in elenco if n in tipos] + [n for n, _k in vezes.most_common() if n not in elenco]
+    if not ordem:
+        return {}
+    prot = ordem[0]
+    seg = next((n for n, _k in vezes.most_common() if n != prot), None) or (ordem[1] if len(ordem) > 1 else None)
+    # o lugar: onde o protagonista mais aparece (empate: o da cena do PICO)
+    lugares = Counter(ch.cenario for _c, ch in cenas if not ch.close and ch.cenario != "fundo"
+                      and any(f.nome == prot for f in ch.figuras)) or \
+        Counter(ch.cenario for _c, ch in cenas if not ch.close and ch.cenario != "fundo")
+    lugar = "sala"
+    if lugares:
+        topo = lugares.most_common(1)[0][1]
+        empatados = [k for k, v in lugares.items() if v == topo]
+        lugar = no_pico.cenario if no_pico is not None and no_pico.cenario in empatados else empatados[0]
+    noite = bool(no_pico.noite) if no_pico is not None and no_pico.cenario == lugar else False
+
+    def expr_de(nome: str) -> str:
+        if no_pico is not None:
+            f = next((f for f in no_pico.figuras if f.nome == nome and f.expr not in ("neutro",)), None)
+            if f is not None:
+                return f.expr
+        exprs = [f.expr for _c, ch in cenas for f in ch.figuras if f.nome == nome]
+        exprs = [e for e in exprs if e in EXPR_CAPA]
+        return min(exprs, key=EXPR_CAPA.index) if exprs else "surpreso"
+    # o objeto: o que o título cita, senão o que mais aparece (2 vezes ou mais), senão o da cena do PICO
+    def serve(o: str) -> bool:
+        return o in FC.DESENHOS and o not in MOVEIS and o not in NAO_CAPA and o not in elenco.values()
+    objs = Counter(o for _c, ch in cenas for o in ch.objetos if serve(o))
+    do_titulo = [ic for _p, ic in FC._achar(re.sub(r"(?i)\b(" + "|".join(map(re.escape, apelidos(elenco))) + r")\b",
+                                                   " ", _sa(getattr(r, "titulo", "") or "")) if elenco else
+                                            getattr(r, "titulo", "") or "", FC._T_ICONES) if serve(ic)]
+    obj = (do_titulo[0] if do_titulo else "") or \
+        (objs.most_common(1)[0][0] if objs and objs.most_common(1)[0][1] >= 2 else "") or \
+        next((o for o in (no_pico.objetos if no_pico is not None else []) if serve(o)), "") or \
+        (objs.most_common(1)[0][0] if objs else "")
+    return {"lugar": lugar, "noite": noite, "prot": (prot, *tipos[prot], expr_de(prot)),
+            "seg": (seg, *tipos[seg], "surpreso" if expr_de(prot) != "surpreso" else "feliz") if seg else None,
+            "objeto": obj}
+
+
+def _cabeca_y(tipo: str) -> float:
+    """Onde fica o meio da cabeça na folha do personagem (fração da altura), como no close."""
+    t = TIPOS.get(tipo, {})
+    return 0.62 if "bicho" in t else (0.42 if t.get("crianca") else 0.30)
+
+
+def capa_fundo(r: Any, destino: Any = None, tam: tuple[int, int] = (W, H), destaque: tuple = (255, 214, 10)
+               ) -> Image.Image | None:
+    """3.5: o fundo da capa de uma História: o lugar do PICO, o protagonista ENORME com a cara mais forte, quem mais
+    aparece com ele (menor, atrás) e o objeto da história brilhando. O alto fica livre para o título."""
+    e = escolhas_da_capa(r)
+    if not e:
+        return None
+    w, h = tam
+    bg = cenario(e["lugar"], e["noite"]).resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3))
+    fr = bg.convert("RGBA")
+    fr.alpha_composite(Image.new("RGBA", (w, h), (20, 10, 40, 40)))
+    seg, obj = e.get("seg"), e.get("objeto")
+    x_prot = w * (0.36 if (seg or obj) else 0.5)
+    # a luz atrás do protagonista (separa do fundo)
+    luz = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(luz).ellipse([x_prot - w * 0.42, h * 0.40, x_prot + w * 0.42, h * 0.92], fill=150)
+    luz = luz.filter(ImageFilter.GaussianBlur(90))
+    halo = Image.new("RGBA", (w, h), tuple(destaque[:3]) + (0,))
+    halo.putalpha(luz)
+    fr.alpha_composite(halo)
+
+    def por(nome: str, tipo: str, var: int, expr: str, cx: float, cabeca: float, alt: int, sombra: bool) -> None:
+        bicho = "bicho" in TIPOS.get(tipo, {})
+        im = personagem(tipo, var, expr, "parado", 3, "", False, alt)
+        px = int(cx - im.width / 2 - (im.width * 0.16 if bicho else 0))
+        py = int(cabeca - im.height * _cabeca_y(tipo))
+        if sombra:
+            som = Image.new("L", im.size, 0)
+            som.paste(im.getchannel("A"), (0, 0))
+            som = som.filter(ImageFilter.GaussianBlur(20)).point(lambda v: v * 140 // 255)
+            fr.paste(Image.new("RGBA", im.size, (0, 0, 0, 255)), (px + 14, py + 18), som)
+        fr.alpha_composite(im, (px, py))
+    if seg:
+        nome2, tipo2, var2, expr2 = seg
+        bicho2 = "bicho" in TIPOS.get(tipo2, {})
+        por(nome2, tipo2, var2, expr2, w * 0.84, h * 0.76, int(h * (0.50 if bicho2 else 0.62)), True)
+    nome1, tipo1, var1, expr1 = e["prot"]
+    bicho1 = "bicho" in TIPOS.get(tipo1, {})
+    por(nome1, tipo1, var1, expr1, x_prot - (w * 0.02 if bicho1 else 0), h * (0.68 if bicho1 else 0.645),
+        int(h * (0.86 if bicho1 else 0.92)), True)         # o bicho também com a cara grande (o corpo sai da tela)
+    if obj:
+        lado = int(w * 0.32)
+        cx, cy = (w * 0.80, h * 0.53) if seg else (w * 0.79, h * 0.60)
+        brilho = Image.new("L", (lado * 2, lado * 2), 0)
+        ImageDraw.Draw(brilho).ellipse([lado * 0.4, lado * 0.4, lado * 1.6, lado * 1.6], fill=230)
+        brilho = brilho.filter(ImageFilter.GaussianBlur(lado * 0.2))
+        glow = Image.new("RGBA", brilho.size, (255, 246, 190, 0))
+        glow.putalpha(brilho)
+        fr.alpha_composite(glow, (int(cx - lado), int(cy - lado)))
+        d = ImageDraw.Draw(fr, "RGBA")
+        for k in range(10):                                      # os raios de brilho em volta
+            a = k * math.pi / 5 + 0.2
+            r0, r1 = lado * 0.62, lado * (0.86 if k % 2 else 0.98)
+            d.line([(cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a), cy + r1 * math.sin(a))],
+                   fill=(255, 250, 210, 230), width=10)
+        ic = FC.icone(obj, lado, 1).rotate(-8, resample=Image.BICUBIC, expand=True)
+        fr.alpha_composite(ic, (int(cx - ic.width / 2), int(cy - ic.height / 2)))
+    out = fr.convert("RGB")
+    if destino is not None:
+        out.save(destino, "JPEG", quality=93)
+    return out
 
 
 def _zoom(im: Image.Image, z: float, cx: float, cy: float) -> Image.Image:
@@ -927,7 +1430,7 @@ PICO: o número da cena mais forte (a câmera fica lenta nela)
 PALAVRA: a palavra para comentar no fim
 
 Depois, as cenas. Cada cena tem a linha da imagem (começando com ">") e a fala do narrador embaixo:
-> cena: o cenário; quem aparece com a expressão e a ação; um objeto (se precisar)
+> cena: o cenário; TODOS os personagens que aparecem, cada um com a expressão e a ação; 1 a 3 objetos
 Fala do narrador.
 
 > close: Nome expressão          (close no rosto, câmera lenta: use nos 1 ou 2 momentos mais fortes)
@@ -935,11 +1438,11 @@ Fala do narrador.
 
 > pausa: 1.5                     (pausa dramática de 1 a 2 segundos depois da fala de antes; use no máximo 1)
 
-Cenários: casa, rua, escola, hospital, praça, floresta (escreva "noite" para a cena de noite).
+Cenários: casa, sala, cozinha, quarto, escritório, sótão, loja, rua, escola, hospital, praça, floresta, praia e
+fazenda (escreva "noite" para a cena de noite).
 Expressões: feliz, triste, surpreso, assustado, chorando, emocionado, bravo, pensativo, dormindo.
-Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo).
-Objetos (desenhos prontos): carta, presente, coração, estrela, relógio, telefone, bola, livro, flor, casa,
-dinheiro, foguete... (use poucos).
+Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo), lê, come, trabalha, dorme.
+Objetos (desenhos prontos): a lista está no fim deste pedido (use de 1 a 3 por cena).
 
 BIBLIOTECA DE PERSONAGENS (sempre os mesmos desenhos)
 [BIBLIOTECA]
@@ -959,7 +1462,7 @@ PERSONAGENS: Caramelo = cachorro | Seu João = avô
 PICO: 5
 PALAVRA: SAUDADE
 
-> cena: rua; Caramelo abana; Seu João feliz
+> cena: rua; Caramelo abana; Seu João feliz acena; relógio
 Todo dia, às cinco da tarde, o Caramelo esperava o *Seu João* na esquina.
 
 > cena: rua de noite; Caramelo triste

@@ -1107,10 +1107,10 @@ body[data-modo=historias] .eyebrow .parte{background:rgba(245,158,11,.14);color:
         <div class="presets-modo" id="presetsModo"></div>
       </div><div id="secoesAjustes"></div></div>
       <div class="previa" id="ladoAjustes"><div class="card" id="cardAnim" hidden><div class="linha" style="margin-bottom:10px"><h2>Prévia da animação</h2><div class="sp"></div><span class="chip" id="chipAnim" hidden></span></div>
-        <div class="tela-anim" id="telaAnim"><div class="vazio-anim">Clique em <b>Gerar a prévia</b> para ver um trecho com a dupla no laboratório, uma cena animada e um experimento, com as vozes, a legenda e a música escolhidas.</div></div>
+        <div class="tela-anim" id="telaAnim"><div class="vazio-anim" id="vazioAnim">Clique em <b>Gerar a prévia</b> para ver um trecho com a dupla no laboratório, uma cena animada e um experimento, com as vozes, a legenda e a música escolhidas.</div></div>
         <div id="avisosAnim"></div>
         <div class="linha" style="margin-top:10px"><div class="sel" style="flex:0 0 auto;max-width:48%;min-width:0"><select id="dupPrevia" title="A dupla da prévia"><option value="">Próxima dupla</option><option value="PE">Pedron + Elinton</option><option value="EN">Elinton + Neytron</option><option value="NP">Neytron + Pedron</option></select></div><button class="btn p" id="btnPreviaAnim" style="flex:1"><svg class="i" viewBox="0 0 24 24"><path d="m6 4 14 8-14 8z"/></svg>Gerar a prévia</button></div>
-        <p class="mut peq" style="margin-top:8px">Três falas feitas pelo mesmo motor do vídeo (sem gastar desenhos de IA). Leva uns 20 a 40 segundos.</p></div>
+        <p class="mut peq" style="margin-top:8px" id="notaAnim">Três falas feitas pelo mesmo motor do vídeo (sem gastar desenhos de IA). Leva uns 20 a 40 segundos.</p></div>
       <div class="card" id="cardPreviaFoto"><div class="linha" style="margin-bottom:10px"><h2>Prévia</h2><span class="chip vivo">ao vivo</span><div class="sp"></div><span class="salvo" id="ajSalvo">✓ salvo</span></div>
         <div class="tela-previa"><canvas id="cvPrevia"></canvas><div class="prev-status" id="prevStatus"><span class="spin"></span><span id="prevStatusTxt">Montando a prévia…</span></div></div>
         <div class="prev-ctrl">
@@ -3542,9 +3542,10 @@ const Ajustes = {
   render() {
     const sim = x => ["sim", "s", "true", "1", "yes", "on"].includes(String(x).toLowerCase());
     $$("#abasAjustes button").forEach(b => { b.classList.toggle("on", b.dataset.aba === this.aba); b.onclick = () => this.trocarAba(b.dataset.aba); });
-    const semLado = ["geral", "3d", "historias"].includes(this.aba);    // 3.4: a aba 3D e 2,5D tem a prévia dela
+    const semLado = ["geral", "3d"].includes(this.aba);    // 3.4: a aba 3D e 2,5D tem a prévia dela (3.5: Histórias têm)
     $("#cardPresets").hidden = this.aba === "geral" || this.aba === "3d";
-    $("#cardAnim").hidden = !["hipoteticos", "ciencia"].includes(this.aba);    // 3.4.2: a prévia da dupla no laboratório
+    $("#cardAnim").hidden = !["hipoteticos", "ciencia", "historias"].includes(this.aba);    // 3.4.2 (3.5: + Histórias)
+    try { PreviaAnim.textos(this.aba); } catch (e) { /* a prévia ainda não carregou */ }
     $("#cardPreviaFoto").hidden = this.aba !== "fatos";
     $("#ladoAjustes").hidden = semLado;
     $("#gradeAjustes").classList.toggle("sem-lado", semLado);
@@ -3694,7 +3695,7 @@ const Ajustes = {
       if (a === "verIcones") {
         const d = document.createElement("div");
         d.innerHTML = `<img src="/api/cenas/icones.png?t=${T}&n=${Date.now()}" alt="Os desenhos das cenas" style="width:100%;border-radius:14px;display:block">
-          <p class="mut peq" style="margin-top:10px">O que pode aparecer nas cenas animadas (na tela toda). Cenários: espaço, céu, noite, mar, cidade, natureza, gelo, calor, laboratório e lousa.
+          <p class="mut peq" style="margin-top:10px">O que pode aparecer nas cenas animadas (na tela toda). Cenários: espaço, céu, noite, mar, cidade, natureza, gelo, calor, laboratório, lousa, cozinha, corpo (por dentro) e quarto.
           O que as coisas fazem: gira, para, some, explode, cai, sobe, voa, cresce, encolhe, derrete, treme, pulsa, orbita, brilha, apaga, congela, esquenta e "muitos".
           A IA escreve isso sozinha no roteiro; sem "cena:", a Fábrica escolhe pelo que a fala diz.</p>`;
         modal({titulo: "Os desenhos das cenas animadas", corpo: d, larga: true, botoes: [{texto: "Fechar", classe: "p"}]});
@@ -3709,13 +3710,32 @@ function abrirErros() { api("/api/abrir/arquivo", {qual: "erros"}).catch(falhou)
 
 // ---------------------------------------------------------------- 2.1: prévia em vídeo da animação (Ajustes > Vídeos animados)
 const PreviaAnim = {
-  tm: 0,
+  tm: 0, aba: "",
+  // 3.5: na aba Histórias, a prévia é uma história curta (sem a dupla)
+  textos(aba) {
+    const hist = aba === "historias";
+    const sel = $("#dupPrevia"); if (sel) sel.parentElement.hidden = hist;
+    if (this.aba === aba) return;
+    const mudou = this.aba && (this.aba === "historias") !== hist;
+    this.aba = aba;
+    $("#notaAnim").textContent = hist
+      ? "Uma história curta (cozinha, sala de noite e um close) feita pelo mesmo motor do vídeo, com a voz, a legenda e a música escolhidas. Leva uns 30 a 60 segundos."
+      : "Três falas feitas pelo mesmo motor do vídeo (sem gastar desenhos de IA). Leva uns 20 a 40 segundos.";
+    const vz = $("#vazioAnim");
+    if (vz) vz.innerHTML = hist
+      ? "Clique em <b>Gerar a prévia</b> para ver uma história curta com os personagens da biblioteca: vários na mesma cena, objetos, a cozinha, a sala de noite e o close no rosto."
+      : "Clique em <b>Gerar a prévia</b> para ver um trecho com a dupla no laboratório, uma cena animada e um experimento, com as vozes, a legenda e a música escolhidas.";
+    if (mudou && !vz) {             // a prévia de outra aba estava na tela: volta para o convite
+      $("#telaAnim").innerHTML = `<div class="vazio-anim" id="vazioAnim"></div>`; this.aba = ""; this.textos(aba);
+      $("#chipAnim").hidden = true; $("#avisosAnim").innerHTML = "";
+    }
+  },
   async gerar() {
     const b = $("#btnPreviaAnim"), tela = $("#telaAnim");
     b.disabled = true; b.innerHTML = `<span class="spin"></span>Gerando a prévia…`;
-    tela.innerHTML = `<div class="vazio-anim"><span class="spin"></span><br>Montando o laboratório, as vozes e a música…</div>`;
+    tela.innerHTML = `<div class="vazio-anim"><span class="spin"></span><br>${Ajustes.aba === "historias" ? "Montando a história, a voz e a música…" : "Montando o laboratório, as vozes e a música…"}</div>`;
     $("#avisosAnim").innerHTML = "";
-    try { await api("/api/bonecos/previa_video", {dupla: ($("#dupPrevia") || {}).value || "", modo: Ajustes.aba}); } catch (e) { falhou(e); return this.pronto(); }
+    try { await api("/api/bonecos/previa_video", {dupla: Ajustes.aba === "historias" ? "" : (($("#dupPrevia") || {}).value || ""), modo: Ajustes.aba}); } catch (e) { falhou(e); return this.pronto(); }
     clearInterval(this.tm);
     this.tm = setInterval(async () => {
       let r; try { r = await api("/api/bonecos/previa_video"); } catch (e) { return; }

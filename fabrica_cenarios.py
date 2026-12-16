@@ -9,6 +9,7 @@
   O que se mexe (estrelas piscando, nuvens, ondas, neve...) continua no fabrica_cenas._cenario.
 
   Cenários: espaco, noite, ceu, mar, cidade, natureza, gelo, calor, laboratorio, lousa e fundo.
+  3.5: cozinha, corpo (por dentro, com os vasos e os glóbulos) e quarto (dentro de casa).
   `sem`: os desenhos que já aparecem como item da cena (ex.: "lua") não entram de enfeite no cenário.
 ==================================================================
 """
@@ -479,5 +480,100 @@ def _laboratorio_foto(pasta: Path, w: int, h: int) -> Image.Image | None:
         return None
 
 
+# ====================================================================== 3.5: cozinha, corpo e quarto
+def _cozinha(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """A cozinha: azulejos, armário em cima, janela, a bancada com o fogão e os armários embaixo."""
+    banc = h * 0.70
+    P = Pincel(w, h, (252, 242, 226), (240, 226, 206), ate=banc)
+    lado = 96
+    for y in range(int(h * 0.22), int(banc), lado):          # os azulejos
+        for x in range(-lado // 2 if (y // lado) % 2 else 0, w + lado, lado):
+            P.rr(x + 4, y + 4, x + lado - 4, y + lado - 4, 10, (247, 250, 244))
+    P.rr(-30, -30, w * 0.56, h * 0.19, 12, (190, 128, 78), 5)  # o armário de cima
+    for k in range(3):
+        x0 = k * w * 0.18
+        P.rr(x0 + 16, 4, x0 + w * 0.18 - 6, h * 0.19 - 18, 10, (212, 150, 96), 4)
+        P.rr(x0 + w * 0.18 - 44, h * 0.12, x0 + w * 0.18 - 30, h * 0.16, 5, (250, 236, 200), 2.5)
+    jx0, jx1, jy0, jy1 = w * 0.64, w * 0.95, h * 0.04, h * 0.21  # a janela
+    P.rr(jx0, jy0, jx1, jy1, 10, (156, 214, 255), 6)
+    P.el(jx0 + (jx1 - jx0) * 0.3, jy0 + (jy1 - jy0) * 0.3, 40, 16, (255, 255, 255, 180))
+    P.ln([((jx0 + jx1) / 2, jy0), ((jx0 + jx1) / 2, jy1)], 7, TINTA)
+    P.ln([(jx0, (jy0 + jy1) / 2), (jx1, (jy0 + jy1) / 2)], 7, TINTA)
+    P.rr(w * 0.06, h * 0.40, w * 0.40, h * 0.415, 4, (176, 118, 70), 4)   # a prateleira com potes
+    for k, cor in enumerate(((255, 200, 80), (240, 110, 90), (130, 200, 120), (250, 250, 250))):
+        x = w * 0.09 + k * w * 0.08
+        P.rr(x, h * 0.355, x + w * 0.055, h * 0.40, 8, cor + (230,), 4)
+        P.rr(x - 4, h * 0.345, x + w * 0.055 + 4, h * 0.36, 4, (120, 86, 60), 3)
+    P.rr(w * 0.52, h * 0.30, w * 0.86, h * 0.36, 10, (200, 204, 216), 5)  # a coifa
+    P.pol([(w * 0.56, h * 0.36), (w * 0.82, h * 0.36), (w * 0.88, h * 0.40), (w * 0.50, h * 0.40)], (214, 218, 228), 5)
+    P.rr(-30, banc - 22, w + 30, banc + 26, 8, (222, 224, 234), 5)    # a bancada
+    P.rr(-30, banc + 26, w + 30, h + 30, 0, (184, 124, 74), 5)
+    for k in range(4):                                                  # as portas de baixo
+        x0 = -10 + k * (w + 20) / 4
+        P.rr(x0 + 14, banc + 60, x0 + (w + 20) / 4 - 14, h - 40, 10, (204, 142, 88), 4)
+        P.rr(x0 + (w + 20) / 8 - 30, banc + 90, x0 + (w + 20) / 8 + 30, banc + 104, 5, (250, 236, 200), 2.5)
+    fx = w * 0.69                                                       # o fogão embutido
+    for dx in (-90, 90):
+        P.el(fx + dx, banc - 8, 64, 15, (64, 66, 82), 4)
+        P.el(fx + dx, banc - 10, 34, 8, (100, 104, 120))
+    return P.final(w, h)
+
+
+def _corpo(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """Dentro do corpo: fundo vermelho escuro, vasos sanguíneos ao fundo e glóbulos vermelhos parados."""
+    P = Pincel(w, h, (150, 34, 60), (64, 10, 32))
+    for k in range(5):                                   # os vasos (sem contorno: ficam longe)
+        y0 = h * (0.1 + 0.2 * k) + rnd.uniform(-60, 60)
+        larg = rnd.uniform(70, 120)
+        pts = [(x, y0 + 110 * math.sin(x / 300 + k * 1.7)) for x in range(-60, w + 80, 40)]
+        P.ln(pts, larg + 18, (110, 20, 44))
+        P.ln(pts, larg, (176, 44, 72))
+        P.ln([(x, y - larg * 0.22) for x, y in pts], larg * 0.18, (206, 84, 104, 150))
+    for _ in range(22):                                  # os glóbulos de longe
+        x, y, r = rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(18, 34)
+        P.el(x, y, r, r * 0.82, (218, 58, 78), 3, (120, 16, 40))
+        P.el(x + r * 0.1, y + r * 0.08, r * 0.48, r * 0.36, (178, 34, 58))
+        P.el(x - r * 0.35, y - r * 0.32, r * 0.22, r * 0.12, (255, 170, 170, 170))
+    im = P.final(w, h)
+    return _brilhos_suaves(im, [(rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(60, 140), (255, 120, 140),
+                                 rnd.randint(20, 46)) for _ in range(10)], 18)
+
+
+def _quarto(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """Dentro de casa: parede listrada, janela com cortina, quadro, luminária e o piso de madeira com tapete."""
+    chao = h * 0.74
+    P = Pincel(w, h, (238, 218, 196), (226, 202, 176), ate=chao)
+    for x in range(0, w + 80, 80):                       # o papel de parede
+        P.rr(x, -10, x + 34, chao, 0, (232, 210, 186))
+    P.rr(-20, chao, w + 20, h + 20, 0, (178, 122, 78))   # o piso
+    for y in range(int(chao) + 60, h + 60, 76):
+        P.ln([(-10, y), (w + 10, y)], 4, (150, 100, 62))
+        for x in range(int(rnd.uniform(0, 200)), w, 260):
+            P.ln([(x, y - 76), (x, y)], 3, (150, 100, 62))
+    P.rr(-20, chao - 26, w + 20, chao + 4, 0, (250, 244, 236), 4)    # o rodapé
+    jx0, jx1, jy0, jy1 = w * 0.08, w * 0.44, h * 0.10, h * 0.34      # a janela com cortina
+    P.rr(jx0, jy0, jx1, jy1, 10, (150, 210, 255), 6)
+    P.nuvem((jx0 + jx1) / 2 - 30, jy0 + (jy1 - jy0) * 0.32, 34, (255, 255, 255), 3)
+    P.ln([((jx0 + jx1) / 2, jy0), ((jx0 + jx1) / 2, jy1)], 7, TINTA)
+    P.ln([(jx0, (jy0 + jy1) / 2), (jx1, (jy0 + jy1) / 2)], 7, TINTA)
+    for xc, lado in ((jx0, -1), (jx1, 1)):
+        P.pol([(xc - 40 * lado, jy0 - 30), (xc + 50 * lado, jy0 - 30), (xc + 20 * lado, jy1 + 40),
+               (xc - 50 * lado, jy1 + 40)], (220, 90, 110), 5)
+    P.rr(jx0 - 70, jy0 - 44, jx1 + 70, jy0 - 26, 8, (150, 98, 62), 4)
+    P.rr(w * 0.60, h * 0.12, w * 0.88, h * 0.26, 8, (250, 244, 226), 6)  # o quadro
+    P.pol([(w * 0.62, h * 0.245), (w * 0.70, h * 0.17), (w * 0.76, h * 0.21), (w * 0.80, h * 0.18), (w * 0.86, h * 0.245)],
+          (80, 170, 100), 3)
+    P.sol(w * 0.66, h * 0.16, 16, raios=False)
+    lx = w * 0.88                                        # a luminária de chão
+    P.rr(lx - 6, h * 0.46, lx + 6, chao - 10, 4, (80, 70, 90), 3)
+    P.pol([(lx - 70, h * 0.46), (lx + 70, h * 0.46), (lx + 44, h * 0.38), (lx - 44, h * 0.38)], (255, 220, 140), 5)
+    P.el(lx, chao - 8, 50, 12, (80, 70, 90), 3)
+    P.el(w * 0.5, chao + (h - chao) * 0.5, w * 0.42, 74, (210, 84, 104, 170), 4)   # o tapete
+    P.el(w * 0.5, chao + (h - chao) * 0.5, w * 0.32, 50, (236, 130, 146, 150))
+    im = P.final(w, h)
+    return _brilhos_suaves(im, [(lx, h * 0.43, 150, (255, 230, 160), 50)], 30)
+
+
 CENARIOS = {"espaco": _espaco, "noite": _noite, "ceu": _ceu, "mar": _mar, "cidade": _cidade,
-            "natureza": _natureza, "gelo": _gelo, "calor": _calor, "lousa": _lousa, "fundo": _fundo}
+            "natureza": _natureza, "gelo": _gelo, "calor": _calor, "lousa": _lousa, "fundo": _fundo,
+            "cozinha": _cozinha, "corpo": _corpo, "quarto": _quarto}       # 3.5: cozinha, corpo e quarto

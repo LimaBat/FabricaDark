@@ -938,7 +938,8 @@ PREVIA_ANIM: dict = {"ativa": False, "erro": "", "pronto": False, "seq": 0, "t":
 
 def iniciar_previa_anim(dupla: str = "", modo: str = "hipoteticos") -> None:
     """2.1: monta a prévia em vídeo dos bonecos (Ajustes > Vídeos animados) numa thread silenciosa.
-    2.2: com a dupla escolhida (vazio = a próxima do rodízio). 3.4.2: com o visual da aba (E se...? ou Ciência)."""
+    2.2: com a dupla escolhida (vazio = a próxima do rodízio). 3.4.2: com o visual da aba (E se...? ou Ciência).
+    3.5: na aba Histórias, uma história curta com os personagens da biblioteca."""
     with TRAVA:
         if PREVIA_ANIM["ativa"]:
             return
@@ -2179,8 +2180,9 @@ class Handler(BaseHTTPRequestHandler):
             r = F.adicionar_voz_biblioteca(chave, str(d.get("dono") or ""), str(d.get("id") or ""), str(d.get("nome") or ""))
             return ok(id=r["id"], nome=r["nome"])
         if p == "/api/bonecos/previa_video":
+            modo_p = F.modo_valido(d.get("modo"))                 # 3.5: também a prévia das Histórias
             iniciar_previa_anim(str(d.get("dupla") or "")[:4],
-                                "ciencia" if F.modo_valido(d.get("modo")) == "ciencia" else "hipoteticos")
+                                modo_p if modo_p in ("ciencia", "historias") else "hipoteticos")
             return ok()
         if p == "/api/elenco/testar":                       # 2.2: confere a voz de cada personagem
             return ok(vozes=testar_vozes_elenco())

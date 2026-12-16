@@ -850,18 +850,42 @@ N: A Lua puxa o mar, como esse peso puxa a *balança*.
 ROTEIRO_PREVIA = ROTEIROS_PREVIA["PE"]
 ARQ_PREVIA = "previa_bonecos.mp4"
 
+# 3.5: a prévia das Histórias animadas (vários personagens na mesma cena, objetos, cozinha, sala de noite e o close)
+ROTEIRO_PREVIA_HISTORIA = """TITULO: O bolo de domingo da vovó
+MODO: historias
+HISTORIA: inventada
+PERSONAGENS: Dona Rosa = avó | Lia = menina | Pipoca = cachorro
+PICO: 3
+
+> cena: cozinha; Dona Rosa feliz mexe a massa; Lia animada ajuda; tigela; ovo
+Todo domingo, a Dona Rosa e a Lia faziam o *bolo* da família.
+
+> cena: cozinha; Pipoca pula; Lia assustada; Dona Rosa surpresa; bolo
+Até que o Pipoca pulou na mesa e o bolo foi parar no *chão*.
+
+> close: Lia chorando
+A Lia achou que o domingo tinha *acabado*.
+
+> cena: sala, noite; todos riem; bolo; coração
+Mas a vovó riu, fez outro, e o Pipoca ganhou o primeiro *pedaço*.
+"""
+
 
 def previa_video(cfg: F.Cfg, dupla: str = "", modo: str = "hipoteticos") -> Path:
     """Monta um trecho curto (laboratório, cena animada, mapa, lousa de perto e experimento) com a dupla, as vozes, a
     legenda e a música escolhidas em Ajustes. Roda em silêncio (não mexe na barra de produção nem no registro).
     3.0: sem a tela final (o pedido de seguir), para a prévia continuar curta.
-    3.4.2: modo = a aba de Ajustes (E se...? ou Ciência): a prévia sai com o visual e a música daquela parte."""
-    par = FE.ler_dupla(dupla) or F.proxima_dupla(cfg)
-    chave = next((k for k in ROTEIROS_PREVIA if set(k) == set(par)), "PE")
+    3.4.2: modo = a aba de Ajustes (E se...? ou Ciência): a prévia sai com o visual e a música daquela parte.
+    3.5: modo "historias" = uma história curta (personagens, objetos, a cozinha, a sala de noite e o close)."""
     pasta = F.P_CACHE / "previa_bonecos"
     pasta.mkdir(parents=True, exist_ok=True)
     arq = pasta / "previa_bonecos.txt"
-    texto = ROTEIROS_PREVIA[chave]
+    if F.e_historia(modo):                       # 3.5: a prévia das Histórias (sem a dupla)
+        texto = ROTEIRO_PREVIA_HISTORIA
+    else:
+        par = FE.ler_dupla(dupla) or F.proxima_dupla(cfg)
+        chave = next((k for k in ROTEIROS_PREVIA if set(k) == set(par)), "PE")
+        texto = ROTEIROS_PREVIA[chave]
     if F.modo_valido(modo) == "ciencia":
         texto = texto.replace("MODO: hipoteticos", "MODO: ciencia", 1)
     arq.write_text(texto, encoding="utf-8")

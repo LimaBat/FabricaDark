@@ -41,7 +41,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.4.2"  # 3.4.2: título e começo diretos (sem gancho) e uma aba de Ajustes para cada parte animada
+VERSAO = "3.5"  # 3.5: animações mais cheias (201 desenhos, lugares novos, vários personagens), capas novas e prévia das Histórias
 if __name__ == "__main__":          # quem fizer "import fabrica" (IA, animações) recebe ESTE módulo, não uma cópia
     sys.modules.setdefault("fabrica", sys.modules[__name__])
 
@@ -1730,6 +1730,7 @@ TIPOS_CENA = {
     "passo": "passo", "construir": "construir", "construcao": "construir", "obra": "construir",  # 3.3: os formatos
     "rodada": "rodada", "round": "rodada",
     "close": "close", "closeup": "close", "pausa": "pausa",              # 3.3 (item 42): as Histórias
+    "pause": "pausa", "silencio": "pausa", "close-up": "close",         # 3.5: a IA às vezes escreve em inglês
 }
 
 
@@ -4225,6 +4226,12 @@ def resolver_midia(c: Cena, r: Roteiro, cfg: Cfg, ctx: Contexto) -> None:
                 ch = FH.interpretar(termos_h, elenco, close=(t_h == "close"))
                 if anterior is not None and ch.cenario == "fundo" and not re.search(r"\bfundo\b", termos_h):
                     ch.cenario, ch.noite = anterior.cenario, anterior.noite or ch.noite   # o mesmo lugar de antes
+                if ch.cenario == "fundo" and not re.search(r"\bfundo\b", termos_h):   # 3.5: os objetos dizem
+                    ch.cenario = FH.lugar_dos_objetos(ch.objetos) or "fundo"
+                if not ch.figuras and not ch.objetos and t_h == "cena" and elenco:      # 3.5: cena vazia não
+                    nome0 = next(iter(elenco))
+                    ch.figuras = [FH.Figura(nome=nome0, tipo=elenco[nome0], expr="neutro", pose="parado",
+                                            variante=FH.variantes(elenco).get(nome0, 0))]
                 if not ch.figuras and anterior is not None and t_h == "close":
                     ch.figuras = list(anterior.figuras)
                     ch.close = ch.figuras[0].nome if ch.figuras else ""
@@ -7982,6 +7989,11 @@ def montar_prompt_ia(tema: str, cfg: "Cfg | None" = None, modo: str = "", dupla:
         texto = FD.pedido_direto(texto).rstrip() + "\n" + FD.regras(modo)
     elif cfg.b("roteiro", "regras_gancho", True):  # 3.4 (item 14): o gancho decide se a pessoa fica (reel do Filipe)
         texto = texto.rstrip() + "\n" + REGRAS_GANCHO_34
+    if e_se or e_historia(modo):                # 3.5: cenas com mais coisas desenhadas (a lista dos desenhos prontos)
+        import fabrica_desenhos as FDES
+        if e_historia(modo):
+            texto = FDES.pedido_historias(texto)
+        texto = texto.rstrip() + "\n" + FDES.regras_imagens("historias" if e_historia(modo) else modo)
     return normalizar_linhas(texto).strip() + "\n"
 
 

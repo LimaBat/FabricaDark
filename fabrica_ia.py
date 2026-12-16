@@ -1454,7 +1454,12 @@ def escrever_com_fonte(pedido: str, tema: str, t: dict | None, cfg: F.Cfg,
             passo(txt)
     usar = cfg.b("ia", "usar_fontes", True)
     mat = None
-    if usar:
+    # 3.5: nas Histórias, só procura a fonte quando a ideia indicou o artigo (história real). Procurar pelo tema
+    # achava artigos sem nada a ver ("O Agente Secreto" para "Avó acha receita secreta") e a checagem marcava a
+    # história inventada inteira como "sem confirmação".
+    hist = bool(re.search(r"^\s*MODO:\s*historias", pedido, re.I | re.M)) or F.e_historia((t or {}).get("modo", ""))
+    sem_busca = hist and not str((t or {}).get("wiki") or "").strip() and not base.strip()
+    if usar and not sem_busca:
         avisa("📚 procurando a fonte na Wikipédia…")
         mat = fonte_do_tema(t, tema, cfg)
         if mat:
@@ -1470,6 +1475,8 @@ def escrever_com_fonte(pedido: str, tema: str, t: dict | None, cfg: F.Cfg,
     texto = _gancho_curto(texto, cfg, avisa)                     # 3.3 (item 43): gancho de até 12 palavras
     if not usar:
         return texto, []
+    if hist and re.search(r"^\s*HISTORIA:\s*inventada", F.extrair_roteiro_ia(texto), re.I | re.M):
+        return texto, ["// HISTÓRIA INVENTADA: é ficção, não passa pela checagem de fatos"]   # 3.5
     problemas: list[dict] | None = None
     if mat and cfg.b("ia", "checar_fatos", True):
         avisa("🔎 conferindo os fatos com a fonte…")

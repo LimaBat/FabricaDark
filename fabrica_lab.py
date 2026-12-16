@@ -441,10 +441,11 @@ def _quebrar(d: ImageDraw.ImageDraw, texto: str, f: Any, larg: float) -> list[st
 
 def fundo_thumb(dupla: tuple[str, str], cenario: str = "", item: str = "", acento: tuple = (168, 85, 247),
                 semente: int = 7, tam: tuple[int, int] = (W, H), selo: str = "", fonte: Any = None,
-                perigo: bool = False) -> Image.Image:
+                perigo: bool = False, extras: tuple = ()) -> Image.Image:
     """2.2: o fundo das thumbs do E se...? no estilo do desenho: o cenário do vídeo, o desenho principal bem grande
     no meio e a dupla na frente, reagindo. Sem texto (o título entra por cima, no estilo "desenho").
-    3.3: o desenho principal é o assunto do título e, se o vídeo tem um número forte, ele vem num selo amarelo."""
+    3.3: o desenho principal é o assunto do título e, se o vídeo tem um número forte, ele vem num selo amarelo.
+    3.5: `extras` = mais 1 ou 2 desenhos do vídeo, menores e inclinados, aparecendo atrás do principal."""
     w, h = tam
     bg = None
     if cenario:
@@ -466,6 +467,13 @@ def fundo_thumb(dupla: tuple[str, str], cenario: str = "", item: str = "", acent
             halo = Image.new("RGBA", luz.size, (255, 244, 200, 0))
             halo.putalpha(luz)
             cy = h * 0.565
+            for k, ex in enumerate(tuple(extras or ())[:2]):   # 3.5: os desenhos de apoio, atrás do principal
+                if ex not in FC.DESENHOS or ex == item:
+                    continue
+                lx = int(lado * 0.46)
+                ie = FC.icone(ex, lx, 1).rotate(12 if k == 0 else -12, resample=Image.BICUBIC, expand=True)
+                ex_x = w * (0.17 if k == 0 else 0.83)
+                fr.alpha_composite(ie, (int(ex_x - ie.width / 2), int(cy - lado * 0.38 - ie.height / 2)))
             fr.alpha_composite(halo, (int(w / 2 - lado), int(cy - lado)))
             ic = FC.icone(item, lado, 1)            # 3.3: fase 1 (na 0 o olho está piscando, fechado)
             fr.alpha_composite(ic, (int(w / 2 - lado / 2), int(cy - lado / 2)))

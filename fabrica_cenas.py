@@ -873,7 +873,7 @@ def _cerebro(d, f):
 
 
 def _olho(d, f):
-    abre = 1.0 if (f * 4) % 1 > 0.12 else 0.15
+    abre = 1.0 if f % 1 > 0.05 else 0.15         # 3.5: pisca uma vez a cada volta (antes eram 4: parecia fechado)
     _el(d, 100, 100, 90, 54 * abre, (255, 255, 255), 7)
     if abre > 0.5:
         _el(d, 100, 100, 36, 36, (90, 170, 120))
@@ -1544,6 +1544,21 @@ def _cenario(im: Image.Image, nome: str, t: float, rnd_base: int, p: Palco = QUA
             y = Y(PH * 0.35 + i * 40)
             pts = [(x, y + S(6) * math.sin(x / S(40) + t * 4 + i)) for x in range(0, w + 1, max(10, int(S(30))))]
             d.line(pts, fill=(255, 255, 255, 40), width=max(2, int(S(3))))
+    elif nome == "corpo":                          # 3.5: glóbulos vermelhos passando
+        for i in range(int(12 * area)):
+            v = S(rnd.uniform(30, 70))
+            x = (rnd.uniform(0, w) + t * v) % (w + S(80)) - S(40)
+            y = rnd.uniform(0, h) + S(14) * math.sin(t * 1.3 + i)
+            r = S(rnd.uniform(10, 18))
+            d.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.8], fill=(230, 70, 90, 200))
+            d.ellipse([x - r * 0.45, y - r * 0.32, x + r * 0.45, y + r * 0.32], fill=(186, 40, 64, 200))
+    elif nome == "cozinha":                        # 3.5: o vapor subindo do fogão
+        for i in range(5):
+            fase = (t * 0.45 + i / 5) % 1.0
+            x0 = w * (0.62 + 0.035 * (i % 3)) + S(18) * math.sin(t * 2 + i)
+            y0 = h * 0.69 - fase * h * 0.22
+            r = S(10 + 22 * fase)
+            d.ellipse([x0 - r, y0 - r, x0 + r, y0 + r], fill=(255, 255, 255, int(90 * (1 - fase))))
     elif nome == "laboratorio":
         for i in range(int(24 * area)):
             v = S(rnd.uniform(30, 80))
@@ -2333,15 +2348,27 @@ def _etiqueta(texto: str, fonte: Path | None) -> Image.Image:
 # ====================================================================== folha para conferir (Ajustes / testes)
 def folha_icones(destino: Path, fonte: Path | None = None) -> Path:
     usar_fonte(fonte)
-    nomes = list(DESENHOS)
-    cols = 9
+    bonito = getattr(_FD, "NOME_BONITO", {})          # 3.5: em ordem alfabética, com o nome escrito para gente
+    nomes = sorted(DESENHOS, key=lambda n: _sa(bonito.get(n, n)))
+    cols = 10
     lin = math.ceil(len(nomes) / cols)
     folha = Image.new("RGB", (cols * 170, lin * 190), (34, 26, 50))
     d = ImageDraw.Draw(folha)
+    try:
+        from PIL import ImageFont
+        f_nome = ImageFont.truetype(str(fonte), 22) if fonte else None
+    except Exception:  # noqa: BLE001
+        f_nome = None
     for i, n in enumerate(nomes):
         c, l = i % cols, i // cols
         ic = icone(n, 140, 3)
         folha.paste(ic, (c * 170 + 15, l * 190 + 8), ic)
-        d.text((c * 170 + 85, l * 190 + 166), n, fill=(230, 230, 240), anchor="mm")
+        d.text((c * 170 + 85, l * 190 + 166), bonito.get(n, n.replace("_", " ")), fill=(230, 230, 240), anchor="mm",
+               font=f_nome)
     folha.save(destino)
     return destino
+
+
+# ====================================================================== 3.5: mais desenhos
+import fabrica_desenhos as _FD   # noqa: E402 — depois de tudo daqui (ele usa os ajudantes acima)
+_FD.registrar()

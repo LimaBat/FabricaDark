@@ -19,6 +19,51 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
 
+NOVO NA 3.5 (animações mais cheias, capas novas e a prévia das Histórias)
+  MAIS DESENHOS NAS CENAS (E SE...?, CIÊNCIA E HISTÓRIAS)
+  - A biblioteca de desenhos passou de uns 70 para 201: comida (cebola, pimenta, pão, bolo,
+    panela, faca...), corpo (língua, sangue, lágrima, suor, vírus, remédio), ciência (átomo,
+    molécula, ímã, tubo de ensaio, microscópio, pêndulo...), casa (sofá, cama, mesa, porta, TV,
+    notebook, caixa...), bichos (gato, vaca, leão, abelha, tubarão, polvo...), transporte (trem,
+    ônibus, bicicleta, helicóptero, submarino...) e muito mais. Cada coisa que a fala ou a linha
+    "> cena:" cita vira uma figura animada (antes, muita coisa ficava de fora por falta de desenho).
+  - Lugares novos no E se...? e na Ciência: cozinha (com o vapor do fogão), corpo por dentro (com os
+    vasos e os glóbulos passando) e quarto (dentro de casa).
+  - As IAs recebem a lista dos desenhos prontos e passam a escrever de 3 a 5 coisas concretas em
+    cada "> cena:" (nas Histórias: todos os personagens da cena e de 1 a 3 objetos). Os pedidos que
+    você editou continuam seus: a regra nova vai no fim deles.
+  - O olho piscava a toda hora (parecia fechado na cena): agora pisca de vez em quando.
+  - Ajustes › E se...? (ou Ciência) › "Ver os desenhos das cenas" mostra todos, em ordem alfabética.
+
+  HISTÓRIAS ANIMADAS
+  - Vários personagens na mesma cena: "Rex abana, Ana trabalha no notebook" agora mostra os dois
+    (antes só aparecia o primeiro). "todos" e "a família" chamam todo mundo para a cena.
+  - O nome curto também vale: "Celeste" acha a "Dona Celeste" (antes o close ficava vazio ou com o
+    personagem errado), e "a avó" ou "o cachorro" acham quem é daquele tipo.
+  - Cada um com a sua expressão e ação ("expressão concentrada" vale para quem veio antes).
+  - Lugares novos, cada um com os seus móveis: sala, cozinha, quarto, escritório, sótão, loja
+    (mercado, padaria), praia e fazenda. Antes, todo lugar de dentro de casa era a mesma sala.
+  - Todos os objetos citados aparecem (até 4), no lugar certo: móveis no chão, atrás das pessoas;
+    sol, lua, coração e balão lá em cima; o resto na altura das mãos, num espaço livre. Nada mais
+    tampa o rosto de ninguém.
+  - Cena sem lugar usa o lugar dos objetos (sofá = sala, panela = cozinha) e cena vazia ganha o
+    protagonista. "> pause:" (escrito em inglês pela IA) também vira pausa.
+  - História inventada não procura mais fonte na Wikipédia (achava artigos sem nada a ver e marcava
+    a história inteira como "sem confirmação"). História real só usa o artigo que a ideia indicou.
+
+  CAPAS (THUMBS) DOS VÍDEOS ANIMADOS
+  - Histórias: a capa agora é desenhada (antes era um quadro do vídeo): o lugar da história, o
+    protagonista enorme com a cara mais forte, quem mais aparece com ele e o objeto da história
+    brilhando. O texto da capa não usa mais número ("2 VEZES SALTO") e não conta o fim.
+  - E se...? e Ciência: além do desenho principal, os 2 desenhos que mais aparecem no vídeo ficam
+    atrás dele, inclinados (a capa fica mais cheia e mostra mais do assunto).
+  - Os vídeos animados de antes ganham a capa nova quando você abre a aba Thumbs.
+
+  PRÉVIA DAS HISTÓRIAS
+  - Ajustes › Histórias agora tem a "Prévia da animação": uma história curta (cozinha, vários
+    personagens, objetos, a sala de noite e o close no rosto) com a voz, a legenda e a música que
+    você escolheu. Leva uns 30 a 60 segundos.
+
 NOVO NA 3.4.2 (título e começo diretos, e uma aba de Ajustes para cada parte animada)
   TÍTULO E COMEÇO DIRETOS (SEM GANCHO)
   - Nada de frase antes dos dois pontos: "Gelo PROIBIDO: e se a água nunca congelasse?" agora sai

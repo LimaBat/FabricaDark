@@ -100,6 +100,12 @@ def guardar_meta(r: F.Roteiro) -> None:
                       for c in r.cenas]}        # "pedido": a cena que a Fábrica pôs (o pedido ou a apresentação)
     meta["icone"] = icone_do_assunto(meta)
     meta["numero"] = numero_forte(meta)
+    if F.e_historia(r.modo):                     # 3.5: as Histórias: quem é o protagonista e a palavra do fim
+        nomes = [p.split("=")[0].strip() for p in re.split(r"[|;]", getattr(r, "personagens", "") or "")
+                 if "=" in p and p.split("=")[0].strip()]
+        meta["protagonista"] = nomes[0] if nomes else ""
+        meta["palavra"] = str(getattr(r, "palavra", "") or "").strip()
+        meta["numero"] = ""
     try:                                         # 3.3: o formato do Minuto Periódico (a capa de cada um)
         import fabrica_formatos as FFMT
         pl = FFMT.plano(r)
@@ -279,6 +285,8 @@ def _monta_texto(meta: dict) -> list[str]:
 
     def conta(t: str) -> int:                             # "R$" não conta como palavra
         return len([w for w in re.sub(r"[*]", "", t).split() if not re.fullmatch(r"(R|US|U)\$", w)])
+    if meta.get("modo") == "historias":                   # 3.5: as Histórias: sem número, sem contar o fim
+        return _textos_historia(meta)
     fmt = meta.get("formato") or ""                       # 3.3: os textos próprios dos formatos vêm primeiro
     lados = [x for x in (meta.get("lados") or []) if x][:2]
     if fmt == "quem_ganha" and len(lados) == 2:
@@ -328,6 +336,37 @@ def _monta_texto(meta: dict) -> list[str]:
                 break
         if len(out) >= 4:
             break
+    return out
+
+
+def _textos_historia(meta: dict) -> list[str]:
+    """3.5: textos de capa das Histórias sem IA: o pedaço do título depois do verbo ("Avó acha RECEITA secreta" ->
+    "Receita *secreta*"), "E agora, *Rex*?" e a palavra do fim."""
+    out: list[str] = []
+    prot = (meta.get("protagonista") or "").strip()
+    ws = re.findall(r"[A-Za-zÀ-ÿ0-9-]+", meta.get("titulo") or "")
+    nomes = {_sem(w) for w in prot.split()} | {"avo", "vovo", "mae", "pai", "menino", "menina", "cachorro", "gato",
+                                                "cao", "filho", "filha", "neto", "neta", "dona", "seu"}
+    i = 0
+    while i < len(ws) and (_sem(ws[i]) in nomes or _sem(ws[i]) in _VAZIAS):
+        i += 1
+    i += 1                                                    # o verbo ("acha", "tenta", "descobre")
+    resto = ws[i:]
+    while resto and (_sem(resto[0]) in _VAZIAS or re.search(r"(ar|er|ir)$", _sem(resto[0]))):
+        resto = resto[1:]
+    resto = resto[:3]
+    while resto and _sem(resto[-1]) in _VAZIAS:
+        resto = resto[:-1]
+    if resto:
+        forte = max(range(len(resto)), key=lambda k: len(resto[k]))
+        pal = [(w.lower() if k else w.capitalize()) for k, w in enumerate(resto)]
+        pal[forte] = f"*{pal[forte]}*"
+        out.append(" ".join(pal))
+    if prot and len(prot) <= 14:
+        out.append(f"E agora, *{prot}*?")
+    palavra = re.sub(r"[^A-Za-zÀ-ÿ ]", "", meta.get("palavra") or "").strip()
+    if palavra and len(palavra) <= 14:
+        out.append(f"*{palavra.capitalize()}*")
     return out
 
 
@@ -451,12 +490,42 @@ def _fundo_desenhado(r: F.Roteiro, destino: Path, perigo: bool = False) -> bool:
         selo = ""
     elenco = tuple(str(q) for q in tuple(dupla)[:3])         # 3.3: a dupla ou o trio (item 41)
     selo = "" if perigo else selo                            # 3.3: na Sobrevivência, o círculo no lugar do selo
+    extras = () if perigo else _extras_da_capa(r, item)      # 3.5: mais 2 desenhos do vídeo, atrás do principal
     FL.fundo_thumb(elenco, cenario, item, selo=selo,
-                   fonte=fonte, perigo=perigo).save(destino, "JPEG", quality=93)
+                   fonte=fonte, perigo=perigo, extras=extras).save(destino, "JPEG", quality=93)
     if selo:                                              # sem o selo: para a capa cujo texto já traz o número
         FL.fundo_thumb(elenco, cenario, item,
-                       fonte=fonte, perigo=perigo).save(destino.with_name("limpo_00s.jpg"), "JPEG", quality=93)
+                       fonte=fonte, perigo=perigo, extras=extras).save(destino.with_name("limpo_00s.jpg"), "JPEG",
+                                                                       quality=93)
     return destino.exists()
+
+
+def _fundo_historia(r: F.Roteiro, destino: Path) -> bool:
+    """3.5: a capa das Histórias: o lugar da cena mais forte, o protagonista enorme com a cara mais forte, quem
+    mais aparece com ele e o objeto da história brilhando (o título entra por cima)."""
+    import fabrica_historias as FH
+    try:
+        cfg = F.carregar_cfg()
+        destaque = tuple(F.cor_rgb(cfg.s("estilo", "cor_destaque", "amarelo")))[:3]
+    except Exception:  # noqa: BLE001
+        destaque = (255, 214, 10)
+    im = FH.capa_fundo(r, destino, destaque=destaque)
+    return im is not None and destino.exists()
+
+
+def _extras_da_capa(r: F.Roteiro, item: str) -> tuple[str, ...]:
+    """3.5: os 2 desenhos que mais aparecem no vídeo (além do principal), para a capa ficar mais cheia."""
+    from collections import Counter
+    vezes: Counter = Counter()
+    for c in r.cenas:
+        c2 = getattr(c, "cena2d", None)
+        if c2 is None:
+            continue
+        for x in list(getattr(c2, "itens", None) or []) + list(getattr(c2, "itens2", None) or []):
+            ic = getattr(x, "icone", "")
+            if ic and ic != item and ic not in ("pessoa", "multidao") + _SEM_ICONE:
+                vezes[ic] += 1
+    return tuple(ic for ic, _n in vezes.most_common(2))
 
 
 def _fundo_do_formato(r: F.Roteiro, destino: Path) -> bool:
@@ -491,6 +560,18 @@ def garantir_fundo_desenho(nome: str) -> bool:
     d = pasta_video(nome)
     if (d / "limpo_00.jpg").exists():
         return True
+    if F.e_historia(F.modo_do_pronto(nome)):              # 3.5: as Histórias de antes ganham a capa nova
+        for arq in [F.P_ROTEIROS / f"{nome}.txt"]:
+            try:
+                if arq.exists() and _fundo_historia(F.ler_roteiro(arq), d / "limpo_00.jpg"):
+                    meta = _ler_json(d / "meta.json", {})
+                    if meta:
+                        meta["desenho"] = True
+                        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+                    return True
+            except Exception:  # noqa: BLE001
+                pass
+        return False
     if not F.tem_elenco(F.modo_do_pronto(nome)):
         return False
     cands = [F.P_ROTEIROS / f"{nome}.txt"]
@@ -539,6 +620,11 @@ def guardar_quadros_limpos(r: F.Roteiro, max_quadros: int = 8) -> int:
         if not F.e_historia(r.modo):                     # 3.3: nas Histórias não tem o fundo com os apresentadores
             try:
                 n += bool(_fundo_do_formato(r, d / "limpo_00.jpg") or _fundo_desenhado(r, d / "limpo_00.jpg"))
+            except Exception:  # noqa: BLE001
+                pass
+        else:                                            # 3.5: a capa própria das Histórias
+            try:
+                n += bool(_fundo_historia(r, d / "limpo_00.jpg"))
             except Exception:  # noqa: BLE001
                 pass
         fim_titulo = F.DUR_TITULO_DESENHO + 0.2              # o começo tem o título por cima
@@ -741,6 +827,23 @@ def prompt_sugestoes(meta: dict) -> str:
     except Exception:  # noqa: BLE001
         guia = ""
     num = numero_forte(meta) if meta.get("cenas") else ""
+    if meta.get("modo") == "historias":           # 3.5: a capa de uma história não conta o fim e não usa número
+        return (
+            "Você cria TEXTOS DE CAPA (thumbnail) para HISTÓRIAS animadas curtas, em português do Brasil.\n\n" + guia +
+            f"Título da história: {meta.get('titulo', '')}\n"
+            + (f"Protagonista: {meta.get('protagonista')}\n" if meta.get("protagonista") else "")
+            + f"A história (resumo): {narr}\n\n"
+            "Escreva 6 opções de texto para a capa. Regras:\n"
+            "- de 2 a 4 palavras cada (no máximo umas 20 letras);\n"
+            "- dá vontade de saber o fim, SEM contar o fim; fala do personagem, do problema ou do objeto da "
+            "história;\n"
+            "- completa o título sem repetir as palavras dele;\n"
+            "- nada de números, de \"vezes\" e de \"anos\"; nada genérico que serviria para qualquer história;\n"
+            "- marque UMA palavra (a mais forte) entre *asteriscos*;\n"
+            "- sem emojis, sem hashtags e sem aspas.\n"
+            "Exemplos do jeito: \"Ele não *desistiu*\", \"O plano do *Rex*\", \"A receita *perdida*\".\n\n"
+            'Responda só com JSON: ["texto 1", "texto 2", ...]'
+        )
     return (
         "Você cria TEXTOS DE CAPA (thumbnail) para vídeos curtos, em português do Brasil.\n\n" + guia +
         f"Título do vídeo: {meta.get('titulo', '')}\n"
