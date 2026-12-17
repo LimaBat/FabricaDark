@@ -415,10 +415,17 @@ ACOES_VIVAS = [True]                 # [elenco] acoes_entre_coisas (o motor liga
 # caindo e quicando), fica no chão do lugar (com sombra) e se mexe do jeito dela quando está parada. As ideias
 # (molécula, coração, vírus, ponto de interrogação...) continuam aparecendo no ar, como num esquema.
 ANIMAR = [True]                      # [elenco] cenas_animadas
+ENCAIXAR = [True]                    # 3.8: [elenco] encaixe_logico (o fogo embaixo da panela, a lanterna na mão...)
+TRANSICAO_SUAVE = [True]             # 3.8: [elenco] transicao_suave (a montagem continua de uma fala para a outra)
+DESLIZE = 0.7                        # 3.8: quanto tempo o que continua leva para chegar ao lugar novo
+SAIDA = 0.6                          # 3.8: quanto tempo o que sai leva para ir embora
 CHAO_DO_CENARIO = {"cidade": 0.66, "natureza": 0.70, "ceu": 0.74, "gelo": 0.68, "calor": 0.70, "noite": 0.74,
                    "cozinha": 0.69, "quarto": 0.76, "laboratorio": 0.69, "fundo_mar": 0.78, "caverna": 0.79,
                    "tempestade": 0.79, "hospital": 0.76, "estrada": 0.74, "vulcao": 0.73, "montanha": 0.79,
                    "industria": 0.72, "pre_historia": 0.76, "cidade_futuro": 0.68}
+# 3.8: lugares em que o "chão" é um balcão (as coisas ficam em cima dele; gente e bicho ficam ATRÁS dele, com as pernas
+# escondidas pela frente do balcão, e não em pé em cima)
+BALCAO = {"cozinha", "laboratorio"}
 _ANDAM = {"pessoa", "multidao", "cachorro", "gato", "vaca", "galinha", "porco", "cavalo", "leao", "macaco", "elefante",
           "coelho", "rato", "urso", "pinguim", "dinossauro", "robo", "formiga", "aranha", "tartaruga", "cobra",
           "caranguejo", "fantasma"}
@@ -435,6 +442,89 @@ _IDEIAS = {"molecula", "atomo", "dna", "celula", "virus", "bacteria", "neuronio"
            "olho", "nariz", "orelha", "boca", "lingua", "mao", "dente", "cabelo", "engrenagem", "galaxia",
            "buraco_negro", "planeta", "terra", "calendario", "dinheiro", "moeda", "estrela"}
 PESSOAS_VIVAS = [True]               # [elenco] pessoas_desenhadas: "pessoa" vira um personagem fazendo a ação
+
+
+# 3.8: o ENCAIXE (onde uma coisa fica em relação à outra, para a montagem fazer sentido): o fogo embaixo da panela,
+# o medidor de pressão e o vapor em cima dela, o ovo dentro, a lanterna na mão da pessoa, a ideia em cima da cabeça.
+# Vem da fala ("em cima de", "embaixo de", "dentro de", "ao lado de") e, sem ela, do jeito de sempre das coisas.
+_RE_ENCAIXE = (("em_cima", re.compile(r"\b(em cima d[aeo]s?|sobre [ao]s?|no topo d[aeo]s?|por cima d[aeo]s?|"
+                                     r"na tampa d[aeo]s?)\s*$")),
+               ("embaixo", re.compile(r"\b(embaixo d[aeo]s?|debaixo d[aeo]s?|sob [ao]s?|por baixo d[aeo]s?|"
+                                     r"abaixo d[aeo]s?)\s*$")),
+               ("dentro", re.compile(r"\b(dentro d[aeo]s?|no fundo d[aeo]s?|cheia de|cheio de)\s*$")),
+               ("lado", re.compile(r"\b(ao lado d[aeo]s?|do lado d[aeo]s?|perto d[aeo]s?|junto d[aeo]s?|"
+                                  r"encostad[oa]s? n[ao]s?)\s*$")))
+CALOR = {"fogo", "vela"}
+RECIPIENTES = {"panela", "tigela", "cafe", "garrafa", "tubo_ensaio", "prato", "caixa"}
+MEDIDORES = {"termometro", "pressao"}
+VAPORES = {"nuvem", "molecula"}
+COMIDAS = {"ovo", "cebola", "tomate", "cenoura", "carne", "gelo", "gota", "sal", "pipoca", "leite", "queijo", "pao",
+           "maca", "banana", "limao", "laranja", "uva", "chocolate", "mel", "oleo", "pimenta"}
+DE_SEGURAR = {"lanterna", "celular", "carta", "livro", "chave", "flor", "sorvete", "presente", "guarda_chuva", "cafe",
+              "pizza", "maca", "banana", "bola", "mochila", "sacola", "dinheiro", "moeda", "remedio", "escova", "lupa",
+              "camera", "microfone", "violao", "vela", "trofeu", "medalha", "faca", "martelo", "garrafa", "pao",
+              "chocolate", "megafone", "mapa_papel", "balao", "hamburguer", "papeis", "sino", "bandeira", "laranja",
+              "limao", "termometro", "tubo_ensaio", "ima", "pilha", "oculos", "sorvete", "lampada"}
+NA_CABECA = {"interrogacao", "exclamacao", "alegria", "tristeza", "raiva", "medo", "sono", "dor"}
+
+
+def encaixes_da_cena(cena: "Cena2D", *textos: str) -> dict[int, tuple[int, str]]:
+    """3.8: {coisa: (onde ela encaixa, como)} entre os desenhos da 1ª composição: em_cima, embaixo, dentro, lado,
+    na_mao (a pessoa segura) e cabeca (em cima da cabeça da pessoa)."""
+    its = cena.itens
+    out: dict[int, tuple[int, str]] = {}
+    idx = {}
+    for i, it in enumerate(its):
+        idx.setdefault(it.icone, i)
+    gente = [i for i, it in enumerate(its) if it.icone == "pessoa" and it.qtd <= 1]
+    # 1) o que a fala diz ("o fogo embaixo da panela")
+    for tx in textos:
+        for frase in re.split(r"[.!?;\n]+", tx or ""):
+            t = " " + re.sub(r"[^a-z0-9\- ]+", " ", _sa(frase)) + " "
+            achados = []
+            vistos = set()
+            for pz, ic in _achar(frase, _T_ICONES):
+                if ic in idx and ic not in vistos:
+                    vistos.add(ic)
+                    achados.append((pz, ic))
+            for (pa, a), (pb, b) in zip(achados, achados[1:]):
+                meio = t[pa:pb]
+                ia, ib = idx[a], idx[b]
+                if ia in out or pb - pa > 70:
+                    continue
+                for tipo, rx in _RE_ENCAIXE:
+                    m = rx.search(meio)
+                    if m:
+                        if tipo == "em_cima" and its[ia].icone in RECIPIENTES and its[ib].icone in CALOR:
+                            out[ib] = (ia, "embaixo")          # "a panela em cima do fogo" = o fogo embaixo dela
+                        else:
+                            out[ia] = (ib, tipo)
+                        break
+    # 2) o jeito de sempre das coisas
+    for i, it in enumerate(its):
+        if i in out or it.qtd > 1:
+            continue
+        a = it.icone
+        rec = next((j for j, o in enumerate(its) if o.icone in RECIPIENTES and j != i and j not in out), None)
+        if a in CALOR and rec is not None:
+            out[i] = (rec, "embaixo")
+        elif a in MEDIDORES and rec is not None:
+            out[i] = (rec, "em_cima")
+        elif a in VAPORES and rec is not None:
+            out[i] = (rec, "em_cima")
+        elif a in COMIDAS and rec is not None and its[rec].icone in ("panela", "tigela", "cafe", "prato"):
+            out[i] = (rec, "em_cima" if its[rec].icone == "prato" else "dentro")
+        elif a in DE_SEGURAR and len(gente) >= 1 and a not in RECIPIENTES | CALOR:
+            dono = next((g for g in gente if not any(v == (g, "na_mao") for v in out.values())), None)
+            if dono is not None:
+                out[i] = (dono, "na_mao")
+        elif a in NA_CABECA and gente:
+            out[i] = (gente[0], "cabeca")
+    # sem ciclos (a em b e b em a) e sem encaixe em quem já está encaixado em outro de um jeito que se move
+    for a, (b, _tp) in list(out.items()):
+        if b in out and out[b][0] == a:
+            out.pop(a, None)
+    return out
 
 
 def _suave(x: float) -> float:
@@ -2163,10 +2253,19 @@ class Painel:
 
     def __init__(self, cena: Cena2D, dur: float, acento: tuple = (168, 85, 247), semente: int = 1,
                  fonte: Path | None = None, entrada: bool = True, palco: Palco | None = None,
-                 palavras: list | None = None, camera: bool = False, fala: str = ""):
+                 palavras: list | None = None, camera: bool = False, fala: str = "",
+                 anterior: "Painel | None" = None, semente_fundo: int | None = None, t0_fundo: float = 0.0):
+        """3.8: `anterior` = a montagem de antes no mesmo lugar: o que continua desliza para o lugar novo, o que sai
+        vai embora aos poucos e só o que é novo entra. `semente_fundo` e `t0_fundo` deixam o fundo igual e as partes
+        que se mexem (nuvens, bolhas) continuando de uma fala para a outra."""
         self.camera = camera                             # 3.3: zoom/deslize leve até o que está sendo falado
         self.segunda: Painel | None = None
         self.t_troca = 0.0
+        self.anterior = anterior if (anterior is not None and anterior.cena.cenario == cena.cenario
+                                     and TRANSICAO_SUAVE[0]) else None
+        self.t0_fundo = float(t0_fundo or 0.0)
+        self.semente_fundo = (semente_fundo if semente_fundo is not None else
+                              (self.anterior.semente_fundo if self.anterior is not None else semente))
         if cena.itens2:                                  # 3.3: mais de 4 coisas: troca de composição no meio
             pal = palavras or []
             t_ = None
@@ -2176,11 +2275,6 @@ class Painel:
                 if tq is not None:
                     t_ = tq if t_ is None else min(t_, tq)
             self.t_troca = max(0.9, min(dur - 0.8, (t_ - 0.15) if t_ is not None else dur / 2))
-            if self.t_troca < dur - 0.6:
-                c2 = Cena2D(cena.cenario, list(cena.itens2), cena.texto)
-                self.segunda = Painel(c2, dur - self.t_troca, acento, semente + 101, fonte, True, palco,
-                                      [(a - self.t_troca, b - self.t_troca, w) for a, b, w in (palavras or [])],
-                                      camera, fala)
         self.cena, self.dur, self.acento = cena, max(0.5, dur), tuple(acento)
         self.semente = semente
         self.entrada = entrada
@@ -2188,7 +2282,7 @@ class Painel:
         extra = EXTRA_TELA_CHEIA if self.p.cheia else 1.0
         self.esc = self.p.k * extra                    # tamanho dos detalhes (partículas, órbitas...)
         usar_fonte(fonte)
-        self.base = base_cenario(cena.cenario, self.acento, semente, self.p,
+        self.base = base_cenario(cena.cenario, self.acento, self.semente_fundo, self.p,
                                  tuple(sorted({it.icone for it in cena.itens})))
         com_texto = bool(cena.texto) and not self.p.cheia
         # na tela cheia a legenda já mostra a palavra: sem etiqueta
@@ -2198,12 +2292,22 @@ class Painel:
                                          self.etiqueta.height if self.etiqueta is not None else 0.0,
                                          mar=cena.cenario == "mar")
         self.gruda = {a for a, b in cena.setas if a < len(cena.itens) and cena.itens[a].icone in EFEITOS}
+        self.encaixe = encaixes_da_cena(cena, fala) if (self.p.cheia and ENCAIXAR[0]) else {}   # 3.8
         self.jeitos = [self._jeito(it) for it in cena.itens]       # 3.7: como cada coisa entra e se mexe
+        for a in self.encaixe:
+            if a < len(self.jeitos):
+                self.jeitos[a] = "ideia"                  # 3.8: quem encaixa aparece no lugar dele
         self.no_chao: set[int] = set()
         self._topos: dict[int, float] = {}
         self._feito: dict[int, tuple] = {}
+        self._mao_atual: dict[int, tuple] = {}
+        self._larg: dict[int, float] = {}
+        self._pessoa_info: dict[int, tuple] = {}
         if ANIMAR[0] and self.p.cheia and entrada:
             self._arrumar_animacao()
+        if self.encaixe:
+            self._aplicar_encaixes()
+        self.ordem = self._ordem_de_desenho()
         self.parts: list[_Particula] = []
         self.rnd = random.Random(semente * 7 + 3)
         self._estouros: set[int] = set()
@@ -2211,6 +2315,18 @@ class Painel:
         self.fala = fala or ""
         self.rels = self._relacoes(palavras or []) if ACOES_VIVAS[0] else []     # 3.7: o que acontece entre as coisas
         self.sem_entrada = {b for _a, b, tipo, _tv in self.rels if tipo == "solta"}
+        self.vem_de: dict[int, tuple] = {}             # 3.8: o que continua da montagem de antes (de onde vem)
+        self.saem: list[int] = []                      # 3.8: o que estava antes e sai agora
+        if self.anterior is not None:
+            self._continuar_de(self.anterior)
+        self.t_corte = self.dur                          # 3.8: até quando esta montagem fica na tela
+        if cena.itens2 and self.t_troca < dur - 0.6:   # 3.3: a 2ª composição (3.8: continuando desta)
+            self.t_corte = self.t_troca
+            c2 = Cena2D(cena.cenario, list(cena.itens2), cena.texto)
+            self.segunda = Painel(c2, dur - self.t_troca, acento, semente + 101, fonte, True, palco,
+                                  [(a - self.t_troca, b - self.t_troca, w) for a, b, w in (palavras or [])],
+                                  camera, fala, anterior=self, semente_fundo=self.semente_fundo,
+                                  t0_fundo=self.t0_fundo + self.t_troca)
         # 3.3: a fala conta passos ("primeiro... depois... no fim"): cada desenho ganha o número do passo
         marcas = re.findall(r"(?i)\b(primeir[oa]|depois|em seguida|ent[aã]o|por fim|no fim|no final|por [uú]ltimo|"
                             r"segund[oa]|terceir[oa])\b", fala or "")
@@ -2252,13 +2368,23 @@ class Painel:
         ychao = h * chao
         self.y_chao = ychao
         terra = [i for i, j in enumerate(self.jeitos) if j in ("anda", "roda", "brota", "objeto")
-                 and self.cena.itens[i].acao not in ("voar", "orbitar")]
+                 and self.cena.itens[i].acao not in ("voar", "orbitar") and i not in getattr(self, "encaixe", {})]
+        for a, (b, tipo) in getattr(self, "encaixe", {}).items():     # 3.8: a coisa que segura outra vai ao chão
+            if tipo in ("embaixo", "em_cima", "dentro", "lado") and b not in terra and b < len(self.jeitos) and \
+                    self.cena.itens[b].acao not in ("voar", "orbitar") and self.jeitos[b] in ("objeto", "ideia") and \
+                    self.cena.itens[b].icone in RECIPIENTES:
+                terra.append(b)
         n = len(terra)
+        self.atras_do_balcao: set[int] = set()
         for k, i in enumerate(sorted(terra, key=lambda i: self.pos[i][0])):
             x, y, tam = self.pos[i]
             vaga = w / (n + 0.5)
             tam = int(min(tam * (1.35 if n <= 2 else 1.2 if n == 3 else 1.1), vaga * 1.3))
-            self.pos[i] = (w * (k + 0.75) / (n + 0.5), ychao - tam * 0.40, tam)
+            pe = ychao
+            if self.cena.cenario in BALCAO and self.jeitos[i] == "anda":   # 3.8: atrás do balcão (pernas escondidas)
+                pe = ychao + tam * 0.28
+                self.atras_do_balcao.add(i)
+            self.pos[i] = (w * (k + 0.75) / (n + 0.5), pe - tam * 0.40, tam)
             self.no_chao.add(i)
         topo_terra = min((self.pos[i][1] - self.pos[i][2] * 0.6 for i in terra), default=h)
         for i, j in enumerate(self.jeitos):
@@ -2269,6 +2395,127 @@ class Painel:
                 self.pos[i] = (x, min(y, h * 0.27), tam)
             elif terra and y + tam * 0.5 > topo_terra:
                 self.pos[i] = (x, max(tam * 0.6, topo_terra - tam * 0.5), tam)
+
+    def _aplicar_encaixes(self) -> None:
+        """3.8: põe cada coisa encaixada no lugar dela em relação à outra (o fogo embaixo da panela, o medidor em cima,
+        o ovo dentro, a lanterna na mão)."""
+        ychao = getattr(self, "y_chao", None)
+        em_cima: dict[int, int] = {}
+        ordem_tipos = {"embaixo": 0, "lado": 1, "em_cima": 2, "dentro": 2, "na_mao": 3, "cabeca": 3}
+        for a, (b, tipo) in sorted(self.encaixe.items(), key=lambda kv: ordem_tipos.get(kv[1][1], 9)):
+            if a >= len(self.pos) or b >= len(self.pos):
+                continue
+            ax, ay, at = self.pos[a]
+            bx, by, bt = self.pos[b]
+            if tipo == "embaixo":
+                if b in self.no_chao and ychao is not None:      # a pilha (fogo + panela) não passa da metade da tela
+                    bt = int(bt * 0.8)
+                at = int(min(at, bt * 0.75))
+                if b in self.no_chao and ychao is not None:      # no chão: o fogo fica no chão e a panela em cima dele
+                    ay = ychao - at * 0.40
+                    by = ay - at * 0.40 - bt * 0.36
+                    self.pos[b] = (bx, by, bt)
+                    self.no_chao.discard(b)
+                    self.no_chao.add(a)
+                else:
+                    ay = by + bt * 0.40 + at * 0.36
+                self.pos[a] = (bx, ay, at)
+            elif tipo == "em_cima":
+                k = em_cima.get(b, 0)
+                em_cima[b] = k + 1
+                at = int(min(at, bt * (0.5 if self.cena.itens[a].icone in MEDIDORES else 0.72)))
+                desvio = (0.0, 0.36, -0.36)[k % 3] * bt
+                if self.cena.itens[a].icone in MEDIDORES and k == 0 and \
+                        any(self.cena.itens[o].icone in VAPORES and v == (b, "em_cima") for o, v in self.encaixe.items()):
+                    desvio = 0.36 * bt                    # o medidor de lado; o vapor no meio
+                self.pos[a] = (bx + desvio, by - bt * 0.38 - at * 0.34, at)
+                self.no_chao.discard(a)
+            elif tipo == "dentro":
+                self.pos[a] = (bx, by + bt * 0.02, int(bt * 0.45))
+                self.no_chao.discard(a)
+            elif tipo == "lado":
+                lado = 1 if bx < self.p.w / 2 else -1
+                ax = bx + lado * (bt + at) * 0.46
+                ay = (ychao - at * 0.40) if (b in self.no_chao and ychao is not None) else by
+                self.pos[a] = (ax, ay, at)
+                if b in self.no_chao:
+                    self.no_chao.add(a)
+            elif tipo in ("na_mao", "cabeca"):
+                self.pos[a] = (bx, by, int(min(at, bt * (0.42 if tipo == "na_mao" else 0.4))))
+                self.no_chao.discard(a)
+
+    def _grupo_encaixe(self, i: int) -> list[int]:
+        """3.8: as coisas ligadas a `i` pelo encaixe (o fogo, a panela e o medidor), em ordem."""
+        enc = getattr(self, "encaixe", {})
+        if not enc:
+            return [i]
+        grupo, mudou = {i}, True
+        while mudou:
+            mudou = False
+            for a, (b, _t) in enc.items():
+                if (a in grupo) != (b in grupo):
+                    grupo |= {a, b}
+                    mudou = True
+        return sorted(grupo)
+
+    def _ordem_de_desenho(self) -> list[int]:
+        """3.8: grandes atrás e seres na frente (3.3); o que fica embaixo vem antes da coisa e o que fica em cima,
+        dentro ou na mão vem depois."""
+        chave = {i: (depth(it), float(i)) for i, it in enumerate(self.cena.itens)}
+        for _ in range(2):
+            for a, (b, tipo) in self.encaixe.items():
+                if a in chave and b in chave:
+                    chave[a] = (chave[b][0], chave[b][1] + (-0.5 if tipo == "embaixo" else 0.5))
+        return sorted(chave, key=lambda i: chave[i])
+
+    def _continuar_de(self, ant: "Painel") -> None:
+        """3.8: o que estava na montagem de antes e continua nesta sai de onde estava e desliza até o lugar novo (sem
+        entrar de novo); o que só estava antes vai embora aos poucos."""
+        t_fim = max(0.0, float(getattr(ant, "t_corte", ant.dur)))
+        parados = ("entrar", "flutuar", "pulsar", "girar", "crescer", "encolher", "tremer", "acender", "apagar",
+                   "congelar", "esquentar", "parar", "cair")
+        fim: dict[str, tuple] = {}
+        for j, it in enumerate(ant.cena.itens):
+            if it.acao not in parados or it.qtd > 1:
+                continue
+            x, y, tam = ant._onde(j, t_fim)
+            if tam > 0:
+                fim.setdefault(it.icone, (j, x, y, tam))
+        usados = set()
+        for i, it in enumerate(self.cena.itens):
+            v = fim.get(it.icone)
+            if v is not None and it.qtd <= 1 and v[0] not in usados:
+                usados.add(v[0])
+                self.vem_de[i] = v[1:]
+                if i < len(self.t_item):
+                    self.t_item[i] = -5.0                # já está na tela (sem entrar, com o nome já escrito)
+        self.saem = [j for _ic, (j, *_r) in fim.items() if j not in usados]
+
+    def _desenhar_saindo(self, im: Image.Image, t: float) -> None:
+        """3.8: o que só estava na montagem de antes vai embora aos poucos (some e diminui; quem anda sai andando)."""
+        ant = self.anterior
+        if ant is None or not self.saem or t >= SAIDA:
+            return
+        q = _suave(t / SAIDA)
+        camada = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        t_ant = float(getattr(ant, "t_corte", ant.dur)) + t
+        for j in self.saem:
+            x, y, tam = ant._onde(j, t_ant)
+            if tam <= 0:
+                continue
+            jeito = ant.jeitos[j] if j < len(ant.jeitos) else "ideia"
+            if jeito in ("anda", "roda", "nada"):
+                x += (1 if x > self.p.w / 2 else -1) * q * self.p.w * 0.55
+            else:
+                y += q * tam * 0.25
+                tam = max(1, int(tam * (1 - 0.35 * q)))
+            try:
+                ant._item(camada, ant.cena.itens[j], j, x, y, tam, t_ant)
+            except Exception:  # noqa: BLE001 — sem a saída, o resto da cena continua
+                continue
+        a = camada.getchannel("A").point(lambda v: int(v * (1 - q)))
+        camada.putalpha(a)
+        im.alpha_composite(camada) if im.mode == "RGBA" else im.paste(camada, (0, 0), camada)
 
     def _entrada(self, jeito: str, u: float, x: float, y: float, tam: int, i: int) -> tuple[float, float, float, float]:
         """3.7: (x, y, escala, inclinação) da coisa entrando, `u` segundos depois da hora dela."""
@@ -2373,8 +2620,27 @@ class Painel:
         return out
 
     def _onde(self, i: int, t: float) -> tuple[float, float, int]:
-        """3.7: onde o desenho i está agora (a posição dele, ou no caminho de uma ação); tamanho 0 = sumiu."""
+        """3.7: onde o desenho i está agora (a posição dele, ou no caminho de uma ação); tamanho 0 = sumiu.
+        3.8: o que continua da montagem de antes desliza até o lugar novo; o que está na mão ou em cima da cabeça
+        de alguém acompanha essa pessoa."""
         x, y, tam = self.pos[i]
+        enc = getattr(self, "encaixe", {}).get(i)
+        if enc is not None and enc[1] in ("na_mao", "cabeca"):
+            b, tipo = enc
+            if tipo == "na_mao":
+                v = self._mao_atual.get(b)
+                if v is None or abs(v[2] - t) > 1e-6:
+                    return x, y, 0                            # a pessoa ainda não apareceu neste quadro
+                return v[0], v[1], tam
+            v = self._feito.get(b)
+            if v is None or abs(v[2] - t) > 1e-6:
+                return x, y, 0
+            topo = self._topos.get(b, v[1] - tam)
+            return v[0], topo - tam * 0.55 + 8 * math.sin(t * 2.4), tam
+        vd = getattr(self, "vem_de", {}).get(i)
+        if vd is not None and t < DESLIZE:
+            q = _suave(max(0.0, t) / DESLIZE)
+            x, y, tam = vd[0] + (x - vd[0]) * q, vd[1] + (y - vd[1]) * q, int(vd[2] + (tam - vd[2]) * q)
         k = 1.0
         for a, b, tipo, tv in getattr(self, "rels", []):
             if i not in (a, b) or t < tv - 0.05:
@@ -2449,7 +2715,8 @@ class Painel:
         except Exception:  # noqa: BLE001
             return None
 
-    def _pessoa(self, tam: int, t: float, i: int = 0, rotulo: str = "", andando: bool = False) -> Image.Image | None:
+    def _pessoa(self, tam: int, t: float, i: int = 0, rotulo: str = "", andando: bool = False,
+                segura: bool = False) -> Image.Image | None:
         """3.7: a "pessoa" da cena é um personagem de verdade (o das Histórias), com a cara e a pose da fala. Cada
         pessoa da cena é um personagem diferente; "médica"/"médico" escolhem mulher/homem."""
         try:
@@ -2469,8 +2736,10 @@ class Painel:
                 pose = FH._palavra(sf, FH.SIN_POSE) or "parado"
                 jeitos[i] = (tipo, expr, pose, (self.semente + i) % 3)
             tipo, expr, pose, var = jeitos[i]
-            return FH.personagem(tipo, var, expr, "anda" if andando else pose, int(t * 8) % 16, "", False,
-                                 max(40, int(tam * 1.45)))
+            pose = "anda" if andando else ("segura" if segura and pose == "parado" else pose)   # 3.8: segura na mão
+            fase = int(t * 8) % 16
+            self._pessoa_info[i] = (tipo, var, pose, t, fase)
+            return FH.personagem(tipo, var, expr, pose, fase, "", False, max(40, int(tam * 1.45)))
         except Exception:  # noqa: BLE001 — sem o personagem, o desenho de sempre
             return None
 
@@ -2495,7 +2764,7 @@ class Painel:
         if self.segunda is not None and t >= self.t_troca:       # 3.3: a 2ª composição (as coisas que sobraram)
             im2 = self.segunda.quadro(t - self.t_troca)
             k = (t - self.t_troca) / 0.18
-            if k < 1:                                           # um "flash" rápido na troca
+            if k < 1 and self.segunda.anterior is None:         # um "flash" rápido na troca (3.8: só sem a transição)
                 im2 = Image.blend(im2, Image.new(im2.mode, im2.size, (255, 255, 255)), 0.55 * (1 - k))
             return im2
         im = self._quadro_cena(t)
@@ -2530,16 +2799,29 @@ class Painel:
 
     def _quadro_cena(self, t: float) -> Image.Image:
         im = self.base.copy()
-        _cenario(im, self.cena.cenario, t, self.semente, self.p)
+        _cenario(im, self.cena.cenario, self.t0_fundo + t, self.semente_fundo, self.p)   # 3.8: o fundo continua
+        self._desenhar_saindo(im, t)                     # 3.8: o que estava antes vai embora aos poucos
         alvo = {i: it for i, it in enumerate(self.cena.itens)}
         centro_orbita = None
         if self.pos:
             centro_orbita = self.pos[0]
-        for i, it in sorted(alvo.items(), key=lambda kv: (depth(kv[1]), kv[0])):   # 3.3: grandes atrás, seres na frente
+        ordem = getattr(self, "ordem", None) or sorted(alvo, key=lambda i: (depth(alvo[i]), i))
+        for i in ordem:                                  # 3.3: grandes atrás, seres na frente (3.8: e o encaixe)
+            it = alvo[i]
             x, y, tam = self._onde(i, t)                 # 3.7: no caminho da ação, se a fala disser
             if (it.acao == "orbitar" and i > 0) or tam <= 0:
                 continue
             self._item(im, it, i, x, y, tam, t)
+        if getattr(self, "atras_do_balcao", None):       # 3.8: a frente do balcão por cima das pernas
+            yb = int(getattr(self, "y_chao", self.p.h * 0.69)) - 2
+            for i in self.atras_do_balcao:
+                v = self._feito.get(i)
+                if v is None or abs(v[2] - t) > 1e-6:
+                    continue
+                lw = self._larg.get(i, 300.0)
+                x0, x1 = max(0, int(v[0] - lw * 0.6)), min(im.width, int(v[0] + lw * 0.6))
+                if x1 > x0:
+                    im.paste(self.base.crop((x0, yb, x1, im.height)), (x0, yb))
         if getattr(self, "rels", None):
             self._efeitos_relacoes(im, t)
         for i, it in alvo.items():           # quem orbita gira em volta do primeiro
@@ -2599,7 +2881,14 @@ class Painel:
             cx = min(max(x, w / 2 + pad_x + 8), im.width - w / 2 - pad_x - 8)
             alt_r = fz + 2 * pad_y
             topo = y + tam * 0.5 + fz * 0.2
-            if topo + alt_r > im.height * 0.62:          # embaixo fica a legenda e o nome de quem fala: vai em cima
+            grupo = self._grupo_encaixe(i)
+            if len(grupo) > 1:                           # 3.8: no grupo encaixado, o nome vai do lado (sem tampar)
+                pos_g = grupo.index(i)
+                lado = (-1 if x >= im.width / 2 else 1) * (1 if pos_g % 2 == 0 else -1)
+                cx = min(max(x + lado * (tam * 0.5 + w / 2 + pad_x + 10), w / 2 + pad_x + 8),
+                         im.width - w / 2 - pad_x - 8)
+                topo = y - alt_r / 2
+            elif topo + alt_r > im.height * 0.62:        # embaixo fica a legenda e o nome de quem fala: vai em cima
                 cima = min(y - tam * 0.5, getattr(self, "_topos", {}).get(i, y - tam * 0.5))   # 3.7: acima da cabeça
                 topo = max(8, cima - fz * 0.3 - alt_r)
             a = int(225 * k)
@@ -2629,8 +2918,10 @@ class Painel:
         atraso = self.t_item[i] if i < len(self.t_item) else 0.08 + 0.14 * i
         ent = _ease_back((t - atraso) / 0.4) if self.entrada else 1.0
         jeito = self.jeitos[i] if i < len(getattr(self, "jeitos", [])) else "ideia"
+        if i in getattr(self, "vem_de", {}):            # 3.8: já estava na tela: sem entrar de novo
+            ent = 1.0
         anim = (ANIMAR[0] and self.p.cheia and self.entrada and jeito != "ideia" and a not in ("cair", "voar", "orbitar")
-                and i not in getattr(self, "sem_entrada", set()))
+                and i not in getattr(self, "sem_entrada", set()) and i not in getattr(self, "vem_de", {}))
         andando = False
         ang_e = 0.0
         if anim:                                        # 3.7: entra do jeito dela (andando, rodando, caindo...)
@@ -2757,7 +3048,8 @@ class Painel:
             self._muitos(im, it, x, y, tam, t, atraso, i)
             return
         gente = self._gente(it)
-        spr = self._pessoa(tam, t, i, it.rotulo, andando) if gente and PESSOAS_VIVAS[0] else None   # 3.7: gente desenhada
+        segura = any(v == (i, "na_mao") for v in getattr(self, "encaixe", {}).values())
+        spr = self._pessoa(tam, t, i, it.rotulo, andando, segura) if gente and PESSOAS_VIVAS[0] else None   # 3.7
         if spr is None and it.icone in ("cachorro", "gato") and PESSOAS_VIVAS[0]:
             spr = self._bicho(it.icone, tam, t, i, andando, x < self.p.w / 2)               # 3.7: o bicho de verdade
         if spr is None:
@@ -2772,6 +3064,18 @@ class Painel:
                                                fill=(20, 12, 30, int(70 * perto * alfa)))
         self._topos[i] = y + dy - spr.height * esc / 2
         self._feito[i] = (x + dx, y + dy, t)                 # 3.7: a plaquinha acompanha quem está andando
+        self._larg[i] = spr.width * esc
+        info = self._pessoa_info.get(i) if gente else None
+        if info is not None and info[3] == t:                # 3.8: onde está a mão (para o que ela segura)
+            try:
+                import fabrica_historias as FH
+                w_s, h_s = spr.width * esc, spr.height * esc
+                m = FH.mao_na_folha(info[0], info[1], info[2], info[4], 1)
+                if m is not None:
+                    self._mao_atual[i] = (x + dx - w_s / 2 + m[0] * w_s / FH.LARG_C,
+                                          y + dy - h_s / 2 + m[1] * h_s / FH.ALT_C, t)
+            except Exception:  # noqa: BLE001
+                pass
         if escurece > 0:
             spr = _escurecer(spr, 1 - 0.6 * escurece)
         elif escurece < 0:

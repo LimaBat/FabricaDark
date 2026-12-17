@@ -41,8 +41,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.7"  # 3.7: cenas como animação (ações entre as coisas, gente andando, 11 lugares novos), Histórias mais vivas (28 lugares,
-#                  pensamento, entrega, balão de fala, tempo, lembrança), narrador das histórias, 11 músicas e o dia de começar a postar
+VERSAO = "3.8"  # 3.8: encaixe lógico das coisas (o fogo embaixo da panela, a lanterna na mão), transição suave entre as falas e
+#                  os objetos das Histórias no lugar certo (na mão, na parede, na mesa, em cima da cabeça, sem repetir o cenário)
 if __name__ == "__main__":          # quem fizer "import fabrica" (IA, animações) recebe ESTE módulo, não uma cópia
     sys.modules.setdefault("fabrica", sys.modules[__name__])
 
@@ -659,6 +659,12 @@ pessoas_desenhadas = sim
 ; 3.7: a cena que não diz o lugar continua no lugar da cena de antes (o fundo liso só quando o vídeo ainda não disse
 ; nenhum lugar) (sim | nao)
 lugar_continuo = sim
+; 3.8: as coisas se encaixam como na vida: o fogo embaixo da panela, o medidor e o vapor em cima dela, o ovo dentro da
+; tigela, a lanterna na mão da pessoa, a dúvida em cima da cabeça (sim | nao)
+encaixe_logico = sim
+; 3.8: quando a fala seguinte continua no mesmo lugar, a montagem continua: o que fica desliza para o lugar novo, o
+; que sai vai embora aos poucos e só o que é novo entra (nao = cada fala monta tudo de novo) (sim | nao)
+transicao_suave = sim
 ; 3.2: o número que a fala diz aparece num selo amarelo nas cenas animadas e no mapa (sim | nao)
 selo_numero = sim
 ; 3.2: a cena animada ganha as coisas que a fala cita e que a cena esqueceu (até 4 desenhos) (sim | nao)
@@ -3323,6 +3329,8 @@ def aplicar_opcoes_cenas(cfg: Cfg) -> None:
         FC.ACOES_VIVAS[0] = cfg.b("elenco", "acoes_entre_coisas", True)
         FC.PESSOAS_VIVAS[0] = cfg.b("elenco", "pessoas_desenhadas", True)
         FC.ANIMAR[0] = cfg.b("elenco", "cenas_animadas", True)
+        FC.ENCAIXAR[0] = cfg.b("elenco", "encaixe_logico", True)                 # 3.8
+        FC.TRANSICAO_SUAVE[0] = cfg.b("elenco", "transicao_suave", True)
     except Exception:  # noqa: BLE001
         pass
 
@@ -4293,6 +4301,7 @@ def resolver_midia(c: Cena, r: Roteiro, cfg: Cfg, ctx: Contexto) -> None:
                     ch = FH.CenaHistoria(cenario=ch.cenario, noite=ch.noite, figuras=list(ch.figuras),
                                          objetos=list(ch.objetos))
             c.historia = ch
+            c.historia_antes = anterior                  # 3.8: o que já estava no mesmo lugar não pula de novo
             c.anim, c.anim_dados, c.tipo_midia = "historia", termos_h, "anim"
             ctx.historia_anterior = ch
             ctx.plano_anterior, ctx.cena2d_anterior = "historia", None
@@ -4693,6 +4702,12 @@ def escolher_transicao(k: int, cfg: Cfg, c: Cena) -> str:
         return "corte"                             # 3.0: o zoom na lousa (e o apagador) são desenhados na cena
     if k > 1 and c.anim == "boneco" and getattr(c, "plano_anterior", "") == "lousa":
         return "corte"                             # 3.0: a lousa termina com o zoom voltando para o laboratório
+    if k > 1 and c.anim == "cena" and getattr(c, "continua_cena", False):
+        return "corte"                             # 3.8: a montagem continua da fala de antes (sem flash nem deslize)
+    if k > 1 and c.anim == "historia":             # 3.8: a história continua no mesmo lugar: sem flash
+        h, ha = getattr(c, "historia", None), getattr(c, "historia_antes", None)
+        if h is not None and ha is not None and h.cenario == ha.cenario and not h.close and not ha.close:
+            return "corte"
     if k == 1:                                     # abertura: "soco" de zoom, sem tela preta
         return "zoom" if c.tipo_midia != "anim" else "corte"
     if modo in TRANSICOES and modo != "mista":
@@ -4782,7 +4797,7 @@ def _render_anim(c: Cena, k: int, n: int, saida: Path, efeitos: str, cfg: Cfg, t
         ch = getattr(c, "historia", None) or FH.CenaHistoria()
         pico = str(getattr(ctx, "pico", "") or "") if ctx is not None else ""
         lento = bool(ch.close) or (pico != "" and pico == str(c.num))     # câmera lenta nos momentos fortes
-        quadros = FH.quadros(c, n, ca, ch, lento=lento)
+        quadros = FH.quadros(c, n, ca, ch, lento=lento, anterior=getattr(c, "historia_antes", None))
         if k == 1 and ctx is not None and getattr(ctx, "titulo", "") and cfg.b("elenco", "titulo_no_comeco", True):
             quadros = FH.com_titulo(quadros, ctx.titulo, ca, DUR_TITULO_DESENHO)
         FA.codificar(quadros, n, ca, saida, efeitos)
@@ -8972,6 +8987,10 @@ NOVAS_OPCOES += [   # 3.4.2: título e começo diretos (sem gancho)
 ]
 NOVAS_OPCOES += [   # 3.6: o nome embaixo de cada desenho das cenas
     ("elenco", "nomes_nos_desenhos", ['; 3.6: o nome de cada coisa (a palavra da fala: "gás", "lágrimas") numa plaquinha embaixo do desenho, nas', '; cenas animadas na tela toda (sim | nao)', 'nomes_nos_desenhos = sim']),
+]
+NOVAS_OPCOES += [   # 3.8: o encaixe das coisas e a transição suave
+    ("elenco", "encaixe_logico", ['; 3.8: as coisas se encaixam como na vida: o fogo embaixo da panela, o medidor e o vapor em cima dela, o ovo dentro da', '; tigela, a lanterna na mão da pessoa, a dúvida em cima da cabeça (sim | nao)', 'encaixe_logico = sim']),
+    ("elenco", "transicao_suave", ['; 3.8: quando a fala seguinte continua no mesmo lugar, a montagem continua: o que fica desliza para o lugar novo, o', '; que sai vai embora aos poucos e só o que é novo entra (nao = cada fala monta tudo de novo) (sim | nao)', 'transicao_suave = sim']),
 ]
 NOVAS_OPCOES += [   # 3.7: as cenas como animação e o narrador das histórias
     ("elenco", "cenas_animadas", ['; 3.7: as cenas viram animação: cada coisa entra do jeito dela (a pessoa e os bichos andando, o carro chegando, o', '; pássaro voando, o objeto caindo e quicando, a árvore brotando do chão), fica no chão do lugar e se mexe parada', 'cenas_animadas = sim']),

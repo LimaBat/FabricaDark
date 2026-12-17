@@ -19,6 +19,24 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
 
+NOVO NA 3.8 (as coisas se encaixam e a montagem continua)
+  ENCAIXE DAS COISAS (Ajustes › E se...? / Ciência › Cenas e experimentos)
+  - Cada desenho fica onde faz sentido em relação ao outro: o fogo embaixo da panela, o medidor de
+    pressão e o vapor em cima dela, o ovo dentro da tigela, o pássaro em cima da árvore, a lanterna
+    na mão da pessoa e a dúvida em cima da cabeça. A fala também manda: "em cima de", "embaixo de",
+    "dentro de", "ao lado de". O nome de cada um vai do lado, sem tampar o outro.
+  TRANSIÇÃO SUAVE (no mesmo lugar)
+  - Quando a próxima fala continua no mesmo lugar, a montagem continua: o que fica desliza para o
+    lugar novo, o que sai vai embora aos poucos e só o que é novo entra, sem flash. O fundo e o que
+    se mexe nele (nuvens, bolhas, fumaça) seguem sem pular.
+  HISTÓRIAS COM OS OBJETOS NO LUGAR CERTO
+  - O que alguém segura fica na mão dele (a lanterna, o livro, a bola, o bolo) e o personagem dobra
+    o braço para segurar; o relógio e o quadro vão para a parede (na rua, o relógio fica num poste);
+    a lua e o sol aparecem na janela (dentro de casa) ou no céu; o coração e a ideia, em cima da
+    cabeça; o resto em cima da mesa ou no chão, do lado de quem está. Nada solto no ar, nada passando
+    por cima de ninguém e nada repetido do que o cenário já tem (o laptop do escritório, a TV da sala).
+  - No mesmo lugar, a câmera continua de uma fala para a outra e o que já estava não pula de novo.
+
 NOVO NA 3.7 (cenas que são animação, Histórias mais vivas, narrador e músicas)
   CENAS COMO ANIMAÇÃO (Ajustes › E se...? / Ciência › Cenas e experimentos)
   - A cena faz o que a fala diz: "a cebola solta um gás que sobe até o olho" mostra o gás saindo da

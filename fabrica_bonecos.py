@@ -285,7 +285,14 @@ def resolver_cena(c: Any, tipo: str, termos: str, r: Any, cfg: F.Cfg, ctx: Any) 
             ctx.lugar_anterior = c.cena2d.cenario
         ant = getattr(ctx, "cena2d_anterior", None)
         c.quadro_novo = anterior != "cena" or ant is None or ant.chave() != c.cena2d.chave()
+        # 3.8: a fala de antes era uma cena no mesmo lugar: esta continua dela (o que fica desliza, o que sai some)
+        prev = getattr(ctx, "cena_obj_anterior", None)
+        c.cena_antes = prev if (anterior == "cena" and ant is not None and prev is not None and c.quadro_novo
+                                and ant.cenario == c.cena2d.cenario and cfg.b("elenco", "transicao_suave", True)) \
+            else None
+        c.continua_cena = c.cena_antes is not None or (anterior == "cena" and not c.quadro_novo)
         ctx.cena2d_anterior = c.cena2d
+        ctx.cena_obj_anterior = c
         c.anim, c.anim_dados = "cena", info["cena"]
         c.y_legenda = None
         ctx.plano_anterior = "cena"
@@ -599,9 +606,22 @@ def quadros_cena(c: Any, n: int, ca: FA.Ctx, cfg: F.Cfg, fala: str, novo: bool) 
     fps = ca.fps
     pal = FC.palco_tela_cheia(W, H)
     palavras = [(a - c.inicio, b - c.inicio, w) for a, b, w in (getattr(c, "palavras", None) or [])]
+    import zlib
+    sf = ca.semente * 7 + zlib.crc32(str(getattr(c.cena2d, "cenario", "")).encode()) % 997   # 3.8: o mesmo fundo
+    ant = None
+    pc = getattr(c, "cena_antes", None)                 # 3.8: continua da montagem da fala de antes (mesmo lugar)
+    if pc is not None and getattr(pc, "cena2d", None) is not None:
+        try:
+            ant = FC.Painel(pc.cena2d, max(0.5, float(getattr(pc, "duracao", 0.0) or 3.0)), tuple(ca.acento),
+                            ca.semente + pc.num * 13, ca.fonte, entrada=True, palco=pal, palavras=[],
+                            camera=False, fala=re.sub(r"[*_]", "", getattr(pc, "texto", "") or ""),
+                            semente_fundo=sf)
+        except Exception:  # noqa: BLE001 — sem a continuação, a cena entra como antes
+            ant = None
     pn = FC.Painel(c.cena2d, n / fps, tuple(ca.acento), ca.semente + c.num * 13, ca.fonte, entrada=novo, palco=pal,
                    palavras=palavras, camera=cfg.b("elenco", "camera_nas_cenas", True),
-                   fala=re.sub(r"[*_]", "", getattr(c, "texto", "") or ""))
+                   fala=re.sub(r"[*_]", "", getattr(c, "texto", "") or ""), anterior=ant, semente_fundo=sf,
+                   t0_fundo=float(getattr(c, "inicio", 0.0) or 0.0))
     for i in range(n):                         # 2.2: o nome de quem fala agora vai na legenda (logo acima dela)
         yield pn.quadro(i / fps).convert("RGB")
 
