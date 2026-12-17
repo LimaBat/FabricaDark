@@ -19,6 +19,10 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
 
+NOVO NA 3.8.2
+  - Histórias sem zoom: o cenário fica fixo e os personagens ficam nele (sem um se mexer em relação ao outro);
+    o close no rosto também fica parado.
+
 NOVO NA 3.8.1
   - O que a pessoa segura fica na FRENTE dela, com a mão desenhada por cima (segurando de verdade).
   - Movimentos mais suaves: o objeto pousa no lugar (sem cair do céu), o personagem não balança o corpo

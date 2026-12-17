@@ -1699,9 +1699,9 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
             alvo = next((f for f in figs if f.nome == ch.close), figs[0] if figs else None)
             yield _quadro_close(base, alvo, t, n / fps, fase)
             continue
-        # 3.8: a câmera respira devagar pelo tempo do vídeo (continua de uma fala para a outra, sem pulo no corte)
-        z = 1.0 + 0.035 * (1 - math.cos((float(getattr(c, "inicio", 0.0) or 0.0) + t) * 2 * math.pi / 14))
-        fr = base if z <= 1.001 else _zoom(base, z, W / 2, Y_CHAO - 300)
+        # 3.8.2: a câmera fica parada: o cenário e os personagens não se mexem um em relação ao outro (sem zoom)
+        z = 1.0
+        fr = base
         fr = fr.copy().convert("RGBA")
         objetos(fr, t, ("atras", "poste", "ceu"))
         onde_fig: dict[str, tuple] = {}
@@ -2023,7 +2023,7 @@ def _quadro_close(base: Image.Image, f: Figura | None, t: float, dur: float, fas
     if f is None:
         return fr.convert("RGB")
     bicho = "bicho" in TIPOS.get(f.tipo, {})
-    z = 1.0 + 0.08 * min(1.0, t / max(0.5, dur))
+    z = 1.0                                        # 3.8.2: o close também parado (sem o rosto crescendo)
     alt = int((1650 if bicho else 2500) * z)
     im = personagem(f.tipo, f.variante, f.expr, f.pose if f.pose != "anda" else "parado", fase, "", False, alt)
     # o rosto fica no terço de cima (a cabeça é a parte de cima da folha)
