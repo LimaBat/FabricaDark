@@ -395,20 +395,21 @@ _CAUSA = re.compile(r"\b(vira|viram|virar|vai|vao|ir|sobe|sobem|subir|desce|desc
 _REL = (("vira", r"vira|viram|virou|transforma|transformam|transformou|se torna|se tornam|torna|tornam"),
         ("solta", r"solta|soltam|soltou|libera|liberam|liberou|produz|produzem|gera|geram|cria|criam|joga|jogam|"
                   r"manda|mandam|mandou|expele|expelem|espirra|espalha|espalham|emite|emitem|faz sair|bota|botam|"
-                  r"poe|poem|deixa cair|derrama|derramam|pinga|pingam|da|dao|deu|entrega|entregam|entregou|oferece|"
+                  r"poe|poem|deixa cair|derrama|derramam|pinga|pingam|deu|deram|entrega|entregam|entregou|oferece|"
                   r"oferecem|ofereceu"),
         ("bate", r"bate|batem|bateu|atinge|atingem|atingiu|acerta|acertam|choca|chocam|explode|explodem|destroi|"
                  r"destroem|quebra|quebram|racha|rachou|fura|furam|corta|cortam|morde|mordem|pica|picam"),
         ("come", r"come|comem|comeu|engole|engolem|absorve|absorvem|suga|sugam|puxa|puxam|captura|capturam|segura|"
                  r"seguram|prende|prendem|filtra|filtram|bebe|bebem|recebe|recebem|guarda|guardam|pega|pegam"),
         ("empurra", r"empurra|empurram|empurrou|afasta|afastam|expulsa|expulsam|chuta|chutam|lanca|lancam"),
-        ("vai", r"vai|vao|foi|ia|iam|sobe|sobem|subiu|desce|descem|desceu|chega|chegam|chegou|entra|entram|entrou|"
+        ("vai", r"vai|vao|foi|sobe|sobem|subiu|desce|descem|desceu|chega|chegam|chegou|entra|entram|entrou|"
                 r"corre|correm|escorre|escorrem|cai|caem|caiu|passa|passam|viaja|viajam|voa|voam|voou|segue|seguem|"
                 r"anda|andam|percorre|percorrem|atravessa|atravessam|invade|invadem|leva|levam|levou|volta|voltam|"
                 r"gira em volta|orbita|ate o|ate a|ate os|ate as|para dentro|em direcao|rumo"),
         ("seta", r"causa|causam|faz com que|provoca|provocam|ajuda|ajudam|aquece|aquecem|esfria|esfriam|ilumina|"
                  r"iluminam|alimenta|alimentam|protege|protegem|avisa|avisam|liga|ligam|para o|para a|pro|pra"))
-_RE_REL = [(tipo, re.compile(r"\b(" + pad + r")\b")) for tipo, pad in _REL]
+_RE_REL = [(tipo, re.compile(r"(?<![\w-])(" + pad + r")(?![\w-])")) for tipo, pad in _REL]   # 3.8.1: sem pegar
+#                                                     "guarda" em "guarda-chuva"
 ACOES_VIVAS = [True]                 # [elenco] acoes_entre_coisas (o motor liga/desliga antes de desenhar)
 # 3.7: a cena como ANIMAÇÃO, e não desenhos flutuando: cada coisa entra do jeito dela (a pessoa e os bichos andando,
 # o carro chegando, o avião voando, o peixe nadando, o sol descendo do céu, a árvore brotando do chão, o objeto
@@ -2332,6 +2333,13 @@ class Painel:
                             r"segund[oa]|terceir[oa])\b", fala or "")
         self.passos = len(marcas) >= 2 and len(cena.itens) >= 2
 
+    def _personagem(self, i: int) -> bool:
+        """3.8.1: o desenho é um personagem das Histórias (gente ou o cachorro/gato), que já se mexe sozinho."""
+        if i >= len(self.cena.itens) or not PESSOAS_VIVAS[0]:
+            return False
+        it = self.cena.itens[i]
+        return self._gente(it) or it.icone in ("cachorro", "gato")
+
     def _gente(self, it: Item) -> bool:
         return it.icone == "pessoa" or (it.icone == "hospital" and (self.cena.cenario == "hospital"
                                                                     or _sa(it.rotulo) in _GENTE_DO_HOSPITAL))
@@ -2526,8 +2534,8 @@ class Painel:
             borda = -tam * 0.7 if lado < 0 else w + tam * 0.7      # para a direita); gente vem do lado mais perto
             p = _ease_out(u / dur) if jeito == "roda" else _suave(u / dur)
             nx, ny = borda + (x - borda) * p, y
-            if jeito == "anda" and p < 1:
-                ny -= abs(math.sin(u * 9)) * tam * 0.05
+            if jeito == "anda" and p < 1 and not self._personagem(i):
+                ny -= abs(math.sin(u * 9)) * tam * 0.03          # 3.8.1: o personagem desenhado já anda sozinho
             elif jeito == "nada":
                 ny += math.sin(u * 4 + i) * tam * 0.12 * (1 - p)
             return nx, ny, 1.0, (-4.0 * (1 - p) if jeito == "roda" and p < 1 else 0.0)
@@ -2543,17 +2551,19 @@ class Painel:
         if jeito == "brota":
             e = _ease_back(u / 0.7)
             return x, y + tam * 0.40 * (1 - e), max(0.0, e), 0.0       # cresce a partir do chão
-        p = _quique(u / 0.85)                                         # objeto: cai e quica no chão
-        topo = y - h * 0.22
-        return x, topo + (y - topo) * p, 1.0, 0.0
+        p = _suave(u / 0.5)                                           # objeto: pousa no lugar (3.8.1: suave)
+        e = 0.7 + 0.3 * _ease_back(u / 0.5, 1.2)
+        return x, y - (1 - p) * tam * 0.18, max(0.0, e if u > 0 else 0.0), 0.0
 
     def _parado(self, jeito: str, u: float, i: int) -> tuple[float, float, float]:
         """3.7: (dx, dy, inclinação) de quem já entrou: a pessoa respira, o carro treme, o pássaro plana..."""
         e = self.esc
-        if jeito == "anda":
-            return 0.0, -abs(math.sin(u * 3.2 + i)) * 6 * e, 2.5 * math.sin(u * 1.6 + i)
+        if jeito == "anda":                              # 3.8.1: o personagem respira sozinho (sem balançar inteiro)
+            if self._personagem(i):
+                return 0.0, 0.0, 0.0
+            return 0.0, -abs(math.sin(u * 3.2 + i)) * 4 * e, 0.8 * math.sin(u * 1.6 + i)
         if jeito == "roda":
-            return 0.0, 2.2 * e * math.sin(u * 23 + i), 0.0
+            return 0.0, 1.2 * e * math.sin(u * 12 + i), 0.0
         if jeito == "voa":
             return 10 * e * math.sin(u * 1.1 + i), 14 * e * math.sin(u * 2.6 + i), 4 * math.sin(u * 2.0 + i)
         if jeito == "nada":
@@ -2564,7 +2574,7 @@ class Painel:
             return 0.0, 0.0, 1.5 * math.sin(u * 1.4 + i)
         if jeito == "objeto":
             return 0.0, 0.0, 0.0
-        return 0.0, 8 * math.sin(u * 2.2 + i), 3 * math.sin(u * 1.6 + i)
+        return 0.0, 7 * math.sin(u * 2.0 + i), 1.5 * math.sin(u * 1.4 + i)
 
     def _tempos(self, palavras: list) -> tuple[list[float], list[float | None]]:
         """3.2: cada desenho entra quando a fala diz o nome dele, e o que ele faz (some, explode, cai...) acontece
@@ -2631,16 +2641,21 @@ class Painel:
                 v = self._mao_atual.get(b)
                 if v is None or abs(v[2] - t) > 1e-6:
                     return x, y, 0                            # a pessoa ainda não apareceu neste quadro
-                return v[0], v[1], tam
+                return v[0] + tam * 0.22, v[1] - tam * 0.08, tam   # 3.8.1: a mão pega no lado do objeto
             v = self._feito.get(b)
             if v is None or abs(v[2] - t) > 1e-6:
                 return x, y, 0
             topo = self._topos.get(b, v[1] - tam)
             return v[0], topo - tam * 0.55 + 8 * math.sin(t * 2.4), tam
         vd = getattr(self, "vem_de", {}).get(i)
-        if vd is not None and t < DESLIZE:
+        if vd is not None:
             q = _suave(max(0.0, t) / DESLIZE)
-            x, y, tam = vd[0] + (x - vd[0]) * q, vd[1] + (y - vd[1]) * q, int(vd[2] + (tam - vd[2]) * q)
+            x, y = vd[0] + (x - vd[0]) * q, vd[1] + (y - vd[1]) * q
+            if abs(tam - vd[2]) <= vd[2] * 0.35:               # 3.8.1: o mesmo tamanho de antes (sem encolher)
+                y += (tam - vd[2]) * 0.40 * q if i in self.no_chao else 0.0
+                tam = vd[2]
+            else:
+                tam = int(vd[2] + (tam - vd[2]) * q)
         k = 1.0
         for a, b, tipo, tv in getattr(self, "rels", []):
             if i not in (a, b) or t < tv - 0.05:
@@ -3073,7 +3088,8 @@ class Painel:
                 m = FH.mao_na_folha(info[0], info[1], info[2], info[4], 1)
                 if m is not None:
                     self._mao_atual[i] = (x + dx - w_s / 2 + m[0] * w_s / FH.LARG_C,
-                                          y + dy - h_s / 2 + m[1] * h_s / FH.ALT_C, t)
+                                          y + dy - h_s / 2 + m[1] * h_s / FH.ALT_C, t, h_s / FH.ALT_C,
+                                          FH._variante(info[0], info[1]).get("pele", (240, 200, 160)))
             except Exception:  # noqa: BLE001
                 pass
         if escurece > 0:
@@ -3082,6 +3098,14 @@ class Painel:
             spr = _azular(spr, -escurece)
         self._marcas(im, a, x + dx, y + dy, tam * esc, t, tm, atraso, i)
         _colar(im, spr, x + dx, y + dy, esc, ang, alfa)
+        enc = getattr(self, "encaixe", {}).get(i)
+        if enc is not None and enc[1] == "na_mao":       # 3.8.1: a mão por cima do objeto (está segurando)
+            v = self._mao_atual.get(enc[0])
+            if v is not None and len(v) >= 5 and abs(v[2] - t) <= 1e-6:
+                r, b_ = 11 * v[3], 4 * v[3]
+                dm = ImageDraw.Draw(im, "RGBA")
+                dm.ellipse([v[0] - r - b_, v[1] - r - b_, v[0] + r + b_, v[1] + r + b_], fill=TINTA + (255,))
+                dm.ellipse([v[0] - r, v[1] - r, v[0] + r, v[1] + r], fill=tuple(v[4][:3]) + (255,))
 
     def _seta(self, im: Image.Image, a: int, b: int, t: float) -> None:
         """3.2: seta curva de desenho animado (por cima dos dois desenhos), com tracinhos andando de um para o outro."""

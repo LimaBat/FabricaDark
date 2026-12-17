@@ -1671,7 +1671,7 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
 
     def na_mao(fr: Image.Image, f: Figura, im: Image.Image, px: float, py: float, pose: str, fase_: int,
                t: float) -> None:
-        """3.8: o objeto na mão (desenhado antes do personagem: a mão fica por cima do cabo)."""
+        """3.8: o objeto na mão. 3.8.1: na FRENTE do personagem, com a mão desenhada por cima dele (segurando)."""
         o = ch.mao.get(f.nome)
         if not o or o not in FC.DESENHOS:
             return
@@ -1684,7 +1684,13 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
         ic = FC.icone(o, max(8, int(im.height * 0.2)), int(t * 8) % 16)
         if tam != ic.width:
             ic = ic.resize((tam, tam), Image.LANCZOS)
-        fr.alpha_composite(ic, (int(m[0] + lado * tam * 0.18 - tam / 2), int(m[1] - tam * 0.3)))
+        fr.alpha_composite(ic, (int(m[0] + lado * tam * 0.22 - tam / 2), int(m[1] - tam * 0.08 - tam / 2)))
+        esc_ = im.height / ALT_C                       # a mão por cima do objeto
+        r, b_ = 11 * esc_, 4 * esc_
+        pele = _variante(f.tipo, f.variante).get("pele", (240, 200, 160))
+        dm = ImageDraw.Draw(fr, "RGBA")
+        dm.ellipse([m[0] - r - b_, m[1] - r - b_, m[0] + r + b_, m[1] + r + b_], fill=TINTA + (255,))
+        dm.ellipse([m[0] - r, m[1] - r, m[0] + r, m[1] + r], fill=tuple(pele[:3]) + (255,))
     vel = 0.5 if lento else 1.0                  # 3.3: câmera lenta nos momentos fortes
     for i in range(n):
         t = i / fps
@@ -1722,8 +1728,8 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
                             else "", virado, alt)
             px = int(x + dx - im.width / 2)
             py = int(Y_CHAO + (z - 1) * 120 - im.height + 8)
-            na_mao(fr, f, im, px, py, pose, fase, t)
             fr.alpha_composite(im, (max(-im.width, min(W, px)), py))
+            na_mao(fr, f, im, px, py, pose, fase, t)          # 3.8.1: na frente, com a mão por cima
             o = ch.perto.get(f.nome)                       # 3.8: o objeto encostado no bicho, no chão
             if o and o in FC.DESENHOS:
                 bb = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)

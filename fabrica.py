@@ -41,7 +41,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.8"  # 3.8: encaixe lógico das coisas (o fogo embaixo da panela, a lanterna na mão), transição suave entre as falas e
+VERSAO = "3.8.1"  # 3.8.1: o que a pessoa segura fica na frente dela (com a mão por cima), movimentos mais suaves e
+#                    "da" (de + a) não é mais lido como "dá". 3.8: encaixe lógico das coisas (o fogo embaixo da panela, a lanterna na mão), transição suave entre as falas e
 #                  os objetos das Histórias no lugar certo (na mão, na parede, na mesa, em cima da cabeça, sem repetir o cenário)
 if __name__ == "__main__":          # quem fizer "import fabrica" (IA, animações) recebe ESTE módulo, não uma cópia
     sys.modules.setdefault("fabrica", sys.modules[__name__])
