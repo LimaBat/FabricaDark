@@ -2043,6 +2043,52 @@ MAIS = {"livro": ("caderno", "cadernos", "diario", "receita", "receitas", "bibli
         "estrela": ("brilho", "sonho", "sonhos")}
 
 
+# 3.7: os lugares novos das cenas (fabrica_cenarios) e as palavras de cada um. Só palavras que não confundem
+# ("lava" também é do verbo lavar, "Recife" é a cidade, "pico" é o horário de pico): ficam de fora.
+CENARIOS_SIN_37 = {
+    "fundo_mar": ("fundo do mar", "no fundo do mar", "debaixo d agua", "debaixo da agua", "embaixo d agua",
+                  "embaixo da agua", "submerso", "submersa", "submersos", "mergulho", "mergulhador", "mergulhadores",
+                  "recife de coral", "recifes de coral", "corais", "profundezas", "oceano profundo", "mar profundo",
+                  "underwater", "deep sea", "coral reef"),
+    "caverna": ("caverna", "cavernas", "gruta", "grutas", "subterraneo", "subterranea", "subterraneos",
+                "subterraneas", "debaixo da terra", "dentro da terra", "tunel", "tuneis", "cave", "caves",
+                "underground", "tunnel"),
+    "tempestade": ("tempestade", "tempestades", "temporal", "trovoada", "trovoadas", "trovao", "trovoes",
+                   "relampago", "relampagos", "ciclone", "ciclones", "tufao", "furacao", "furacoes", "storm",
+                   "thunderstorm", "thunder", "hurricane"),
+    "hospital": ("no hospital", "dentro do hospital", "quarto de hospital", "enfermaria", "consultorio", "uti",
+                 "pronto socorro", "pronto-socorro", "sala de cirurgia", "cirurgia", "internado", "internada",
+                 "internados", "paciente", "pacientes", "clinica", "posto de saude", "hospital room", "clinic",
+                 "surgery", "patient", "patients"),
+    "estrada": ("estrada", "estradas", "rodovia", "rodovias", "autoestrada", "na estrada", "asfalto",
+                "viagem de carro", "road", "roads", "highway", "road trip"),
+    "micro": ("microscopico", "microscopica", "microscopicos", "microscopicas", "mundo microscopico",
+              "invisivel a olho nu", "invisiveis a olho nu", "microbio", "microbios", "micro-organismo",
+              "micro-organismos", "microorganismo", "microorganismos", "germe", "germes", "dentro da celula",
+              "microscopic", "microbes", "germs"),
+    "vulcao": ("vulcao", "vulcoes", "erupcao", "erupcoes", "magma", "cratera", "volcano", "volcanoes", "eruption"),
+    "montanha": ("montanha", "montanhas", "cordilheira", "topo da montanha", "alpinismo", "alpinista", "escalada",
+                 "everest", "himalaia", "andes", "mountain", "mountains"),
+    "industria": ("industria", "industrias", "industrial", "industriais", "zona industrial", "fabricas", "usina",
+                  "usinas", "chamine", "chamines", "poluicao do ar", "factory", "factories", "industry",
+                  "power plant"),
+    "pre_historia": ("pre-historia", "pre historia", "prehistoria", "pre-historico", "pre-historica",
+                     "pre-historicos", "pre-historicas", "pre historico", "jurassico", "cretaceo", "triassico",
+                     "era dos dinossauros", "tempo dos dinossauros", "prehistoric", "jurassic", "cretaceous"),
+    "cidade_futuro": ("futurista", "futuristas", "futuristico", "futuristica", "cidade do futuro", "mundo do futuro",
+               "ano 3000", "daqui a mil anos", "futuristic", "city of the future"),
+}
+TIRAR_CENARIO_37 = {"mar": ("fundo do mar",)}            # o fundo do mar agora é o lugar dele
+TIRAR_37 = {"vulcao": ("lava",)}                         # "ela lava a louça" não é vulcão
+MAIS_37 = {"pessoa": ("paciente", "pacientes", "alpinista", "alpinistas", "mergulhador", "mergulhadores")}
+# coisas que pedem um dos lugares novos (quando a cena não diz o lugar)
+CENARIO_37 = {"peixe": "fundo_mar", "polvo": "fundo_mar", "tubarao": "fundo_mar", "baleia": "fundo_mar",
+              "submarino": "fundo_mar", "raio": "tempestade", "furacao": "tempestade", "tornado": "tempestade",
+              "remedio": "hospital", "bacteria": "micro", "virus": "micro", "celula": "micro",
+              "vulcao": "vulcao", "montanha": "montanha", "fabrica": "industria", "dinossauro": "pre_historia",
+              "diamante": "caverna", "robo": "cidade_futuro"}
+
+
 def registrar() -> None:
     """Põe os desenhos novos nas tabelas de fabrica_cenas (desenhos, palavras, cenário e ordem de desenho)."""
     for nome, mais in MAIS.items():
@@ -2054,7 +2100,10 @@ def registrar() -> None:
     for nome, (fn, palavras) in list(NOVOS.items()) + list(NOVOS_36.items()):
         FC.DESENHOS[nome] = fn
         FC.ICONES_SIN[nome] = tuple(dict.fromkeys(palavras))
-    for nome, tirar in list(TIRAR.items()) + list(TIRAR_36.items()):
+    for nome, mais in MAIS_37.items():                  # 3.7
+        if nome in FC.ICONES_SIN:
+            FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
+    for nome, tirar in list(TIRAR.items()) + list(TIRAR_36.items()) + list(TIRAR_37.items()):
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(s for s in FC.ICONES_SIN[nome] if s not in tirar)
     for k, v in CENARIO_NOVO.items():
@@ -2062,6 +2111,11 @@ def registrar() -> None:
     for k, v in CENARIOS_SIN_NOVO.items():
         FC.CENARIOS_SIN[k] = tuple(dict.fromkeys(FC.CENARIOS_SIN.get(k, ()) + v))
     FC.CENARIOS_SIN["lousa"] = tuple(dict.fromkeys(FC.CENARIOS_SIN.get("lousa", ()) + ("sala de aula", "classroom")))
+    for k, tirar in TIRAR_CENARIO_37.items():                # 3.7
+        FC.CENARIOS_SIN[k] = tuple(x for x in FC.CENARIOS_SIN.get(k, ()) if x not in tirar)
+    for k, v in CENARIOS_SIN_37.items():
+        FC.CENARIOS_SIN[k] = tuple(dict.fromkeys(FC.CENARIOS_SIN.get(k, ()) + v))
+    FC.CENARIO_DO_ICONE.update(CENARIO_37)
     FC._T_CENARIOS = FC._tabela(FC.CENARIOS_SIN)
     FC.OBJETOS_FUNDO.update(FUNDO_NOVO)
     FC.SERES_FRENTE.update(FRENTE_NOVO)
@@ -2098,11 +2152,18 @@ def nomes_para_ia(sem: set | frozenset = frozenset()) -> str:
 
 # 3.5: o que a Fábrica acrescenta no fim dos pedidos (as cenas com mais coisas desenhadas)
 REGRAS_IMAGENS = """
-IMAGENS DAS CENAS (3.6 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre a linha "> cena:")
-- Em cada "> cena:", escreva o lugar e de 3 a 5 coisas concretas que aparecem, separadas por ";", cada uma com o
-  que ela faz ("> cena: cozinha; cebola cortada; faca; gás sobe como nuvem; olho lacrimeja").
-- Lugares prontos: espaço, noite, céu, mar, cidade, natureza, gelo, calor, laboratório, cozinha, corpo (por
-  dentro: vasos e sangue) e quarto (dentro de casa).
+IMAGENS DAS CENAS (3.7 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre a linha "> cena:")
+- As cenas são uma ANIMAÇÃO, não desenhos flutuando. Em cada "> cena:", escreva o lugar e de 3 a 5 coisas concretas,
+  separadas por ";", cada uma com o que ela FAZ (com a outra, quando der): "> cena: cozinha; cebola solta gás; gás
+  sobe até o olho; olho lacrimeja". Cada ação vira movimento na tela: a coisa anda até a outra, sai de dentro dela,
+  bate nela, vira ela, é engolida por ela, empurra ela. Pessoas e bichos entram andando, carros chegando, pássaros
+  voando, objetos caindo no chão, árvores e prédios brotando do chão.
+- A cena mostra exatamente o que a fala diz naquele momento, na mesma ordem (a fala e a cena contam a mesma coisa).
+- Quando a fala falar de gente, ponha a pessoa na cena ("pessoa", "médico", "menina", "alpinista"): ela vira um
+  personagem com cara e pose.
+- Lugares prontos: espaço, noite, céu, mar, fundo do mar, cidade, cidade do futuro, estrada, natureza, montanha,
+  vulcão, pré-história, caverna, tempestade, gelo, deserto, indústria (fábricas e chaminés), laboratório, cozinha,
+  quarto, hospital, corpo (por dentro: vasos e sangue) e mundo microscópico (células, vírus e bactérias).
 - Quando uma coisa leva a outra, ligue com seta: "> cena: cozinha; cebola -> gás -> olho" (vira uma seta animada
   entre os desenhos) e, na fala, use o verbo que mostra o caminho ("a cebola solta um gás que sobe até o olho").
 - Cada coisa aparece com o nome embaixo do desenho, com a palavra que você usar na cena: use a palavra simples.
@@ -2111,11 +2172,22 @@ IMAGENS DAS CENAS (3.6 — a Fábrica acrescentou; vale mais do que o que estive
 """
 
 REGRAS_IMAGENS_HISTORIAS = """
-CENAS MAIS RICAS (3.5 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre a linha "> cena:")
+CENAS MAIS RICAS (3.7 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre a linha "> cena:")
 - Em cada "> cena:", escreva o lugar, TODOS os personagens que aparecem (cada um com a expressão e a ação) e de 1 a
   3 objetos ("> cena: cozinha; Dona Celeste feliz mexe a massa; Lúcia ri; tigela; bolo").
-- Lugares prontos: casa, sala, cozinha, quarto, escritório, sótão, loja (mercado, padaria), rua, escola, hospital,
-  praça, floresta, praia e fazenda (escreva "noite" para a cena de noite).
+- A história é uma ANIMAÇÃO: escreva o que acontece, com verbo de ação, e a cena mostra:
+  · "Lia corre até o portão", "Pipoca vai embora triste": quem anda, corre ou vai embora se mexe pela cena;
+  · "Vovó entrega o presente para Lia" (entrega, dá, passa, empresta, devolve... para alguém): o objeto passa da
+    mão de um para o outro;
+  · "Lia pensa no bolo" (pensa, sonha, lembra, imagina, sente falta, quer muito): o objeto aparece num balão em
+    cima da cabeça;
+  · "Seu João pergunta para Lia" (diz, fala, pergunta, responde, conversa, grita): balão de fala em cima de quem fala;
+  · "chuva", "temporal" ou "neve": o tempo cai por cima da cena; "lembrança", "antigamente", "quando era pequena":
+    a cena fica em sépia (cor de foto antiga).
+- Lugares prontos: casa, sala, cozinha, quarto, banheiro, quintal, escritório, sótão, loja (mercado, padaria),
+  restaurante, biblioteca, rua, escola, hospital, praça, parque, floresta, rio (lago, cachoeira), montanha,
+  acampamento, praia, fazenda, estação de trem, aeroporto, festa, quadra, castelo, espaço, fundo do mar, deserto e
+  neve (escreva "noite" para a cena de noite).
 - "todos" ou "a família" chamam todos os personagens para a cena; no close, use o nome como está em PERSONAGENS.
 - Objetos com desenho pronto (cada um aparece na cena, no lugar certo: móveis no chão, coisas do céu em cima):
 [LISTA]
@@ -2133,6 +2205,16 @@ TROCAS_HISTORIA = (
     ("Objetos (desenhos prontos): carta, presente, coração, estrela, relógio, telefone, bola, livro, flor, casa,\n"
      "dinheiro, foguete... (use poucos).",
      "Objetos (desenhos prontos): a lista está no fim deste pedido (use de 1 a 3 por cena)."),
+    # 3.7: os lugares novos e as ações que viram animação (só se a linha ainda for a da 3.5)
+    ('Cenários: casa, sala, cozinha, quarto, escritório, sótão, loja, rua, escola, hospital, praça, floresta, praia e\n'
+     'fazenda (escreva "noite" para a cena de noite).',
+     'Cenários: casa, sala, cozinha, quarto, banheiro, quintal, escritório, sótão, loja, restaurante, biblioteca, rua,\n'
+     'escola, hospital, praça, parque, floresta, rio, montanha, acampamento, praia, fazenda, estação, aeroporto, festa,\n'
+     'quadra, castelo, espaço, fundo do mar, deserto e neve (escreva "noite" para a cena de noite; "chuva" ou "neve"\n'
+     'para o tempo; "lembrança" para a cena de antigamente, em sépia).'),
+    ("Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo), lê, come, trabalha, dorme.",
+     "Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo), lê, come, trabalha, dorme, vai\n"
+     "embora, entrega (algo para alguém), pensa em (algo), pergunta, conversa."),
 )
 
 

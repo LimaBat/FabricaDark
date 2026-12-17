@@ -19,6 +19,42 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
 
+NOVO NA 3.7 (cenas que são animação, Histórias mais vivas, narrador e músicas)
+  CENAS COMO ANIMAÇÃO (Ajustes › E se...? / Ciência › Cenas e experimentos)
+  - A cena faz o que a fala diz: "a cebola solta um gás que sobe até o olho" mostra o gás saindo da
+    cebola e indo até o olho; "o meteoro bate na Terra" mostra a batida; "o gelo vira água" mostra a
+    troca. Vale também para o que a IA escreve na linha "> cena:".
+  - Cada coisa entra do jeito dela: a pessoa e os bichos andando, o carro chegando, o pássaro voando,
+    o peixe nadando, o sol descendo do céu, a árvore brotando do chão e o objeto caindo e quicando.
+    Quem anda, roda ou é objeto fica no chão do lugar, com sombra; as ideias (molécula, vírus, coração)
+    continuam no ar, como num esquema.
+  - A "pessoa" (e o médico, a enfermeira, o cachorro e o gato) vira personagem de verdade, com cara e
+    pose, os mesmos das Histórias.
+  - 11 lugares novos: fundo do mar, caverna, tempestade, hospital, estrada, mundo microscópico, vulcão,
+    montanha, indústria, pré-história e cidade do futuro. A cena que não diz o lugar fica no lugar da
+    cena de antes (nada de fundo liso no meio do vídeo).
+  - Cada coisa pode ser desligada: Cenas como animação, Ações entre as coisas, Pessoas e bichos de
+    verdade e Lugar contínuo.
+
+  HISTÓRIAS MAIS VIVAS
+  - 17 lugares novos (banheiro, quintal, restaurante, biblioteca, parque, rio, montanha, acampamento,
+    estação, aeroporto, festa, quadra, castelo, espaço, fundo do mar, deserto e neve).
+  - "Lia pensa no bolo": o bolo aparece num balão em cima da cabeça. "Vovó entrega o presente para
+    Lia": o presente passa da mão de uma para a outra. "Seu João pergunta": balão de fala. "Pipoca vai
+    embora": ele sai andando. Chuva e neve caem por cima; "lembrança" deixa a cena em sépia.
+  - NARRADOR DAS HISTÓRIAS (Ajustes › Histórias): escolha a voz (Microsoft ou ElevenLabs) e o tom.
+    "Padrão" volta para a voz da narração.
+
+  MÚSICAS: 11 novas (pasta musicas): Aventura, Espaço sideral, Descoberta e Tique-taque (animacao);
+  Era uma vez, Coração quentinho, Suspense, Festa e Saudade (historias); Tensão noturna e
+  Investigação (Fatos). No "Automática", a Fábrica escolhe a que combina com o assunto do roteiro.
+
+  CRONOGRAMA: "Começar a postar em" escolhe a partir de que dia cada grade posta (antes dele, nada é
+  postado nem agendado). Vazio = a partir de hoje.
+
+  ROTEIROS mais simples e diretos: frases de até 15 palavras, uma ideia por frase, sem rodeio (as
+  Histórias também ganharam a regra).
+
 NOVO NA 3.6 (começo sem gancho, palavras simples e desenhos que explicam)
   COMEÇO DO VÍDEO (Ajustes › Geral › Postagem e começo)
   - "Já começa explicando" (o padrão agora): sem gancho. A 1ª fala já explica um pedaço do assunto

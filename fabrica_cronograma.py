@@ -10,6 +10,8 @@ fila: se o TikTok tem dois horários por dia e o YouTube um, o TikTok avança ma
 Ao marcar "Postei" (ou "Agendei"), aquele horário guarda o vídeo e o vídeo fica marcado naquela
 rede em prontos/_postados.json (a mesma marcação da aba Vídeos prontos).
 
+3.7: cada grade pode começar num dia escolhido ("Começar a postar em"): antes dele, nada é postado nem agendado.
+
 3.3 (itens 6, 19, 33 e 37): uma GRADE para cada canal (Umbra = fatos; Minuto Periódico = E se e Ciência), cada
 uma com os seus horários (2 por dia como padrão), a sua fila e as suas marcações. Um vídeo nunca aparece na grade
 do outro canal. Na grade do Minuto Periódico os formatos se alternam; o 2º horário do dia puxa primeiro as
@@ -137,8 +139,18 @@ def _normalizar_grade(g: object, canal: str) -> dict:
                  "formato": str(teste.get("formato") or "")}
         if len(teste["horas"]) != 2 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", teste["inicio"]):
             teste = {}
+    inicio = str(g.get("inicio") or "")[:10]                  # 3.7: o dia em que a grade começa a postar
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", inicio) or _data(inicio) is None:
+        inicio = ""
     return {"horarios": horarios, "ordem": ordem[:3000], "fora": fora[:3000], "feitos": feitos, "teste": teste,
-            "pico": _hora(g.get("pico")) or ""}
+            "pico": _hora(g.get("pico")) or "", "inicio": inicio}
+
+
+def _data(x: object) -> dt.date | None:
+    try:
+        return dt.date.fromisoformat(str(x or "")[:10])
+    except ValueError:
+        return None
 
 
 def _normalizar(d: object) -> dict:
@@ -251,6 +263,9 @@ def instancias(d: dict, inicio: dt.datetime, fim: dt.datetime, canal: str = "umb
     g = grade(d, canal)
     out = []
     dia = inicio.date()
+    comeco = _data(g.get("inicio"))                  # 3.7: antes do dia escolhido, a grade não tem horário
+    if comeco and comeco > dia:
+        dia = comeco
     while dt.datetime.combine(dia, dt.time()) <= fim:
         for h in g["horarios"]:
             if dia.weekday() not in h["dias"]:
@@ -425,6 +440,9 @@ def agenda(dias: int = 14, agora: dt.datetime | None = None, canal: str = "umbra
     hoje = agora.date()
     inicio = dt.datetime.combine(hoje, dt.time())
     fim = inicio + dt.timedelta(days=max(1, dias)) - dt.timedelta(minutes=1)
+    comeco = _data(g.get("inicio"))                  # 3.7: a grade só começa no dia escolhido: mostra a partir dele
+    if comeco and comeco > hoje:
+        fim = dt.datetime.combine(comeco, dt.time()) + dt.timedelta(days=max(1, dias)) - dt.timedelta(minutes=1)
     semana = inicio + dt.timedelta(days=7)
     postados = F.ler_postados()
     videos = _videos()
@@ -539,6 +557,7 @@ def agenda(dias: int = 14, agora: dt.datetime | None = None, canal: str = "umbra
                  for n in nomes_fila],
         "fora": [n for n in g["fora"] if n in videos],
         "teste": estado_teste(d, canal, agora), "pico": g.get("pico", ""), "sugestao_pico": sugestao_pico(g),
+        "inicio": g.get("inicio", "") if (_data(g.get("inicio")) or hoje) > hoje else "",          # 3.7
         "resumo": {"proxima": proxima, "faltam": max(faltam.values()) if faltam else 0, "faltam_redes": faltam,
                    "cobre": (_rotulo_dia(ate.date(), hoje).lower() if ate else ""), "hoje": hoje_pend,
                    "na_fila": len(nomes_fila),
@@ -654,6 +673,19 @@ def estado_teste(d: dict, canal: str, agora: dt.datetime | None = None) -> dict:
     return {"hid": t["hid"], "horas": t["horas"], "inicio": t["inicio"], "fim": fim.isoformat(),
             "formato": t.get("formato", ""), "dias": total, "por_hora": por_hora, "medias": medias,
             "acabou": agora.date() >= fim, "vencedor": vencedor}
+
+
+def definir_inicio(canal: str, data: str) -> dict:
+    """3.7: o dia em que a grade começa a postar (vazio = a partir de hoje). Antes dele, nada é postado nem agendado."""
+    data = str(data or "").strip()[:10]
+    if data and _data(data) is None:
+        raise F.ErroUsuario("data inválida (use AAAA-MM-DD)")
+    if data and _data(data) <= dt.date.today():
+        data = ""                                       # hoje ou antes = a partir de hoje
+    with _TRAVA:
+        d = carregar()
+        grade(d, canal)["inicio"] = data
+        return salvar(d)
 
 
 def definir_pico(canal: str, hora: str) -> dict:

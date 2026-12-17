@@ -10,6 +10,8 @@
 
   Cenários: espaco, noite, ceu, mar, cidade, natureza, gelo, calor, laboratorio, lousa e fundo.
   3.5: cozinha, corpo (por dentro, com os vasos e os glóbulos) e quarto (dentro de casa).
+  3.7: fundo do mar, caverna, tempestade, hospital, estrada, mundo microscópico, vulcão, montanha, indústria,
+  pré-história e cidade do futuro.
   `sem`: os desenhos que já aparecem como item da cena (ex.: "lua") não entram de enfeite no cenário.
 ==================================================================
 """
@@ -574,6 +576,510 @@ def _quarto(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Imag
     return _brilhos_suaves(im, [(lx, h * 0.43, 150, (255, 230, 160), 50)], 30)
 
 
+# ====================================================================== 3.7: mais lugares para as cenas
+def _galhos(P: Pincel, galhos: list, w: float, cor: Any, b: float = 4) -> None:
+    """Vários traços com um contorno só (o contorno de um galho não passa por cima do outro)."""
+    for pts in galhos:
+        P.ln(pts, w + 2 * b, TINTA)
+    for pts in galhos:
+        P.ln(pts, w, cor)
+
+
+def _estrela_mar(P: Pincel, x: float, y: float, r: float, cor: tuple) -> None:
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((x + rr * math.cos(a), y + rr * math.sin(a) * 0.8))
+    P.pol(pts, cor, 4)
+    P.el(x, y, r * 0.18, r * 0.14, _mix(cor, (255, 255, 255), 0.4))
+
+
+def _fundo_mar(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """Debaixo d'água: a luz vindo de cima, a areia com corais, algas, pedras e conchas (as bolhas e os peixinhos
+    passam no fabrica_cenas._cenario)."""
+    P = Pincel(w, h, (44, 160, 222), (10, 44, 100), ate=h * 0.8)
+    for _ in range(8):                                    # os raios de luz que vêm da superfície
+        x0 = rnd.uniform(-160, w)
+        P.pol([(x0, -10), (x0 + 60, -10), (x0 + 280, h * 0.72), (x0 + 160, h * 0.72)], (255, 255, 255, 13))
+    P.ln([(x, 24 + 10 * math.sin(x / 60)) for x in range(-20, w + 40, 30)], 12, (200, 240, 255, 110))
+    for _ in range(5):                                    # peixes de longe (só a sombra)
+        x, y, s = rnd.uniform(60, w - 60), rnd.uniform(h * 0.15, h * 0.45), rnd.uniform(14, 26)
+        P.el(x, y, s * 1.4, s * 0.7, (24, 86, 150, 160))
+        P.pol([(x + s * 1.2, y), (x + s * 2.2, y - s * 0.7), (x + s * 2.2, y + s * 0.7)], (24, 86, 150, 160))
+    P.morro(h * 0.70, 70, 230, 1.3, (30, 96, 150), 0)    # os morros de areia lá longe
+    P.morro(h * 0.79, 46, 260, 3.1, (232, 202, 138), 5, sombra=(212, 180, 116))
+    for x, r in ((w * 0.1, 80), (w * 0.9, 100), (w * 0.62, 46)):          # as pedras
+        y = h * 0.82
+        P.el(x, y, r, r * 0.6, (112, 106, 134), 5)
+        P.el(x + r * 0.2, y + r * 0.15, r * 0.7, r * 0.33, (92, 86, 114))
+        P.el(x - r * 0.35, y - r * 0.3, r * 0.25, r * 0.1, (160, 156, 180))
+    for k, (x, base, cor) in enumerate(((w * 0.22, h * 0.8, (255, 120, 150)), (w * 0.78, h * 0.8, (255, 160, 80)))):
+        s = 1.2 if k == 0 else 1.0                       # os corais de galho
+        galhos = [[(x, base), (x, base - 150 * s)], [(x, base - 70 * s), (x - 60 * s, base - 160 * s)],
+                  [(x, base - 90 * s), (x + 56 * s, base - 190 * s)], [(x - 30 * s, base - 120 * s), (x - 80 * s, base - 140 * s)]]
+        _galhos(P, galhos, 20 * s, cor, 4)
+        for g in galhos:
+            ex, ey = g[-1]
+            P.el(ex, ey, 9 * s, 9 * s, _mix(cor, (255, 255, 255), 0.45))
+    for x in (w * 0.36, w * 0.95, w * 0.04):              # o coral redondo (cérebro)
+        y = h * 0.83
+        P.el(x, y - 30, 58, 44, (190, 120, 220), 5)
+        for k in range(3):
+            P.ln([(x - 40 + k * 6, y - 44 + k * 14), (x + 40 - k * 6, y - 44 + k * 14)], 4, (150, 86, 190))
+    for k in range(6):                                    # as algas
+        x = rnd.uniform(30, w - 30)
+        fase = rnd.uniform(0, 6)
+        alt = rnd.uniform(180, 320)
+        pts = [(x + 18 * math.sin(j * 0.55 + fase), h * 0.84 - j * alt / 10) for j in range(11)]
+        P.traco(pts, 14, rnd.choice([(70, 180, 110), (50, 160, 120), (110, 190, 90)]), 4)
+    _estrela_mar(P, w * 0.48, h * 0.9, 34, (255, 140, 70))
+    for x in (w * 0.7, w * 0.15):                         # as conchas
+        y = h * 0.92
+        P.pol([(x - 26, y), (x, y - 34), (x + 26, y)], (255, 226, 214), 4)
+        for dx in (-12, 0, 12):
+            P.ln([(x, y - 30), (x + dx, y - 2)], 3, (230, 180, 170))
+    im = P.final(w, h)
+    return _brilhos_suaves(im, [(w * 0.5, 0, 420, (200, 240, 255), 60), (w * 0.2, h * 0.3, 200, (120, 220, 255), 30)], 80)
+
+
+def _caverna(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """Dentro da caverna: paredes de pedra, estalactites, estalagmites, cristais brilhando e a saída clara lá no fundo."""
+    P = Pincel(w, h, (62, 52, 82), (34, 28, 48))
+    sx, sy = w * 0.26, h * 0.46                          # a saída lá no fundo (a luz de fora)
+    P.el(sx, sy, 150, 210, (210, 236, 255), 6)
+    P.el(sx, sy + 120, 150, 90, (120, 190, 120))
+    P.el(sx + 40, sy - 90, 50, 22, (255, 255, 255))
+    P.pol([(sx - 160, sy - 260), (sx + 160, sy - 260), (sx + 160, sy - 160), (sx + 100, sy - 200),
+           (sx + 20, sy - 170), (sx - 70, sy - 210), (sx - 160, sy - 160)], (62, 52, 82))
+    # as paredes dos lados
+    esq = [(-20, -20), (w * 0.10, -20), (w * 0.14, h * 0.22), (w * 0.08, h * 0.45), (w * 0.16, h * 0.68),
+           (w * 0.06, h * 0.9), (-20, h + 20)]
+    P.pol(esq, (88, 74, 110), 6)
+    P.pol([(-20, -20), (w * 0.05, -20), (w * 0.08, h * 0.3), (w * 0.03, h * 0.6), (-20, h * 0.8)], (74, 62, 96))
+    dir_ = [(w + 20, -20), (w * 0.86, -20), (w * 0.82, h * 0.25), (w * 0.9, h * 0.5), (w * 0.83, h * 0.72),
+            (w * 0.94, h * 0.92), (w + 20, h + 20)]
+    P.pol(dir_, (80, 66, 102), 6)
+    # o teto com as estalactites
+    teto = [(x, 120 + 40 * math.sin(x / 90) + 20 * math.sin(x / 37)) for x in range(-20, w + 41, 30)]
+    P.pol([(-20, -20), (w + 20, -20)] + teto[::-1], (96, 80, 120), 6)
+    for _ in range(11):
+        x = rnd.uniform(40, w - 40)
+        y0 = 120 + 40 * math.sin(x / 90) + 20 * math.sin(x / 37) - 8
+        comp, larg = rnd.uniform(90, 260), rnd.uniform(24, 46)
+        P.pol([(x - larg, y0), (x + larg, y0), (x + 3, y0 + comp), (x - 3, y0 + comp)], (110, 94, 134), 4)
+        P.pol([(x + larg * 0.2, y0), (x + larg, y0), (x + 3, y0 + comp)], (92, 78, 116))
+    # o chão com as estalagmites e a poça
+    P.morro(h * 0.8, 40, 200, 1.7, (74, 62, 92), 5, sombra=(64, 54, 82))
+    P.el(w * 0.56, h * 0.9, 170, 34, (70, 120, 170), 4)
+    P.el(w * 0.52, h * 0.895, 80, 10, (170, 210, 240, 200))
+    for x, comp in ((w * 0.14, 230), (w * 0.24, 150), (w * 0.8, 260), (w * 0.9, 170), (w * 0.68, 110)):
+        y0 = h * 0.82
+        P.pol([(x - 40, y0), (x - 4, y0 - comp), (x + 4, y0 - comp), (x + 40, y0)], (112, 96, 136), 4)
+        P.pol([(x + 4, y0 - comp), (x + 40, y0), (x + 12, y0)], (94, 80, 118))
+    brilhos = []
+    for x, y, cor in ((w * 0.12, h * 0.94, (120, 230, 255)), (w * 0.86, h * 0.95, (220, 140, 255)),
+                      (w * 0.94, h * 0.62, (120, 230, 255))):       # os cristais
+        for k, (dx, alt, ang) in enumerate(((-30, 120, -0.35), (0, 170, 0.0), (34, 110, 0.4), (-56, 80, -0.6))):
+            c2, s2 = math.cos(ang), math.sin(ang)
+            pts0 = [(-16, 0), (-16, -alt * 0.8), (0, -alt), (16, -alt * 0.8), (16, 0)]
+            pts = [(x + dx + px * c2 - py * s2, y + px * s2 + py * c2) for px, py in pts0]
+            P.pol(pts, cor, 4)
+            P.pol([pts[2], pts[3], pts[4], ((pts[4][0] + pts[0][0]) / 2, (pts[4][1] + pts[0][1]) / 2)],
+                  _mix(cor, (40, 40, 120), 0.3))
+            P.ln([pts[1], pts[2]], 4, (255, 255, 255, 200))
+        brilhos.append((x, y - 80, 150, cor, 70))
+    im = P.final(w, h)
+    return _brilhos_suaves(im, brilhos + [(sx, sy, 260, (200, 230, 255), 50)], 50)
+
+
+def _tempestade(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """A tempestade: nuvens pesadas, o campo escuro com a árvore dobrada pelo vento e a casa de janela acesa (a
+    chuva e o raio piscando ficam no fabrica_cenas._cenario)."""
+    P = Pincel(w, h, (36, 40, 66), (96, 104, 136), ate=h * 0.72)
+    for linha, (y, s, cor) in enumerate(((h * 0.05, 170, (64, 68, 94)), (h * 0.13, 150, (80, 84, 112)),
+                                         (h * 0.21, 120, (98, 102, 130)))):
+        for k in range(4):
+            x = (k + 0.5 * (linha % 2)) * w / 3 - 80 + rnd.uniform(-40, 40)
+            P.nuvem(x, y, s, cor, 5)
+    P.morro(h * 0.73, 80, 190, 0.9, (54, 74, 78), 5, sombra=(46, 64, 68))
+    x, y = w * 0.8, h * 0.72                              # a casinha com a janela acesa
+    P.rr(x - 70, y - 110, x + 70, y + 10, 6, (90, 86, 110), 5)
+    P.pol([(x - 90, y - 104), (x, y - 180), (x + 90, y - 104)], (120, 70, 80), 5)
+    P.rr(x - 40, y - 80, x - 6, y - 44, 4, (255, 214, 110), 3)
+    P.rr(x + 10, y - 60, x + 44, y + 4, 4, (70, 60, 80), 3)
+    P.el(x - 23, y - 62, 60, 50, (255, 220, 120, 40))
+    P.morro(h * 0.82, 50, 240, 2.6, (40, 58, 62), 5, sombra=(34, 50, 54))
+    tx, ty = w * 0.17, h * 0.83                           # a árvore dobrada pelo vento
+    P.traco([(tx, ty), (tx + 20, ty - 120), (tx + 70, ty - 220)], 26, (90, 66, 50), 4)
+    P.traco([(tx + 30, ty - 150), (tx + 110, ty - 180)], 12, (90, 66, 50), 3)
+    for bx, by, r in ((tx + 100, ty - 250, 70), (tx + 170, ty - 210, 56), (tx + 50, ty - 280, 54)):
+        P.el(bx, by, r * 1.2, r * 0.8, (50, 96, 70), 5)
+    for bx, by, r in ((tx + 100, ty - 250, 70), (tx + 170, ty - 210, 56), (tx + 50, ty - 280, 54)):
+        P.el(bx, by, r * 1.2, r * 0.8, (50, 96, 70))
+        P.el(bx + r * 0.3, by + r * 0.3, r * 0.7, r * 0.4, (40, 80, 58))
+    for _ in range(8):                                    # as folhas voando
+        x, y = rnd.uniform(w * 0.3, w), rnd.uniform(h * 0.35, h * 0.7)
+        P.el(x, y, 12, 6, (90, 150, 90), 2)
+    for _ in range(12):                                   # as poças
+        x, y = rnd.uniform(0, w), rnd.uniform(h * 0.86, h * 0.98)
+        P.el(x, y, rnd.uniform(40, 90), 10, (90, 104, 140, 160))
+    return P.final(w, h)
+
+
+def _hospital(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """O quarto do hospital: a cruz na parede, a janela de persiana, o monitor do coração, o soro e a cama (a linha
+    do monitor e a gota do soro se mexem no fabrica_cenas._cenario)."""
+    chao = h * 0.74
+    P = Pincel(w, h, (214, 238, 232), (196, 226, 220), ate=chao)
+    P.rr(-20, h * 0.5, w + 20, chao, 0, (178, 214, 208))            # a faixa de baixo da parede
+    P.ln([(-20, h * 0.5), (w + 20, h * 0.5)], 6, (150, 190, 184))
+    P.rr(-20, chao, w + 20, h + 20, 0, (226, 230, 236), 5)            # o piso de lajotas
+    for y in range(int(chao) + 70, h + 80, 110):
+        P.ln([(-10, y), (w + 10, y)], 3, (196, 202, 214))
+    for x in range(-40, w + 80, 150):
+        P.ln([(x, chao), (x - 60, h)], 3, (196, 202, 214))
+    cx, cy = w * 0.16, h * 0.11                                       # a cruz
+    P.rr(cx - 62, cy - 62, cx + 62, cy + 62, 18, (255, 255, 255), 5)
+    P.rr(cx - 16, cy - 44, cx + 16, cy + 44, 5, (230, 60, 70))
+    P.rr(cx - 44, cy - 16, cx + 44, cy + 16, 5, (230, 60, 70))
+    jx0, jx1, jy0, jy1 = w * 0.42, w * 0.94, h * 0.05, h * 0.25       # a janela com a persiana
+    P.rr(jx0, jy0, jx1, jy1, 10, (170, 220, 255), 6)
+    P.nuvem(jx0 + (jx1 - jx0) * 0.35, jy0 + (jy1 - jy0) * 0.45, 40, (255, 255, 255), 3)
+    for k in range(7):
+        y = jy0 + 14 + k * (jy1 - jy0 - 20) / 6.5
+        if k < 4:
+            P.rr(jx0 + 8, y, jx1 - 8, y + 18, 4, (240, 244, 248), 2)
+    P.ln([(jx1 - 40, jy0), (jx1 - 40, jy0 + (jy1 - jy0) * 0.62)], 3, (120, 130, 150))
+    mx, my = w * 0.84, h * 0.42                                       # o monitor no suporte
+    P.rr(mx - 8, my + 60, mx + 8, chao - 6, 4, (150, 156, 170), 3)
+    P.el(mx, chao - 4, 70, 14, (130, 136, 150), 3)
+    P.rr(mx - 120, my - 90, mx + 120, my + 70, 18, (90, 96, 116), 6)
+    P.rr(mx - 102, my - 72, mx + 102, my + 46, 10, (20, 40, 36))
+    for k in range(3):
+        P.ln([(mx - 100, my - 50 + k * 34), (mx + 100, my - 50 + k * 34)], 2, (40, 80, 70))
+    P.el(mx + 80, my + 58, 7, 7, (120, 255, 160))
+    sx = w * 0.07                                                     # o soro
+    P.rr(sx - 6, h * 0.22, sx + 6, chao - 6, 4, (170, 176, 190), 3)
+    P.el(sx, chao - 4, 50, 10, (150, 156, 170), 3)
+    P.ln([(sx - 40, h * 0.22), (sx + 40, h * 0.22)], 6, (150, 156, 170))
+    P.rr(sx + 14, h * 0.23, sx + 74, h * 0.33, 14, (230, 244, 255, 230), 4)
+    P.rr(sx + 18, h * 0.27, sx + 70, h * 0.325, 10, (190, 230, 255))
+    P.ln([(sx + 44, h * 0.335), (sx + 44, h * 0.36), (sx + 70, h * 0.45), (sx + 120, h * 0.62)], 3, (200, 220, 240))
+    bx0, bx1, by = -40, w * 0.36, h * 0.68                            # a cama (de lado, cortada na borda)
+    P.rr(bx0, by - 30, bx1, by + 50, 14, (150, 170, 196), 5)
+    P.rr(bx0, by - 70, bx1 - 20, by - 18, 18, (255, 255, 255), 5)
+    P.rr(bx0, by - 62, bx1 * 0.5, by - 22, 14, (170, 210, 240))
+    P.rr(bx1 - 120, by - 110, bx1 - 26, by - 62, 20, (250, 250, 252), 4)
+    P.rr(bx1 - 16, by - 160, bx1 + 6, by + 120, 8, (130, 150, 176), 4)
+    for x in (bx0 + 60, bx1 - 50):
+        P.rr(x - 8, by + 50, x + 8, chao + 60, 4, (130, 150, 176), 3)
+        P.el(x, chao + 66, 16, 16, (70, 76, 90), 3)
+    im = P.final(w, h)
+    return _brilhos_suaves(im, [(mx, my - 12, 150, (120, 255, 180), 26), ((jx0 + jx1) / 2, jy1, 300, (255, 255, 255), 36)], 40)
+
+
+def _estrada(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """A estrada em perspectiva até o horizonte, com o campo, as placas e as árvores (as faixas do meio andam no
+    fabrica_cenas._cenario, como se a câmera estivesse indo pela estrada)."""
+    hz = h * 0.5
+    P = Pincel(w, h, (92, 170, 250), (210, 236, 255), ate=hz)
+    if "sol" not in sem:
+        P.el(w * 0.78, h * 0.13, 150, 150, (255, 250, 210, 45))
+        P.sol(w * 0.78, h * 0.13, 56)
+    P.nuvem(w * 0.2, h * 0.17, 54, (244, 250, 255), 4)
+    for x, alt, larg in ((w * 0.12, 170, 300), (w * 0.5, 230, 360), (w * 0.95, 160, 300)):    # as serras lá longe
+        P.pol([(x - larg, hz + 6), (x, hz - alt), (x + larg, hz + 6)], (140, 170, 224), 4)
+        P.pol([(x, hz - alt), (x + larg, hz + 6), (x + larg * 0.2, hz + 6)], (124, 152, 208))
+    P.rr(-20, hz, w + 20, h + 20, 0, (120, 196, 96), 5)              # o campo
+    for k in range(9):
+        y = hz + (h - hz) * ((k + 1) / 9) ** 1.6
+        P.ln([(-10, y), (w + 10, y)], 2 + k * 0.6, (106, 180, 86))
+    vx = w * 0.5                                                      # a estrada
+    P.pol([(vx - 18, hz), (vx + 18, hz), (w * 1.05, h + 10), (-w * 0.05, h + 10)], (88, 88, 104), 5)
+    P.pol([(vx - 18, hz), (vx - 10, hz), (w * 0.04, h + 10), (-w * 0.05, h + 10)], (240, 240, 240))
+    P.pol([(vx + 10, hz), (vx + 18, hz), (w * 1.05, h + 10), (w * 0.96, h + 10)], (240, 240, 240))
+    for k in range(7):                                                # os postes de cerca e as árvores
+        q = ((k + 0.5) / 7) ** 1.7
+        y = hz + (h - hz) * q
+        for lado in (-1, 1):
+            x = vx + lado * (40 + (w * 0.62) * q)
+            alt = 20 + 200 * q
+            if k % 2:
+                P.arvore(x + lado * 40 * q, y, 30 + 120 * q, (70, 160, 80))
+            else:
+                P.rr(x - 3 - 6 * q, y - alt * 0.5, x + 3 + 6 * q, y, 2, (240, 240, 240), 2 + 2 * q)
+    px, py = w * 0.86, h * 0.8                                         # a placa
+    P.rr(px - 8, py - 200, px + 8, py, 4, (150, 156, 170), 3)
+    P.rr(px - 110, py - 300, px + 110, py - 180, 14, (40, 150, 90), 5)
+    P.rr(px - 96, py - 286, px + 96, py - 194, 10, (40, 150, 90))
+    P.ln([(px - 70, py - 240), (px + 40, py - 240)], 10, (255, 255, 255))
+    P.pol([(px + 40, py - 262), (px + 80, py - 240), (px + 40, py - 218)], (255, 255, 255))
+    return P.final(w, h)
+
+
+def _micro(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """O mundo microscópico: o líquido visto pela lente, células e bactérias de fundo e a borda redonda do
+    microscópio (as partículas e as células passam devagar no fabrica_cenas._cenario)."""
+    P = Pincel(w, h, (60, 170, 150), (24, 96, 104))
+    for _ in range(7):                                    # as células grandes de fundo (sem contorno)
+        x, y, r = rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(110, 190)
+        P.el(x, y, r, r * 0.86, (150, 230, 200, 60))
+        P.el(x, y, r - 12, r * 0.86 - 12, (110, 210, 180, 40))
+        P.el(x + r * 0.2, y - r * 0.1, r * 0.3, r * 0.26, (90, 120, 200, 90))
+        P.el(x + r * 0.2, y - r * 0.1, r * 0.12, r * 0.1, (60, 80, 170, 110))
+    for _ in range(14):                                   # as bactérias de bastão
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h)
+        ang = rnd.uniform(0, math.pi)
+        comp = rnd.uniform(30, 60)
+        dx, dy = comp * math.cos(ang), comp * math.sin(ang)
+        P.ln([(x - dx, y - dy), (x + dx, y + dy)], rnd.uniform(16, 24), (210, 240, 120, 120))
+    for _ in range(40):                                   # os pontinhos
+        x, y, r = rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(3, 8)
+        P.el(x, y, r, r, (230, 255, 240, 90))
+    im = P.final(w, h)
+    im = _brilhos_suaves(im, [(w * 0.4, h * 0.35, 360, (200, 255, 230), 40)], 90)
+    vin = Image.new("L", (w, h), 0)                       # a borda redonda da lente
+    ImageDraw.Draw(vin).ellipse([w * 0.5 - h * 0.48, h * 0.47 - h * 0.48, w * 0.5 + h * 0.48, h * 0.47 + h * 0.48],
+                                fill=255)
+    vin = vin.filter(ImageFilter.GaussianBlur(60))
+    escuro = Image.blend(im, Image.new("RGB", (w, h), (8, 30, 36)), 0.75)
+    return Image.composite(im, escuro, vin)
+
+
+def _vulcao(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """A região de vulcões: céu alaranjado de cinza, o vulcão soltando lava lá no fundo e o chão de pedra com rachaduras
+    de lava (a fumaça e as faíscas sobem no fabrica_cenas._cenario)."""
+    P = Pincel(w, h, (70, 34, 56), (255, 140, 80), ate=h * 0.64)
+    for x, y, s in ((w * 0.2, h * 0.1, 90), (w * 0.62, h * 0.06, 110), (w * 0.92, h * 0.16, 70)):
+        P.nuvem(x, y, s, (96, 70, 84), 4)                  # as nuvens de cinza
+    P.pol([(-40, h * 0.64), (w * 0.12, h * 0.5), (w * 0.2, h * 0.52), (w * 0.38, h * 0.64)], (90, 54, 66), 4)
+    vx, vy, larg = w * 0.74, h * 0.3, 380                  # o vulcão grande
+    P.pol([(vx - larg, h * 0.66), (vx - 70, vy), (vx + 70, vy), (vx + larg, h * 0.66)], (100, 62, 70), 6)
+    P.pol([(vx + 10, vy), (vx + 70, vy), (vx + larg, h * 0.66), (vx + 120, h * 0.66)], (82, 50, 58))
+    P.el(vx, vy, 72, 18, (255, 150, 60), 5)
+    P.el(vx, vy - 2, 50, 10, (255, 230, 120))
+    for pts in ([(vx - 30, vy + 10), (vx - 60, vy + 120), (vx - 40, vy + 220), (vx - 110, vy + 380)],
+                [(vx + 24, vy + 12), (vx + 60, vy + 160), (vx + 140, vy + 320)]):
+        P.traco(pts, 16, (255, 120, 40), 3)                 # a lava descendo
+        P.ln(pts, 6, (255, 220, 110))
+    P.morro(h * 0.68, 40, 200, 2.0, (70, 46, 56), 5, sombra=(60, 40, 50))
+    P.rr(-20, h * 0.72, w + 20, h + 20, 0, (54, 40, 50), 5)
+    for _ in range(9):                                     # as rachaduras de lava no chão
+        x, y = rnd.uniform(0, w), rnd.uniform(h * 0.75, h * 0.98)
+        pts = [(x, y)]
+        for _k in range(4):
+            x += rnd.uniform(30, 80)
+            y += rnd.uniform(-18, 18)
+            pts.append((x, y))
+        P.ln(pts, 12, (255, 110, 40))
+        P.ln(pts, 4, (255, 220, 120))
+    for _ in range(8):                                     # as pedras
+        x, y, r = rnd.uniform(0, w), rnd.uniform(h * 0.76, h * 0.98), rnd.uniform(20, 46)
+        P.el(x, y, r, r * 0.6, (84, 66, 76), 4)
+        P.el(x - r * 0.3, y - r * 0.25, r * 0.3, r * 0.12, (120, 100, 110))
+    im = P.final(w, h)
+    return _brilhos_suaves(im, [(vx, vy, 200, (255, 160, 60), 90), (w * 0.5, h * 0.85, 400, (255, 100, 40), 40)], 60)
+
+
+def _montanha(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """As montanhas: o pico nevado bem grande com a trilha até a bandeira no topo, os pinheiros e as pedras (as
+    nuvens passam no fabrica_cenas._cenario)."""
+    P = Pincel(w, h, (86, 160, 240), (214, 238, 255), ate=h * 0.62)
+    if "sol" not in sem:
+        P.el(w * 0.84, h * 0.1, 130, 130, (255, 250, 210, 45))
+        P.sol(w * 0.84, h * 0.1, 50)
+    for x, alt, larg in ((w * 0.05, 520, 360), (w * 0.98, 600, 400)):            # as de trás
+        base = h * 0.64
+        P.pol([(x - larg, base), (x, base - alt), (x + larg, base)], (150, 176, 226), 5)
+        P.pol([(x, base - alt), (x + larg, base), (x + larg * 0.2, base)], (130, 156, 210))
+        P.pol([(x - larg * 0.2, base - alt * 0.8), (x, base - alt), (x + larg * 0.2, base - alt * 0.8),
+               (x, base - alt * 0.74)], (250, 252, 255), 3)
+    alto = 0.42 if "montanha" in sem else 0.56            # o pico grande (menor se a montanha for um desenho da cena)
+    x, base, larg = w * 0.46, h * 0.7, 560
+    topo = base - h * alto
+    P.pol([(x - larg, base), (x - 30, topo), (x + 30, topo), (x + larg, base)], (124, 120, 150), 6)
+    P.pol([(x + 10, topo), (x + 30, topo), (x + larg, base), (x + 160, base)], (104, 100, 132))
+    neve = [(x - 150, topo + 230), (x - 30, topo), (x + 30, topo), (x + 170, topo + 250), (x + 90, topo + 210),
+            (x + 30, topo + 260), (x - 40, topo + 200), (x - 100, topo + 250)]
+    P.pol(neve, (250, 252, 255), 4)
+    P.pol([(x + 30, topo), (x + 170, topo + 250), (x + 90, topo + 210)], (214, 226, 246))
+    trilha = [(x - 260, base - 10), (x + 80, base - 130), (x - 150, base - 260), (x + 40, base - 420),
+              (x - 60, base - 560)]
+    for (ax, ay), (bx, by) in zip(trilha, trilha[1:]):     # a trilha (pontinhos)
+        for k in range(12):
+            f = k / 12
+            px, py = ax + (bx - ax) * f, ay + (by - ay) * f
+            if py > topo + 250:
+                P.el(px, py, 4, 3, (236, 222, 190, 230))
+    P.ln([(x, topo), (x, topo - 70)], 5, TINTA)            # a bandeira no topo
+    P.pol([(x, topo - 70), (x + 54, topo - 56), (x, topo - 40)], acento, 3)
+    P.morro(h * 0.74, 50, 210, 1.5, (100, 170, 110), 5, sombra=(86, 150, 98))
+    for k in range(9):                                     # os pinheiros
+        px = (k + 0.3) * w / 8.5 + rnd.uniform(-30, 30)
+        py = h * 0.8 + rnd.uniform(-20, 30)
+        s = rnd.uniform(0.8, 1.3)
+        for j, (lg, al) in enumerate(((90, 100), (72, 90), (52, 80))):
+            yb = py - j * 56 * s
+            P.pol([(px - lg * s, yb), (px, yb - al * s - 30 * s), (px + lg * s, yb)], (44, 120, 80), 4)
+        P.rr(px - 10 * s, py, px + 10 * s, py + 30 * s, 3, (110, 76, 50), 3)
+    P.morro(h * 0.88, 30, 260, 3.3, (90, 160, 98), 5, sombra=(78, 142, 88))
+    for _ in range(6):
+        x2, y2, r = rnd.uniform(0, w), rnd.uniform(h * 0.9, h * 0.99), rnd.uniform(22, 40)
+        P.el(x2, y2, r, r * 0.62, (150, 146, 170), 4)
+        P.el(x2 - r * 0.3, y2 - r * 0.25, r * 0.3, r * 0.12, (200, 196, 214))
+    return P.final(w, h)
+
+
+def _industria(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """A zona industrial: as fábricas de telhado serrilhado, as chaminés listradas, a torre de resfriamento, os canos
+    e a cerca (a fumaça sobe no fabrica_cenas._cenario)."""
+    chao = h * 0.7
+    P = Pincel(w, h, (150, 146, 150), (236, 214, 176), ate=chao)
+    for x, y, s in ((w * 0.25, h * 0.1, 80), (w * 0.75, h * 0.16, 96)):
+        P.nuvem(x, y, s, (196, 190, 190), 4)
+    for cx, topo in ((w * 0.18, h * 0.3), (w * 0.3, h * 0.26)):          # as chaminés (o _cenario põe a fumaça)
+        P.rr(cx - 30, topo, cx + 30, chao, 4, (220, 220, 226), 5)
+        for k in range(4):
+            y = topo + 30 + k * 90
+            P.rr(cx - 30, y, cx + 30, y + 40, 0, (220, 70, 70))
+        P.rr(cx - 40, topo - 14, cx + 40, topo + 10, 4, (90, 90, 104), 4)
+    tx, ty = w * 0.78, h * 0.42                           # a torre de resfriamento
+    torre = [(tx - 150, chao), (tx - 100, ty + 140), (tx - 90, ty), (tx + 90, ty), (tx + 100, ty + 140), (tx + 150, chao)]
+    P.pol(torre, (200, 204, 214), 6)
+    P.pol([(tx + 30, ty), (tx + 90, ty), (tx + 100, ty + 140), (tx + 150, chao), (tx + 60, chao)], (176, 180, 194))
+    P.el(tx, ty, 90, 16, (150, 154, 168), 4)
+    x = -30.0                                            # os galpões de telhado serrilhado
+    while x < w * 0.66:
+        larg, alt = rnd.uniform(220, 300), rnd.uniform(140, 200)
+        cor = rnd.choice([(110, 116, 140), (124, 120, 150), (100, 110, 130)])
+        P.rr(x, chao - alt, x + larg, chao + 10, 4, cor, 5)
+        dentes = int(larg // 70)
+        for k in range(dentes):
+            x0 = x + k * larg / dentes
+            P.pol([(x0, chao - alt), (x0 + larg / dentes, chao - alt), (x0 + larg / dentes, chao - alt - 50)],
+                  _mix(cor, (255, 255, 255), 0.15), 4)
+            P.pol([(x0 + larg / dentes - 26, chao - alt - 10), (x0 + larg / dentes - 4, chao - alt - 10),
+                   (x0 + larg / dentes - 4, chao - alt - 40)], (170, 220, 255))
+        for k in range(int(larg // 60)):
+            P.rr(x + 20 + k * 60, chao - alt * 0.55, x + 50 + k * 60, chao - alt * 0.3, 3, (255, 210, 120), 2)
+        x += larg + rnd.uniform(10, 40)
+    P.traco([(-20, chao - 70), (w * 0.62, chao - 70), (w * 0.62, chao - 200), (tx - 110, chao - 200)], 18,
+            (190, 140, 90), 4)                            # o cano
+    P.rr(-20, chao, w + 20, h + 20, 0, (120, 118, 128), 5)                 # o pátio
+    for x in range(-20, w + 40, 60):                       # a cerca
+        P.ln([(x, chao + 30), (x, chao - 40)], 4, (80, 84, 100))
+    P.ln([(-20, chao - 30), (w + 20, chao - 30)], 4, (80, 84, 100))
+    P.ln([(-20, chao + 4), (w + 20, chao + 4)], 4, (80, 84, 100))
+    for _ in range(8):                                    # as poças e as manchas de óleo
+        x, y = rnd.uniform(0, w), rnd.uniform(h * 0.76, h * 0.98)
+        P.el(x, y, rnd.uniform(40, 100), rnd.uniform(10, 18), (90, 92, 110, 160))
+    for k, x in enumerate((w * 0.14, w * 0.86)):           # os barris
+        y = h * 0.86
+        P.rr(x - 44, y - 110, x + 44, y, 10, ((230, 180, 60) if k == 0 else (70, 130, 200)), 5)
+        P.ln([(x - 44, y - 74), (x + 44, y - 74)], 5, TINTA)
+        P.ln([(x - 44, y - 36), (x + 44, y - 36)], 5, TINTA)
+    return P.final(w, h)
+
+
+def _pre_historia(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """A pré-história: o céu quente, o vulcão fumegando longe, o lago, as samambaias gigantes, as cicadáceas e o
+    dinossauro de pescoço comprido lá no fundo (o pterossauro passa no fabrica_cenas._cenario)."""
+    P = Pincel(w, h, (255, 186, 130), (255, 236, 196), ate=h * 0.6)
+    P.el(w * 0.28, h * 0.14, 120, 120, (255, 246, 200, 60))
+    P.el(w * 0.28, h * 0.14, 70, 70, (255, 236, 170), 4)
+    vx = w * 0.82                                         # o vulcão de longe
+    P.pol([(vx - 260, h * 0.6), (vx - 50, h * 0.36), (vx + 50, h * 0.36), (vx + 260, h * 0.6)], (190, 130, 120), 5)
+    P.pol([(vx + 20, h * 0.36), (vx + 50, h * 0.36), (vx + 260, h * 0.6), (vx + 80, h * 0.6)], (170, 112, 106))
+    P.el(vx, h * 0.36, 52, 12, (255, 140, 70), 4)
+    for k, (dx, dy, r) in enumerate(((0, -60, 46), (30, -130, 60), (-10, -210, 74))):
+        P.el(vx + dx, h * 0.36 + dy, r, r * 0.8, (210, 200, 200, 200), 4)
+    P.morro(h * 0.62, 60, 200, 0.5, (150, 190, 110), 5, sombra=(132, 172, 98))
+    if "dinossauro" not in sem:                           # o pescoço comprido de longe
+        dx0, dy0 = w * 0.36, h * 0.6
+        P.el(dx0, dy0 - 40, 120, 50, (90, 130, 90), 4)
+        P.traco([(dx0 + 90, dy0 - 60), (dx0 + 150, dy0 - 170), (dx0 + 170, dy0 - 250)], 30, (90, 130, 90), 4)
+        P.el(dx0 + 182, dy0 - 262, 28, 18, (90, 130, 90), 4)
+        P.traco([(dx0 - 110, dy0 - 40), (dx0 - 200, dy0 - 10), (dx0 - 260, dy0 + 20)], 22, (90, 130, 90), 4)
+        for lx in (dx0 - 70, dx0 - 30, dx0 + 40, dx0 + 80):
+            P.rr(lx - 14, dy0 - 20, lx + 14, dy0 + 30, 6, (80, 118, 82), 4)
+        P.el(dx0, dy0 - 40, 120, 50, (90, 130, 90))
+        P.el(dx0 + 20, dy0 - 24, 90, 24, (76, 112, 78))
+    P.el(w * 0.62, h * 0.7, 300, 50, (90, 170, 210), 5)  # o lago
+    P.el(w * 0.58, h * 0.69, 160, 14, (180, 230, 250, 180))
+    P.morro(h * 0.76, 40, 240, 2.4, (120, 180, 90), 5, sombra=(104, 160, 80))
+
+    def samambaia(x: float, y: float, s: float, lado: int) -> None:
+        for k in range(6):
+            ang = math.radians(-90 + lado * (20 + k * 18))
+            comp = (220 - k * 18) * s
+            pts = [(x + comp * f * math.cos(ang) + lado * 30 * s * f * f, y + comp * f * math.sin(ang) + 40 * s * f * f)
+                   for f in (0, 0.33, 0.66, 1.0)]
+            P.traco(pts, 12 * s, (60, 150, 80), 3)
+            for f in (0.3, 0.5, 0.7, 0.9):
+                px = x + comp * f * math.cos(ang) + lado * 30 * s * f * f
+                py = y + comp * f * math.sin(ang) + 40 * s * f * f
+                P.el(px, py, 16 * s, 8 * s, (80, 170, 90), 2)
+    for x, s, lado in ((w * 0.06, 1.3, 1), (w * 0.94, 1.2, -1), (w * 0.2, 0.8, -1)):
+        samambaia(x, h * 0.86, s, lado)
+    for x in (w * 0.72, w * 0.5):                         # as cicadáceas (o tronco grosso e as folhas em leque)
+        y = h * 0.84
+        P.rr(x - 28, y - 160, x + 28, y, 14, (150, 110, 70), 4)
+        for k in range(3):
+            P.ln([(x - 26, y - 40 - k * 44), (x + 26, y - 20 - k * 44)], 3, (110, 80, 50))
+        folhas = [[(x, y - 160), (x + 140 * math.cos(a), y - 160 - 90 * math.sin(a) + 40)] for a in
+                  (0.2, 0.8, 1.4, 2.0, 2.6, 3.0)]
+        _galhos(P, folhas, 18, (70, 160, 90), 3)
+    im = P.final(w, h)
+    return _brilhos_suaves(im, [(w * 0.28, h * 0.14, 260, (255, 240, 200), 50)], 60)
+
+
+def _futuro(rnd: random.Random, acento: tuple, w: int, h: int, sem: set) -> Image.Image:
+    """A cidade do futuro: as torres finas com luzes, a cúpula, o trilho suspenso e o chão de neon em perspectiva (os
+    carros voadores passam no fabrica_cenas._cenario)."""
+    chao = h * 0.66
+    P = Pincel(w, h, (30, 20, 70), (230, 120, 200), ate=chao)
+    _estrelas(P, rnd, 60, h * 0.3, 4)
+    P.el(w * 0.5, chao - 40, 260, 160, (255, 170, 230, 50))
+    x = -40.0
+    while x < w:                                          # as torres de trás (sem contorno)
+        bw, bh = rnd.uniform(60, 120), rnd.uniform(300, 700)
+        P.rr(x, chao - bh, x + bw, chao, bw / 2.5, (70, 50, 130))
+        x += bw + rnd.uniform(10, 40)
+    for k, (tx, larg, alt, cor) in enumerate(((w * 0.14, 90, 820, (90, 220, 240)), (w * 0.36, 70, 600, (255, 120, 220)),
+                                              (w * 0.66, 110, 900, (120, 255, 180)), (w * 0.9, 80, 680, (255, 210, 90)))):
+        P.rr(tx - larg / 2, chao - alt, tx + larg / 2, chao + 10, larg / 2.2, (52, 40, 100), 5)
+        P.rr(tx + larg * 0.05, chao - alt + 30, tx + larg / 2 - 6, chao, larg / 4, (40, 30, 84))
+        for j in range(int(alt // 70)):                    # as faixas de luz
+            y = chao - alt + 50 + j * 70
+            P.rr(tx - larg * 0.35, y, tx + larg * 0.35, y + 10, 5, cor + (220,))
+        P.ln([(tx, chao - alt), (tx, chao - alt - 60)], 4, (200, 200, 230))
+        P.el(tx, chao - alt - 64, 8, 8, cor, 2)
+    P.el(w * 0.52, chao, 170, 120, (110, 200, 255, 120), 5)     # a cúpula
+    P.el(w * 0.48, chao - 70, 60, 20, (230, 250, 255, 160))
+    trilho = [(x2, chao - 320 + 40 * math.sin(x2 / 260)) for x2 in range(-20, w + 41, 30)]
+    P.traco(trilho, 14, (210, 220, 240), 4)                     # o trilho suspenso
+    for x2 in range(80, w, 260):
+        y2 = chao - 320 + 40 * math.sin(x2 / 260)
+        P.rr(x2 - 8, y2, x2 + 8, chao, 4, (120, 110, 170), 3)
+    P.rr(-20, chao, w + 20, h + 20, 0, (24, 16, 50), 5)          # o chão de neon
+    vx = w * 0.5
+    for k in range(-8, 9):
+        P.ln([(vx + k * 30, chao), (vx + k * 260, h + 20)], 3, (255, 90, 220, 150))
+    for k in range(10):
+        y = chao + (h - chao) * ((k + 1) / 10) ** 1.8
+        P.ln([(-20, y), (w + 20, y)], 2 + k * 0.4, (90, 220, 255, 130))
+    im = P.final(w, h)
+    return _brilhos_suaves(im, [(w * 0.66, chao - 500, 260, (120, 255, 180), 30), (w * 0.14, chao - 400, 200, (90, 220, 240), 30),
+                                (w * 0.5, chao, 400, (255, 120, 220), 40)], 70)
+
+
+CENARIOS_37 = {"fundo_mar": _fundo_mar, "caverna": _caverna, "tempestade": _tempestade, "hospital": _hospital,
+               "estrada": _estrada, "micro": _micro, "vulcao": _vulcao, "montanha": _montanha,
+               "industria": _industria, "pre_historia": _pre_historia, "cidade_futuro": _futuro}
+
+
 CENARIOS = {"espaco": _espaco, "noite": _noite, "ceu": _ceu, "mar": _mar, "cidade": _cidade,
             "natureza": _natureza, "gelo": _gelo, "calor": _calor, "lousa": _lousa, "fundo": _fundo,
             "cozinha": _cozinha, "corpo": _corpo, "quarto": _quarto}       # 3.5: cozinha, corpo e quarto
+CENARIOS.update(CENARIOS_37)                                                # 3.7: mais 11 lugares

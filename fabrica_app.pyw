@@ -495,6 +495,8 @@ CAMPOS_CONFIG = [   # (seção, chave) que a página de Ajustes pode ler e grava
     ("atualizar", "avisar"),                                                                     # 3.4.1
     ("roteiro", "direto"), ("modos", "preset_ciencia"), ("modos", "preset_historias"),             # 3.4.2
     ("roteiro", "comeco"), ("roteiro", "linguagem_simples"), ("elenco", "nomes_nos_desenhos"),       # 3.6
+    ("elenco", "cenas_animadas"), ("elenco", "acoes_entre_coisas"), ("elenco", "pessoas_desenhadas"),  # 3.7
+    ("elenco", "lugar_continuo"), ("historias", "voz_narrador"), ("historias", "tom_narrador"),
     ("modos", "musica_ciencia"),
     ("modos", "musica_historias"), ("historias", "velocidade_voz"), ("postagem", "grade_historias"),   # 3.3 (42)
     ("imagens", "trocar_imagem_a_cada"), ("imagens", "modo_imagem"), ("imagens", "modo_video"),
@@ -2130,6 +2132,9 @@ class Handler(BaseHTTPRequestHandler):
             return ok(agenda=CR.agenda(canal=canal_cr))
         if p == "/api/cronograma/pico":
             CR.definir_pico(canal_cr, str(d.get("hora") or ""))
+            return ok(agenda=CR.agenda(canal=canal_cr))
+        if p == "/api/cronograma/inicio":           # 3.7: o dia em que a grade começa a postar
+            CR.definir_inicio(canal_cr, str(d.get("data") or ""))
             return ok(agenda=CR.agenda(canal=canal_cr))
         # ---------------- 3.3: revisão de 48 horas e vencedores (itens 32 e 33)
         if p == "/api/revisao/salvar":

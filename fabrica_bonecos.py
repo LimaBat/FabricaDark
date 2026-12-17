@@ -278,6 +278,11 @@ def resolver_cena(c: Any, tipo: str, termos: str, r: Any, cfg: F.Cfg, ctx: Any) 
         c.cena2d = FC.interpretar(pedido, c.texto, expr_f, "")
         if cfg.b("elenco", "cena_completa", True):        # 3.2: o que a fala cita e a cena esqueceu
             c.cena2d = FC.completar(c.cena2d, c.texto)
+        lugar = getattr(ctx, "lugar_anterior", "")       # 3.7: a cena sem lugar continua no lugar da cena de antes
+        if c.cena2d.cenario == "fundo" and lugar and cfg.b("elenco", "lugar_continuo", True):
+            c.cena2d.cenario = lugar
+        elif c.cena2d.cenario != "fundo":
+            ctx.lugar_anterior = c.cena2d.cenario
         ant = getattr(ctx, "cena2d_anterior", None)
         c.quadro_novo = anterior != "cena" or ant is None or ant.chave() != c.cena2d.chave()
         ctx.cena2d_anterior = c.cena2d

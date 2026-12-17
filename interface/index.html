@@ -2605,6 +2605,8 @@ const Cronograma = {
         <div class="redes">${ORDEM_REDES.map(r => `<button data-rede="${r}" class="${r} ${h.redes.includes(r) ? "on" : ""}">${NOMES_REDE[r]}</button>`).join("")}</div></div>`).join("")
         || `<p class="mut peq" style="margin-bottom:8px">Nenhum horário ainda.</p>`}</div>
       <div class="linha" style="margin-top:4px"><button class="btn mini" data-add>${ic("mais")}Adicionar horário</button><button class="btn mini" data-sug>${ic("brilho")}Sugestões</button></div>
+      <div class="lin cr-inicio" style="margin-top:12px"><span class="peq">Começar a postar em</span><div class="campo" style="max-width:190px"><input type="date" data-inicio value="${esc((this.d || {}).inicio || "")}" min="${esc(((this.d || {}).agora || "").slice(0, 10))}"></div>${(this.d || {}).inicio ? `<button class="btn mini" data-inicio-hoje>A partir de hoje</button>` : ""}</div>
+      <p class="mut peq" style="margin-top:4px">${(this.d || {}).inicio ? `3.7: os horários desta grade só valem a partir de <b>${dataCurta((this.d || {}).inicio)}</b>; antes disso, nada é postado nem agendado.` : `3.7: escolha o dia em que esta grade começa a postar (vazio = a partir de hoje).`}</p>
       <p class="mut peq" style="margin-top:10px">Ponto de partida: no Brasil o pico de uso é à noite. Depois veja nas análises de cada app (TikTok Studio, painel profissional do Instagram e YouTube Studio) quando os seus seguidores estão on-line e ajuste.</p>`;
     $$(".cr-hor", el).forEach(c => {
       const h = this.hor[+c.dataset.i];
@@ -2627,6 +2629,13 @@ const Cronograma = {
       $("[data-apagar]", c).onclick = () => { this.hor.splice(+c.dataset.i, 1); this.renderHorarios(); this.salvarHorarios(0); };
     });
     $("[data-add]", el).onclick = () => this.adicionar();
+    const di = $("[data-inicio]", el), dh = $("[data-inicio-hoje]", el);          // 3.7: o dia de começar
+    const inicio = async data => {
+      try { const r = await api("/api/cronograma/inicio", {data, canal: this.canal}); this.usar(r.agenda); this.renderHorarios();
+        aviso(data ? `Esta grade começa a postar em ${dataCurta(data)}.` : "Esta grade posta a partir de hoje.", "ok", 2600); } catch (e) { falhou(e); }
+    };
+    if (di) di.onchange = e => inicio(e.target.value || "");
+    if (dh) dh.onclick = () => inicio("");
     $("[data-sug]", el).onclick = e => menu(e.currentTarget, [
       {texto: "1 vídeo por dia (19h, todas as redes)", icone: "relogio", acao: () => this.modelo("1")},
       {texto: `2 vídeos por dia (${PADRAO_2_UI[this.canal] || "12h e 18h"}, nesta grade)`, icone: "relogio", acao: () => this.modelo("2")}]);
@@ -3226,6 +3235,8 @@ function secoesDaParte(aba) {
     {k: "programa.fala_seguir", n: "Fala de seguir", tipo: "texto", a: "{programa} = o nome do programa · *palavra* = a palavra-chave da legenda"}],
     botoes: [["Ver a lousa da abertura", "verLousa"], ["Ver a lousa de perto", "verLousaPerto"]]},
   {aba, so: "historias", t: "Histórias animadas", d: "3.3: as histórias 100% desenho, contadas por um narrador (sem laboratório e sem apresentadores).", campos: [
+    {k: "historias.voz_narrador", n: "Narrador das histórias", tipo: "voz", tom: "historias.tom_narrador", vel: "historias.velocidade_voz", limpar: true, frase: "Era uma vez um cachorro que esperava, todo dia, na estação.", a: "3.7: a voz que conta as histórias. Microsoft (grátis) ou qualquer voz do ElevenLabs. Padrão = a mesma voz da narração (aba Voz)"},
+    {k: "historias.tom_narrador", n: "Tom do narrador", tipo: "faixa", min: -20, max: 20, passo: 1, un: " Hz", a: "3.7: negativo = mais grave, positivo = mais agudo"},
     {k: "historias.velocidade_voz", n: "Velocidade da voz", tipo: "texto", a: "a voz do narrador nas histórias: -8% = um pouco mais devagar (voz calma)"},
     {k: "postagem.grade_historias", n: "Grade das histórias", tipo: "sel", ops: [["historias", "Histórias (a grade delas)"], ["umbra", "Umbra"], ["minuto", "Minuto Periódico"]], a: "o canal das histórias ainda não existe: até você criar, elas podem entrar na grade do Umbra ou na do Minuto Periódico"}]},
   {aba, t: "Música", d: aba === "historias" ? "Música que cresce com a emoção: ponha MP3 na pasta musicas\\historias (sem elas, a Fábrica usa as da animacao)." : "Trilhas originais da Fábrica (livres para usar) e as suas: ponha MP3 na pasta musicas\\animacao.", campos: [
@@ -3236,6 +3247,10 @@ function secoesDaParte(aba) {
   {aba, so: "elenco", t: "Cenas e experimentos", d: "As cenas animadas na tela toda (a Terra gira, a Lua some...) e os experimentos da bancada são desenhados pela Fábrica, sem foto e sem IA de imagem. Cada desenho aparece na hora em que a fala cita ele." + JUNTOS, campos: [
     {k: "elenco.cena_completa", n: "Completar as cenas", tipo: "chave", a: "a cena ganha as coisas que a fala cita e que a cena esqueceu (até 4 desenhos, com setas entre eles)"},
     {k: "elenco.nomes_nos_desenhos", n: "Nome embaixo de cada desenho", tipo: "chave", a: "3.6: a palavra da fala (\"gás\", \"lágrimas\", \"pressão\") numa plaquinha embaixo de cada desenho, para quem assiste entender o que é cada coisa"},
+    {k: "elenco.cenas_animadas", n: "Cenas como animação", tipo: "chave", a: "3.7: cada coisa entra do jeito dela (a pessoa e os bichos andando, o carro chegando, o pássaro voando, o objeto caindo e quicando, a árvore brotando do chão), fica no chão do lugar e se mexe parada"},
+    {k: "elenco.acoes_entre_coisas", n: "Ações entre as coisas", tipo: "chave", a: "3.7: a cena faz o que a fala diz: a cebola solta o gás, o gás sobe até o olho, o meteoro bate na Terra, o gelo vira água (desligado: só as setas)"},
+    {k: "elenco.pessoas_desenhadas", n: "Pessoas e bichos de verdade", tipo: "chave", a: "3.7: a pessoa, o médico, a enfermeira, o cachorro e o gato viram personagens com cara e pose (os mesmos das Histórias)"},
+    {k: "elenco.lugar_continuo", n: "Lugar contínuo", tipo: "chave", a: "3.7: a cena que não diz o lugar continua no lugar da cena de antes (nada de fundo liso no meio do vídeo)"},
     {k: "elenco.selo_numero", n: "Número em destaque no desenho", tipo: "chave", a: "o número que a fala diz (\"8 MINUTOS\", \"1.700 KM/H\") aparece num selo amarelo, na hora em que é dito"},
     {k: "elenco.desenhos_lab", n: "Desenhos na lousa do laboratório", tipo: "chave", a: "na conversa, o que a fala cita aparece desenhado a giz na lousa do fundo (só com a legenda parada embaixo)"},
     {k: "elenco.camera_nas_cenas", n: "Câmera nas cenas", tipo: "chave", a: "3.3: a câmera chega perto do que está sendo falado (zoom e deslize leves)"}]},
@@ -3563,12 +3578,12 @@ const Ajustes = {
           const ops = c.tipo === "fonte" ? this.fontes.map(f => [f, {auto: "Archivo Black (padrão)", anton: "Anton", poppins: "Poppins (estilo referência)", "arial black": "Arial Black", impact: "Impact"}[f] || f]) : c.ops;
           ctrl = `<div class="sel"><select>${ops.map(([v, n]) => `<option value="${esc(v)}" ${String(val).toLowerCase() === String(v).toLowerCase() ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
         } else if (c.tipo === "chave") ctrl = `<div><span class="chave ${sim(val) ? "on" : ""}" role="switch"></span></div>`;
-        else if (c.tipo === "faixa") ctrl = `<div class="faixa"><input type="range" min="${c.min}" max="${c.max}" step="${c.passo}" value="${esc(parseFloat(val) || 0)}"><output>${esc(val)}${c.un || ""}</output></div>`;
+        else if (c.tipo === "faixa") ctrl = `<div class="faixa"><input type="range" min="${c.min}" max="${c.max}" step="${c.passo}" value="${esc(parseFloat(val) || 0)}"><output>${val === "" ? "padrão" : esc(val) + (c.un || "")}</output></div>`;
         else if (c.tipo === "cor") ctrl = `<div class="cores">${Object.entries(CORES).map(([n, h]) => `<button title="${n}" data-v="${n}" style="background:${h}" class="${String(val).toLowerCase() === n ? "on" : ""}"></button>`).join("")}</div>`;
         else if (c.tipo === "voz" || c.tipo === "musica") {
           const [n1, n2] = c.tipo === "voz" ? this.nomeVoz(val) : this.nomeMusica(val);
           ctrl = `<div class="campo-escolha"><span class="nome-escolha">${esc(n1)}${n2 ? `<small>${esc(n2)}</small>` : ""}</span>
-            <button class="btn mini so" data-ouvir title="Ouvir">${ic("play")}</button><button class="btn mini" data-escolher>Escolher</button></div>`;
+            <button class="btn mini so" data-ouvir title="Ouvir">${ic("play")}</button><button class="btn mini" data-escolher>Escolher</button>${c.limpar && val ? `<button class="btn mini" data-limpar title="Volta para a voz da narração">Padrão</button>` : ""}</div>`;
         }
         else ctrl = `<div class="campo"><input value="${esc(val)}"></div>`;
         return `<div class="opcao" data-k="${c.k}" data-t="${c.tipo}"><label>${c.n}${ajuda}</label>${ctrl}</div>`;
@@ -3590,6 +3605,8 @@ const Ajustes = {
           this.mudar(k, ref); this.render();
         }, vel(), c.frase);
         $("[data-ouvir]", o).onclick = e => VozPicker.ouvir(this.valor(k), parseInt(this.valor(c.tom)) || 0, e.currentTarget, vel(), c.frase);
+        const lp = $("[data-limpar]", o);                // 3.7: volta para a voz da narração
+        if (lp) lp.onclick = () => { this.mudar(k, ""); this.render(); };
       }
       if (t === "musica") {
         const c = campo(k);

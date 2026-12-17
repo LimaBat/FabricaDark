@@ -41,7 +41,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.6"  # 3.6: começo sem gancho (já explicando, com recapitulação), linguagem simples e desenhos com nomes e setas
+VERSAO = "3.7"  # 3.7: cenas como animação (ações entre as coisas, gente andando, 11 lugares novos), Histórias mais vivas (28 lugares,
+#                  pensamento, entrega, balão de fala, tempo, lembrança), narrador das histórias, 11 músicas e o dia de começar a postar
 if __name__ == "__main__":          # quem fizer "import fabrica" (IA, animações) recebe ESTE módulo, não uma cópia
     sys.modules.setdefault("fabrica", sys.modules[__name__])
 
@@ -646,6 +647,18 @@ desenhos_lab = sim
 ; 3.6: o nome de cada coisa (a palavra da fala: "gás", "lágrimas") numa plaquinha embaixo do desenho, nas
 ; cenas animadas na tela toda (sim | nao)
 nomes_nos_desenhos = sim
+; 3.7: as cenas viram animação: cada coisa entra do jeito dela (a pessoa e os bichos andando, o carro chegando, o
+; pássaro voando, o objeto caindo e quicando, a árvore brotando do chão), fica no chão do lugar e se mexe parada
+cenas_animadas = sim
+; 3.7: as coisas fazem o que a fala diz umas com as outras: a cebola solta o gás, o gás sobe até o olho, o meteoro
+; bate na Terra, o gelo vira água (nao = só as setas de antes) (sim | nao)
+acoes_entre_coisas = sim
+; 3.7: a "pessoa" das cenas (e o médico, a enfermeira, o cachorro, o gato) vira um personagem de verdade, com a cara
+; e a pose da fala (sim | nao)
+pessoas_desenhadas = sim
+; 3.7: a cena que não diz o lugar continua no lugar da cena de antes (o fundo liso só quando o vídeo ainda não disse
+; nenhum lugar) (sim | nao)
+lugar_continuo = sim
 ; 3.2: o número que a fala diz aparece num selo amarelo nas cenas animadas e no mapa (sim | nao)
 selo_numero = sim
 ; 3.2: a cena animada ganha as coisas que a fala cita e que a cena esqueceu (até 4 desenhos) (sim | nao)
@@ -743,6 +756,11 @@ grade_historias = historias
 ; 3.3: as Histórias animadas com narrador (100% desenho, sem laboratório)
 ; a voz do narrador nas histórias, mais calma (velocidade da fala: -8% = um pouco mais devagar)
 velocidade_voz = -8%
+; 3.7: a voz do narrador das histórias (vazio = a mesma voz da narração, da aba Voz). Escolha em Ajustes > Histórias.
+; Ex.: pt-BR-AntonioNeural (Microsoft, grátis) ou eleven:ID_DA_VOZ (ElevenLabs)
+voz_narrador =
+; 3.7: o tom da voz do narrador das histórias (ex.: -3Hz = um pouco mais grave; vazio = o tom da narração)
+tom_narrador =
 """
 
 
@@ -3297,10 +3315,31 @@ def _cfg_preset_do_modo(cfg: Cfg, modo: str) -> Cfg:
     return novo
 
 
+def aplicar_opcoes_cenas(cfg: Cfg) -> None:
+    """3.6/3.7: as chaves das cenas animadas (o motor das cenas lê antes de montar e de desenhar)."""
+    try:
+        import fabrica_cenas as FC
+        FC.ROTULOS[0] = cfg.b("elenco", "nomes_nos_desenhos", True)
+        FC.ACOES_VIVAS[0] = cfg.b("elenco", "acoes_entre_coisas", True)
+        FC.PESSOAS_VIVAS[0] = cfg.b("elenco", "pessoas_desenhadas", True)
+        FC.ANIMAR[0] = cfg.b("elenco", "cenas_animadas", True)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def cfg_do_video(r: Roteiro, cfg: Cfg) -> Cfg:
     """Com a voz aleatória ligada, cada vídeo sai com uma voz sorteada (roteiro com VOZ: no topo
-    ou com narração gravada por você continua igual). 2.0: e com o preset da parte (modo) do roteiro."""
+    ou com narração gravada por você continua igual). 2.0: e com o preset da parte (modo) do roteiro.
+    3.7: nas Histórias, o narrador escolhido em Ajustes > Histórias (vazio = a voz da narração)."""
     cfg = cfg_do_modo(cfg, r.modo)
+    aplicar_opcoes_cenas(cfg)
+    narrador = cfg.s("historias", "voz_narrador", "") if e_historia(r.modo) else ""
+    if narrador and not r.voz and not achar_narracao_propria(r):       # 3.7: o narrador das histórias
+        cfg = cfg_com_voz(cfg, narrador)
+        tom = cfg.s("historias", "tom_narrador", "")
+        if tom:
+            cfg.cp.set("narracao", "tom", tom)
+        msg(f"   🎙 narrador das histórias: {nome_voz(narrador)}", "fraco")
     if e_historia(r.modo) and not r.velocidade:          # 3.3 (item 42): nas Histórias, a voz mais calma
         vel = (cfg.s("historias", "velocidade_voz", "-8%") or "").strip()
         if vel:
@@ -3308,7 +3347,7 @@ def cfg_do_video(r: Roteiro, cfg: Cfg) -> Cfg:
             if not cfg.cp.has_section("narracao"):
                 cfg.cp.add_section("narracao")
             cfg.cp.set("narracao", "velocidade", vel)
-    if not cfg.b("narracao", "voz_aleatoria", False) or r.voz or achar_narracao_propria(r):
+    if not cfg.b("narracao", "voz_aleatoria", False) or r.voz or achar_narracao_propria(r) or narrador:
         return cfg
     ref = sortear_voz(cfg)
     if not ref:
@@ -3709,6 +3748,7 @@ class Contexto:
         self.bonecos_entraram = False              # os bonecos já fizeram a entrada (só na primeira cena deles)
         self.quadro_bonecos: str | None = None     # o último desenho do quadro (para não repetir sem motivo)
         self.cena2d_anterior: Any = None           # 2.1: a última cena animada do quadro (continuidade)
+        self.lugar_anterior = ""                   # 3.7: o último lugar dito (a cena sem lugar fica nele)
         self.dupla: Any = None                     # 2.2: os dois do elenco neste vídeo
         self.plano_anterior = ""                   # 2.2: lab | cena | experimento | meme (continuidade)
         self.titulo = ""                           # 2.2: o título (vai no começo dos vídeos do E se...?)
@@ -4760,8 +4800,7 @@ def _render_anim(c: Cena, k: int, n: int, saida: Path, efeitos: str, cfg: Cfg, t
         ca.sem_placa = y_fx is not None and abs(y_fx - 1452) < 170
         ca.lousa_zoom, ca.lousa_mao = cfg.b("elenco", "lousa_zoom", True), cfg.b("elenco", "lousa_mao", True)
         ca.mapa_nomes = cfg.b("elenco", "mapa_nomes", True)                  # 3.2
-        import fabrica_cenas as FC                                            # 3.6: o nome embaixo dos desenhos
-        FC.ROTULOS[0] = cfg.b("elenco", "nomes_nos_desenhos", True)
+        aplicar_opcoes_cenas(cfg)                                 # 3.6/3.7: nomes, ações, gente e animação
         ca.desenhos_lab = cfg.b("elenco", "desenhos_lab", True) and y_fx is not None and \
             not (480 < y_fx < 960)                       # 3.2: com a legenda na lousa do fundo, não desenha nela
         ca.selo_numero = cfg.b("elenco", "selo_numero", True)
@@ -6376,7 +6415,49 @@ def escolher_musica(r: Roteiro, cfg: Cfg | None = None) -> Path | None:
         (musicas_da_pasta("animacao") if modo == "historias" else []) or musicas_da_pasta()
     if not opcoes:
         return None
+    clima = musica_do_clima(r, opcoes)                 # 3.7: a que combina com o assunto (saudade, festa, espaço...)
+    if clima is not None:
+        return clima
     return opcoes[int(sha(r.nome), 16) % len(opcoes)]   # sorteio fixo por roteiro
+
+
+# 3.7: no "Automática", a trilha que combina com o clima do roteiro (pelas palavras do título e das falas)
+CLIMA_MUSICA = {
+    "saudade": ("saudade", "despedida", "despediu", "adeus", "lembranca", "partiu", "morreu", "faleceu", "sente falta",
+                "chorou", "lagrimas", "nunca mais", "ultima vez"),
+    "suspense_historia": ("medo", "perigo", "segredo", "escuro", "sumiu", "desapareceu", "barulho estranho",
+                          "assustado", "assustada", "tremendo", "fugir"),
+    "festa": ("festa", "aniversario", "comemora", "comemoracao", "parabens", "danca", "dancou", "bolo", "presente"),
+    "coracao_quentinho": ("amizade", "amigo", "amiga", "reencontro", "reencontrou", "abraco", "abracou", "familia",
+                          "carinho", "ajudou", "adotou", "adocao", "voltou para casa"),
+    "era_uma_vez": ("era uma vez", "sonho", "sonhava", "dormir", "magia", "magico", "magica", "fada"),
+    "espaco_sideral": ("espaco", "universo", "planeta", "planetas", "galaxia", "estrelas", "buraco negro", "astronauta",
+                       "orbita", "lua", "sistema solar"),
+    "aventura": ("aventura", "desafio", "sobreviver", "sobrevivencia", "corrida", "explorar", "missao", "batalha",
+                 "quem ganha", "venceria"),
+    "tique_taque": ("quanto tempo", "relogio", "contagem", "segundos", "minutos", "horas", "cronometro", "prazo"),
+    "descoberta": ("descobriu", "descoberta", "invencao", "inventou", "experimento", "cientistas", "pesquisa"),
+    "investigacao": ("crime", "investigacao", "investigar", "caso", "pista", "pistas", "desaparecimento", "policia",
+                     "detetive", "suspeito"),
+    "tensao_noturna": ("sombrio", "macabro", "assustador", "tragedia", "abandonado", "assombrado", "proibido"),
+}
+
+
+def musica_do_clima(r: Roteiro, opcoes: list[Path]) -> Path | None:
+    """3.7: entre as trilhas da pasta, a do clima com mais palavras no roteiro (pelo menos 2); senão, None."""
+    try:
+        texto = " " + sem_acento(" ".join([r.titulo or ""] + [c.texto for c in r.cenas])).lower() + " "
+    except Exception:  # noqa: BLE001
+        return None
+    melhor, pontos = None, 1
+    for op in opcoes:
+        chaves = CLIMA_MUSICA.get(op.stem.lower())
+        if not chaves:
+            continue
+        n = sum(len(re.findall(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", texto)) for k in chaves)
+        if n > pontos:
+            melhor, pontos = op, n
+    return melhor
 
 
 PREFIXO_SFX = {"transicao": "transi", "impacto": "impact", "glitch": "glitch",
@@ -8891,6 +8972,14 @@ NOVAS_OPCOES += [   # 3.4.2: título e começo diretos (sem gancho)
 ]
 NOVAS_OPCOES += [   # 3.6: o nome embaixo de cada desenho das cenas
     ("elenco", "nomes_nos_desenhos", ['; 3.6: o nome de cada coisa (a palavra da fala: "gás", "lágrimas") numa plaquinha embaixo do desenho, nas', '; cenas animadas na tela toda (sim | nao)', 'nomes_nos_desenhos = sim']),
+]
+NOVAS_OPCOES += [   # 3.7: as cenas como animação e o narrador das histórias
+    ("elenco", "cenas_animadas", ['; 3.7: as cenas viram animação: cada coisa entra do jeito dela (a pessoa e os bichos andando, o carro chegando, o', '; pássaro voando, o objeto caindo e quicando, a árvore brotando do chão), fica no chão do lugar e se mexe parada', 'cenas_animadas = sim']),
+    ("elenco", "acoes_entre_coisas", ['; 3.7: as coisas fazem o que a fala diz umas com as outras: a cebola solta o gás, o gás sobe até o olho, o meteoro', '; bate na Terra, o gelo vira água (nao = só as setas de antes) (sim | nao)', 'acoes_entre_coisas = sim']),
+    ("elenco", "pessoas_desenhadas", ['; 3.7: a "pessoa" das cenas (e o médico, a enfermeira, o cachorro, o gato) vira um personagem de verdade, com a cara', '; e a pose da fala (sim | nao)', 'pessoas_desenhadas = sim']),
+    ("elenco", "lugar_continuo", ['; 3.7: a cena que não diz o lugar continua no lugar da cena de antes (o fundo liso só quando o vídeo ainda não disse', '; nenhum lugar) (sim | nao)', 'lugar_continuo = sim']),
+    ("historias", "voz_narrador", ['; 3.7: a voz do narrador das histórias (vazio = a mesma voz da narração, da aba Voz). Escolha em Ajustes > Histórias.', '; Ex.: pt-BR-AntonioNeural (Microsoft, grátis) ou eleven:ID_DA_VOZ (ElevenLabs)', 'voz_narrador =']),
+    ("historias", "tom_narrador", ['; 3.7: o tom da voz do narrador das histórias (ex.: -3Hz = um pouco mais grave; vazio = o tom da narração)', 'tom_narrador =']),
 ]
 NOVAS_OPCOES += [   # 3.6: o começo sem gancho (já explicando) e a linguagem simples
     ("roteiro", "comeco", ['; 3.6: como o vídeo começa. explicando = já começa explicando o tema, sem gancho: quem assiste vai percebendo do', '; que se trata e a última fala recapitula com o tema do vídeo (o título aparece desenhado nessa hora). gancho = a', '; pergunta do título logo na 1ª fala (como na 3.4.2). Não vale para as Histórias (explicando | gancho)', 'comeco = explicando']),

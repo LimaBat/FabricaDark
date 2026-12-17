@@ -9,6 +9,7 @@
       reescritas (só elas, numa chamada só, em JSON) — a estrutura do roteiro (as linhas ">", quem fala, o POST)
       nunca muda. Sem IA configurada, nada muda (o roteiro só ganha o aviso).
  Liga/desliga: [roteiro] linguagem_simples (padrão: sim).
+ 3.7: mais direto (frases de até 15 palavras, uma ideia por frase, sem rodeio) e as Histórias também ganham regras.
 ==================================================================
 """
 from __future__ import annotations
@@ -105,21 +106,36 @@ def termos_dificeis(fala: str) -> list[str]:
 
 
 REGRAS = """
-LINGUAGEM SIMPLES (3.6 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre as palavras)
-- Escreva como quem explica para um amigo de 12 anos: palavras do dia a dia e frases curtas.
+LINGUAGEM SIMPLES E DIRETA (3.7 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre as palavras)
+- Escreva como quem explica, falando, para um amigo de 10 anos: palavras do dia a dia, frases curtas (até 15
+  palavras), uma ideia por frase, na ordem em que as coisas acontecem.
+- Vá direto ao ponto: nada de introdução, rodeio ou frase vazia ("curiosamente", "vale lembrar", "é importante
+  destacar", "de fato"). Cada fala diz uma coisa nova e concreta.
 - Troque o termo técnico pela palavra comum: "membros inferiores" = "pernas"; "débito cardíaco" = "o tanto de
   sangue que o coração bombeia"; "composto sulfuroso" = "um gás de enxofre"; "receptores" = "sensores".
 - Se o termo técnico for o próprio assunto e não der para tirar, explique na mesma fala com uma comparação do
   cotidiano ("as glândulas lacrimais, as torneirinhas de lágrima do olho").
+- Explique o "como" com uma imagem que dá para ver na cabeça ("é como apertar uma esponja molhada"): é ela que a
+  cena vai mostrar.
 - Números arredondados e comparados com algo conhecido ("quase uma garrafa de água", "do tamanho de três campos de
   futebol"). Nada de unidade técnica (mmHg, mL, kPa, nm...), nem na fala nem na lousa.
 - Na lousa e no experimento valem as mesmas palavras simples.
 """
 
+REGRAS_HISTORIAS = """
+LINGUAGEM SIMPLES (3.7 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre as palavras)
+- Conte como quem conta uma história para uma criança de 10 anos: frases curtas, palavras do dia a dia, uma ação
+  por frase, na ordem em que acontece.
+- Direto ao ponto: nada de rodeio, palavra difícil ou frase de efeito vazia. Mostre o que os personagens FAZEM e
+  SENTEM (é isso que a animação vai mostrar).
+"""
+
 
 def regras(cfg: Any = None, modo: str = "") -> str:
-    """O bloco do pedido da IA (não vai nas Histórias: história já é contada com palavras simples)."""
-    return "" if F.e_historia(modo) or not ligado(cfg) else REGRAS
+    """O bloco do pedido da IA. 3.7: as Histórias também ganham o delas (frases curtas, uma ação por frase)."""
+    if not ligado(cfg):
+        return ""
+    return REGRAS_HISTORIAS if F.e_historia(modo) else REGRAS
 
 
 def _falas(linhas: list[str]) -> list[tuple[int, str, str]]:

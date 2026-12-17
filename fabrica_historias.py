@@ -94,6 +94,7 @@ SIN_EXPR = {
     "triste": ("triste", "tristes", "tristeza", "sozinho", "sozinha", "cabisbaixo", "cabisbaixa", "preocupado",
                "preocupada", "cansado", "cansada", "decepcionado", "decepcionada", "magoado", "magoada", "sad"),
     "surpreso": ("surpreso", "surpresa", "surpresos", "espantado", "espantada", "chocado", "chocada",
+                 "tonto", "tonta", "tontos", "tontura", "zonzo", "zonza", "confuso", "confusa",   # 3.7
                  "impressionado", "impressionada", "maravilhado", "maravilhada", "boquiaberto", "surprised"),
     "assustado": ("assustado", "assustada", "assustados", "medo", "com medo", "apavorado", "apavorada", "nervoso",
                   "nervosa", "ansioso", "ansiosa", "desesperado", "desesperada", "scared"),
@@ -122,7 +123,9 @@ SIN_POSE = {
     "abana": ("abana", "abanando", "rabo"),
 }
 # 3.5: mais lugares — cada cômodo da casa tem o seu fundo (antes "casa" era sempre a mesma sala)
-CENARIOS = ("casa", "sala", "cozinha", "quarto", "escritorio", "sotao", "loja", "rua", "escola", "hospital", "praca",
+NOVOS_37 = ("banheiro", "quintal", "restaurante", "biblioteca", "parque", "rio", "montanha", "acampamento", "estacao",
+            "aeroporto", "festa", "quadra", "castelo", "espaco", "fundo_mar", "deserto", "neve")
+CENARIOS = NOVOS_37 + ("casa", "sala", "cozinha", "quarto", "escritorio", "sotao", "loja", "rua", "escola", "hospital", "praca",
             "floresta", "praia", "fazenda", "fundo")
 SIN_CENARIO = {
     "cozinha": ("cozinha", "kitchen"),
@@ -139,6 +142,24 @@ SIN_CENARIO = {
     "floresta": ("floresta", "mata", "bosque", "trilha", "forest", "woods"),
     "praia": ("praia", "litoral", "areia", "beach"),
     "fazenda": ("fazenda", "sitio", "roca", "campo", "celeiro", "interior", "farm", "countryside"),
+    # 3.7: mais lugares
+    "banheiro": ("banheiro", "chuveiro", "banho", "banheira", "bathroom"),
+    "quintal": ("quintal", "jardim de casa", "horta", "backyard", "yard"),
+    "restaurante": ("restaurante", "lanchonete", "pizzaria", "cafeteria", "cafe", "restaurant", "diner"),
+    "biblioteca": ("biblioteca", "livraria", "library", "bookstore"),
+    "parque": ("parque de diversoes", "parquinho", "playground", "balanco", "escorregador"),
+    "rio": ("rio", "lago", "lagoa", "riacho", "cachoeira", "ponte", "river", "lake"),
+    "montanha": ("montanha", "montanhas", "morro", "serra", "pico", "mountain", "hill"),
+    "acampamento": ("acampamento", "acampar", "barraca", "fogueira", "camping", "camp"),
+    "estacao": ("estacao", "rodoviaria", "plataforma", "trem", "metro", "station"),
+    "aeroporto": ("aeroporto", "aviao", "voo", "embarque", "airport"),
+    "festa": ("festa", "aniversario", "comemoracao", "festinha", "party", "birthday"),
+    "quadra": ("quadra", "campo de futebol", "estadio", "jogo de futebol", "partida", "futebol", "stadium"),
+    "castelo": ("castelo", "reino", "palacio", "torre do castelo", "castle", "kingdom"),
+    "espaco": ("espaco", "foguete", "planeta", "lua cheia de crateras", "galaxia", "space", "outer space"),
+    "fundo_mar": ("fundo do mar", "oceano", "debaixo d'agua", "debaixo da agua", "mergulho", "underwater"),
+    "deserto": ("deserto", "dunas", "oasis", "desert"),
+    "neve": ("neve", "nevando", "inverno", "boneco de neve", "snow", "winter"),
     "fundo": ("fundo", "nada", "vazio"),
 }
 # o lugar mais específico ganha do mais geral ("casa, sótão" é o sótão)
@@ -642,11 +663,219 @@ def _moveis(nome: str, noite: bool) -> Image.Image:
     return base.convert("RGB")
 
 
+def _ceu_chao(d: ImageDraw.ImageDraw, noite: bool, chao: tuple, y_chao: int = Y_CHAO - 60) -> None:
+    _degrade(d, 0, y_chao, *(((22, 28, 66), (60, 54, 110)) if noite else ((120, 190, 245), (214, 236, 252))))
+    d.rectangle([0, y_chao, W, H], fill=tuple(int(v * (0.55 if noite else 1)) for v in chao))
+
+
+def _estrelas(d: ImageDraw.ImageDraw, n: int = 60, y_max: int = 900, semente: int = 5) -> None:
+    import random as _r
+    rnd = _r.Random(semente)
+    for _ in range(n):
+        x, y, r = rnd.uniform(0, W), rnd.uniform(0, y_max), rnd.uniform(2, 5)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 250, 220))
+
+
+def _lugar_37(nome: str, noite: bool) -> Image.Image:
+    """3.7: os lugares novos das Histórias (o fundo e as coisas que moram nele)."""
+    im = Image.new("RGBA", (W, H), (30, 24, 40, 255))
+    d = ImageDraw.Draw(im, "RGBA")
+    yc = Y_CHAO - 60
+    if nome == "banheiro":
+        d.rectangle([0, 0, W, Y_CHAO], fill=(214, 238, 246))
+        for y in range(0, Y_CHAO, 80):
+            for x in range(0, W, 80):
+                d.rectangle([x + 3, y + 3, x + 77, y + 77], outline=(186, 220, 232), width=3)
+        d.rectangle([0, Y_CHAO, W, H], fill=(236, 236, 244))
+        d.rounded_rectangle([600, 900, 1060, Y_CHAO - 10], 60, fill=(250, 250, 255), outline=TINTA, width=8)  # banheira
+        d.rectangle([980, 520, 1000, 900], fill=(170, 176, 190))
+        d.ellipse([930, 480, 1040, 540], fill=(200, 206, 220), outline=TINTA, width=6)      # o chuveiro
+        _por(im, "espelho", 300, 230, 820)
+        _por(im, "escova", 120, 120, 980)
+    elif nome == "quintal":
+        _ceu_chao(d, noite, (110, 190, 96))
+        for x in range(0, W, 90):                                                   # a cerca
+            d.rectangle([x, yc - 230, x + 60, yc + 20], fill=(250, 246, 236), outline=TINTA, width=4)
+        d.rectangle([0, yc - 170, W, yc - 140], fill=(250, 246, 236), outline=TINTA, width=4)
+        _por(im, "arvore", 560, 170, yc + 60)
+        for k, x in enumerate((640, 760, 880, 1000)):
+            _por(im, "flor", 150, x, yc + 50 + (k % 2) * 30)
+        _por(im, "casa", 360, 880, yc - 120)
+    elif nome == "restaurante":
+        d.rectangle([0, 0, W, Y_CHAO], fill=(250, 224, 190))
+        d.rectangle([0, 0, W, 120], fill=(200, 60, 50))
+        for x in range(0, W, 120):
+            d.rectangle([x, 120, x + 60, 170], fill=(200, 60, 50))
+        for y in range(Y_CHAO, H, 80):                                              # o piso xadrez
+            for x in range(0, W, 80):
+                if ((x + y) // 80) % 2:
+                    d.rectangle([x, y, x + 80, y + 80], fill=(60, 56, 70))
+                else:
+                    d.rectangle([x, y, x + 80, y + 80], fill=(240, 240, 240))
+        d.rectangle([60, 300, 460, 620], fill=(150, 210, 255), outline=TINTA, width=8)  # a janela
+        for x0 in (140, 820):                                                       # as mesas com toalha
+            d.rectangle([x0 - 150, 1000, x0 + 150, 1060], fill=(230, 70, 70), outline=TINTA, width=6)
+            d.rectangle([x0 - 20, 1060, x0 + 20, Y_CHAO - 10], fill=(120, 80, 60))
+        _por(im, "prato", 150, 140, 1010)
+        _por(im, "pizza", 160, 820, 1010)
+        _por(im, "garrafa", 110, 900, 1000)
+    elif nome == "biblioteca":
+        d.rectangle([0, 0, W, Y_CHAO], fill=(120, 80, 56))
+        cores = [(230, 70, 70), (70, 150, 240), (90, 190, 100), (255, 200, 60), (170, 110, 220), (240, 140, 60)]
+        for linha, y in enumerate(range(120, Y_CHAO - 200, 230)):                 # as estantes cheias
+            d.rectangle([20, y + 190, W - 20, y + 215], fill=(90, 58, 40), outline=TINTA, width=4)
+            x = 40
+            k = linha * 3
+            while x < W - 60:
+                larg = 34 + (k * 7) % 26
+                alt = 140 + (k * 13) % 50
+                d.rectangle([x, y + 190 - alt, x + larg, y + 190], fill=cores[k % len(cores)], outline=TINTA,
+                            width=3)
+                x += larg + 4
+                k += 1
+        d.rectangle([0, Y_CHAO, W, H], fill=(150, 104, 70))
+        _por(im, "mesa", 460, 540, Y_CHAO + 10)
+        _por(im, "livro", 140, 540, Y_CHAO - 300)
+    elif nome == "parque":
+        _ceu_chao(d, noite, (110, 190, 96))
+        d.line([(120, 420), (120, yc + 10)], fill=TINTA, width=14)                  # o balanço
+        d.line([(420, 420), (420, yc + 10)], fill=TINTA, width=14)
+        d.line([(100, 420), (440, 420)], fill=(230, 70, 70), width=20)
+        for x in (200, 340):
+            d.line([(x, 420), (x, 800)], fill=(90, 90, 100), width=6)
+        d.rectangle([180, 800, 360, 830], fill=(255, 200, 60), outline=TINTA, width=5)
+        d.polygon([(640, 500), (700, 500), (1040, yc), (960, yc)], fill=(70, 150, 240), outline=TINTA)  # o escorregador
+        d.line([(660, 500), (660, yc)], fill=TINTA, width=12)
+        _por(im, "arvore", 420, 900, yc + 40)
+        _por(im, "balao", 170, 820, 360)
+    elif nome == "rio":
+        _ceu_chao(d, noite, (110, 190, 96))
+        _por(im, "montanha", 520, 260, 860)
+        d.rectangle([0, 980, W, 1240], fill=(64, 150, 230) if not noite else (30, 60, 110))       # a água
+        for k in range(10):
+            y = 1010 + k * 24
+            d.line([(60 + (k % 2) * 90, y), (300 + (k % 2) * 90, y)], fill=(200, 236, 255, 150), width=5)
+            d.line([(560 - (k % 2) * 60, y + 8), (860, y + 8)], fill=(200, 236, 255, 130), width=5)
+        _por(im, "ponte", 640, 660, 1110)
+        _por(im, "peixe", 120, 200, 1150)
+        _por(im, "arvore", 360, 120, 990)
+    elif nome == "montanha":
+        _ceu_chao(d, noite, (120, 170, 100))
+        for x0, alt, cor in ((-200, 900, (120, 130, 150)), (300, 1100, (100, 110, 132)), (700, 860, (130, 140, 160))):
+            d.polygon([(x0, yc), (x0 + 450, yc - alt * 0.75), (x0 + 900, yc)], fill=cor, outline=TINTA)
+            d.polygon([(x0 + 450, yc - alt * 0.75), (x0 + 380, yc - alt * 0.6), (x0 + 450, yc - alt * 0.63),
+                       (x0 + 520, yc - alt * 0.6)], fill=(250, 250, 255))                 # o pico de neve
+        d.line([(200, H), (420, yc + 40), (640, yc)], fill=(200, 170, 120), width=40)   # a trilha
+        _por(im, "arvore", 300, 940, yc + 80)
+    elif nome == "acampamento":
+        _ceu_chao(d, True if noite or True else noite, (60, 110, 64))
+        _estrelas(d, 70, 700)
+        _por(im, "lua", 200, 860, 360)
+        for x in (60, 980):
+            _por(im, "arvore", 480, x, yc + 40)
+        d.polygon([(280, yc + 20), (520, yc - 340), (760, yc + 20)], fill=(240, 140, 60), outline=TINTA)  # a barraca
+        d.polygon([(470, yc + 20), (520, yc - 240), (570, yc + 20)], fill=(120, 60, 30))
+        _por(im, "fogo", 220, 540, Y_CHAO + 120)
+    elif nome == "estacao":
+        d.rectangle([0, 0, W, Y_CHAO], fill=(214, 220, 232))
+        d.rectangle([0, 0, W, 160], fill=(90, 96, 120))
+        for x in range(60, W, 240):
+            d.rectangle([x, 160, x + 30, Y_CHAO], fill=(120, 126, 150), outline=TINTA, width=3)
+        d.rectangle([0, Y_CHAO - 40, W, Y_CHAO], fill=(255, 214, 60))                     # a faixa amarela
+        d.rectangle([0, Y_CHAO, W, H], fill=(150, 150, 160))
+        _por(im, "trem", 700, 540, Y_CHAO - 80)
+        _por(im, "relogio", 180, 540, 330)
+    elif nome == "aeroporto":
+        _ceu_chao(d, noite, (150, 150, 160), Y_CHAO - 160)
+        d.rectangle([0, Y_CHAO - 160, W, Y_CHAO - 20], fill=(80, 84, 96))
+        for x in range(0, W, 160):
+            d.rectangle([x + 40, Y_CHAO - 96, x + 120, Y_CHAO - 84], fill=(250, 250, 250))
+        d.rectangle([760, 520, 860, Y_CHAO - 160], fill=(220, 224, 236), outline=TINTA, width=6)  # a torre
+        d.rectangle([720, 440, 900, 540], fill=(120, 190, 240), outline=TINTA, width=6)
+        _por(im, "aviao", 520, 360, 760)
+    elif nome == "festa":
+        d.rectangle([0, 0, W, Y_CHAO], fill=(255, 236, 214))
+        d.rectangle([0, Y_CHAO, W, H], fill=(220, 180, 140))
+        cores = [(230, 70, 70), (70, 150, 240), (90, 190, 100), (255, 200, 60), (170, 110, 220)]
+        for fila, y0 in enumerate((120, 260)):                                      # as bandeirinhas
+            for k in range(12):
+                x = k * 96 + fila * 48
+                d.polygon([(x, y0), (x + 80, y0), (x + 40, y0 + 80)], fill=cores[(k + fila) % 5], outline=TINTA)
+            d.line([(0, y0), (W, y0)], fill=TINTA, width=4)
+        for k, x in enumerate((110, 970, 220)):
+            _por(im, "balao", 220, x, 640 + (k % 2) * 120)
+        d.rectangle([300, 1000, 780, 1060], fill=(255, 255, 255), outline=TINTA, width=6)
+        d.rectangle([340, 1060, 380, Y_CHAO], fill=(150, 104, 70))
+        d.rectangle([700, 1060, 740, Y_CHAO], fill=(150, 104, 70))
+        _por(im, "bolo", 260, 540, 1010)
+        _por(im, "presente", 150, 380, 1010)
+    elif nome == "quadra":
+        _ceu_chao(d, noite, (70, 170, 80), 700)
+        for y in range(700, H, 120):
+            d.rectangle([0, y, W, y + 60], fill=(80, 184, 90) if not noite else (40, 90, 48))
+        d.line([(0, 1100), (W, 1100)], fill=(250, 250, 250), width=8)
+        d.ellipse([340, 960, 740, 1240], outline=(250, 250, 250), width=8)
+        d.rectangle([380, 520, 700, 720], outline=(250, 250, 250), width=14)       # a trave
+        for x in range(390, 700, 30):
+            d.line([(x, 530), (x, 710)], fill=(230, 230, 236, 120), width=2)
+        _por(im, "bola", 150, 760, Y_CHAO + 60)
+    elif nome == "castelo":
+        _ceu_chao(d, noite, (110, 180, 96))
+        _por(im, "castelo", 900, 540, yc + 80)
+        _por(im, "bandeira", 150, 870, 420)
+    elif nome == "espaco":
+        d.rectangle([0, 0, W, H], fill=(14, 12, 34))
+        _estrelas(d, 140, H, 9)
+        d.ellipse([-300, Y_CHAO - 80, W + 300, H + 900], fill=(150, 140, 170), outline=TINTA, width=8)  # o chão da lua
+        for x, y, r in ((200, 1420, 60), (700, 1520, 90), (920, 1380, 40)):
+            d.ellipse([x - r, y - r * 0.4, x + r, y + r * 0.4], fill=(120, 110, 140))
+        _por(im, "planeta", 360, 800, 560)
+        _por(im, "foguete", 260, 180, 700)
+    elif nome == "fundo_mar":
+        _degrade(d, 0, H, (40, 150, 210), (10, 40, 90))
+        d.rectangle([0, Y_CHAO, W, H], fill=(214, 190, 130))
+        for x in (60, 180, 900, 1010):                                              # as algas
+            pts = [(x + 20 * math.sin(k / 2), Y_CHAO - k * 40) for k in range(14)]
+            d.line(pts, fill=(60, 160, 90), width=22)
+        _por(im, "peixe", 160, 820, 520)
+        _por(im, "polvo", 220, 230, Y_CHAO + 40)
+        _por(im, "caranguejo", 140, 960, Y_CHAO + 60)
+    elif nome == "deserto":
+        _ceu_chao(d, noite, (240, 206, 130), 1000)
+        d.ellipse([-400, 900, 700, 1500], fill=(236, 196, 118))
+        d.ellipse([400, 960, 1500, 1500], fill=(244, 210, 140))
+        d.ellipse([780, 160, 940, 320], fill=(255, 220, 120) if not noite else (250, 245, 220))
+        _por(im, "cacto", 300, 160, Y_CHAO + 20)
+        _por(im, "cacto", 220, 960, Y_CHAO - 30)
+        _por(im, "piramide", 420, 720, 1010)
+    elif nome == "neve":
+        _ceu_chao(d, noite, (246, 248, 255), 1000)
+        d.ellipse([-300, 900, 700, 1400], fill=(236, 242, 252))
+        d.ellipse([500, 940, 1400, 1400], fill=(250, 252, 255))
+        for x, alt in ((120, 420), (960, 520)):                                    # os pinheiros
+            d.polygon([(x - 150, 1100), (x, 1100 - alt), (x + 150, 1100)], fill=(40, 110, 70), outline=TINTA)
+            d.polygon([(x - 60, 1100 - alt * 0.55), (x, 1100 - alt), (x + 60, 1100 - alt * 0.55)],
+                      fill=(250, 252, 255))
+        for cy, r in ((1140, 110), (980, 80), (860, 56)):                            # o boneco de neve
+            d.ellipse([560 - r, cy - r, 560 + r, cy + r], fill=(255, 255, 255), outline=TINTA, width=6)
+        d.polygon([(560, 860), (620, 870), (560, 880)], fill=(255, 140, 40))
+        d.ellipse([536, 840, 548, 852], fill=TINTA)
+        d.ellipse([572, 840, 584, 852], fill=TINTA)
+    if noite and nome not in ("espaco", "acampamento", "fundo_mar"):
+        im.alpha_composite(Image.new("RGBA", (W, H), (20, 24, 70, 80)))
+    return im.convert("RGB")
+
+
 @lru_cache(maxsize=24)
 def cenario(nome: str, noite: bool = False) -> Image.Image:
     """O fundo da cena, desenhado em código (sempre igual para o mesmo cenário).
     3.5: mais lugares (sala, cozinha, quarto, escritório, sótão, loja, praia e fazenda), com móveis."""
     nome = "sala" if nome == "casa" else nome
+    if nome in NOVOS_37:                                  # 3.7: os lugares novos
+        try:
+            return _lugar_37(nome, noite).filter(ImageFilter.SMOOTH)
+        except Exception:  # noqa: BLE001
+            nome = "fundo"
     if nome in ("sala", "quarto", "escritorio", "cozinha", "sotao", "loja", "praia", "fazenda"):
         try:
             return _moveis(nome, noite).filter(ImageFilter.SMOOTH)
@@ -871,6 +1100,7 @@ class Figura:
     expr: str = "neutro"
     pose: str = "parado"
     variante: int = 0                             # o 2º menino da história (outra roupa)
+    mov: str = ""                                 # 3.7: "sai" = vai embora no fim da cena
 
 
 @dataclass
@@ -880,6 +1110,11 @@ class CenaHistoria:
     figuras: list[Figura] = field(default_factory=list)
     objetos: list[str] = field(default_factory=list)
     close: str = ""                              # o nome de quem ganha o close
+    clima: str = ""                              # 3.7: "chuva" ou "neve" caindo por cima da cena
+    lembranca: bool = False                      # 3.7: lembrança/antigamente: a cena fica em sépia
+    pensa: dict = field(default_factory=dict)    # 3.7: {nome: [objetos]} o balão de pensamento em cima da cabeça
+    entrega: tuple = ()                          # 3.7: (objeto, de, para) o objeto passa de uma mão para a outra
+    fala_de: list = field(default_factory=list)  # 3.7: quem está falando (o balão de fala em cima da cabeça)
 
 
 def ler_personagens(texto: str) -> dict[str, str]:
@@ -949,6 +1184,11 @@ def _figuras_do_texto(txt: str, elenco: dict[str, str]) -> list[tuple[str, str, 
         ate = achados[i + 1][0] if i + 1 < len(achados) else len(s)
         antes = s[:x0] if i == 0 else ""                  # o que vem antes de um nome é de quem veio antes dele
         out.append((nome, tipo, s[x1:ate] + " | " + antes))
+    # 3.7: "Lia e Pipoca correm felizes": quem só tem "e" (ou ",", "com") até o próximo nome usa o trecho dele
+    for i in range(len(out) - 2, -1, -1):
+        depois = out[i][2].partition(" | ")[0]
+        if not re.sub(r"\b(e|com|tambem|junto|juntos|juntas|,)\b|[^a-z]", "", depois):
+            out[i] = (out[i][0], out[i][1], out[i + 1][2].partition(" | ")[0] + " | " + out[i][2].partition(" | ")[2])
     return out
 
 
@@ -970,7 +1210,9 @@ def _jeito(trecho: str) -> tuple[str, str]:
 
 
 # 3.5: objetos da cena e onde cada um fica (os móveis no chão, as coisas do céu lá em cima, o resto na mão)
-NAO_OBJETO = {"pessoa", "multidao", "cachorro", "gato", "interrogacao", "exclamacao", "check", "xis"}
+NAO_OBJETO = {"pessoa", "multidao", "cachorro", "gato", "interrogacao", "exclamacao", "check", "xis",
+              # 3.7: a emoção já está no rosto, a chuva e a neve caem por cima, o sono é a cara dormindo
+              "alegria", "tristeza", "raiva", "medo", "chuva", "neve", "sono", "dor"}
 MOVEIS = {"sofa", "cama", "mesa", "cadeira", "porta", "tv", "caixa", "lixo", "bicicleta", "moto", "carro", "arvore",
           "flor", "casa", "predio", "onibus", "caminhao", "trem", "fabrica", "ponte", "castelo", "hospital", "piramide",
           "palmeira", "cacto", "montanha", "vulcao", "navio", "janela", "guarda_chuva", "vaca", "cavalo", "porco",
@@ -1013,7 +1255,13 @@ def interpretar(termos: str, elenco: dict[str, str], close: bool = False) -> Cen
         if cen and (ch.cenario in GERAIS or ch.cenario == "fundo") and (cen not in GERAIS or ch.cenario == "fundo"):
             ch.cenario = "sala" if cen == "casa" else cen
         for nome, tipo, trecho in figs:
-            if any(f.nome == nome for f in ch.figuras):
+            ja = next((f for f in ch.figuras if f.nome == nome), None)
+            if ja is not None:                                # 3.7: aparece de novo ("...para Lia; Lia feliz")
+                expr, pose = _jeito(trecho)
+                if expr and ja.expr == "neutro":
+                    ja.expr = expr
+                if pose and ja.pose == "parado":
+                    ja.pose = pose
                 continue
             expr, pose = _jeito(trecho)
             ch.figuras.append(Figura(nome=nome, tipo=tipo, expr=expr or "neutro", pose=pose or "parado",
@@ -1046,8 +1294,66 @@ def interpretar(termos: str, elenco: dict[str, str], close: bool = False) -> Cen
                 continue
             ch.objetos.append(ic)
     ch.figuras = ch.figuras[:4]
+    _acontecimentos(ch, partes, elenco)                       # 3.7: chuva, lembrança, pensamento, entrega, sai
     ch.objetos = ch.objetos[:MAX_OBJETOS]
     return ch
+
+
+_RE_CHUVA = re.compile(r"\b(chuva|chovendo|chove|choveu|temporal|tempestade|garoa|chuvoso)\b")
+_RE_NEVE = re.compile(r"\b(neve|nevando|neva|nevou|nevasca)\b")
+_RE_LEMBRA = re.compile(r"\b(lembra|lembrou|lembranca|lembrando|lembrancas|antigamente|anos atras|quando era|"
+                        r"flashback|passado|memoria|memorias|recorda|recordando)\b")
+_RE_PENSA = re.compile(r"\b(pensa|pensando|pensou|sonha|sonhando|sonhou|imagina|imaginando|imaginou|deseja|desejando|"
+                       r"sente falta|sentindo falta|saudade|saudades|quer muito)\b")
+_RE_ENTREGA = re.compile(r"\b(entrega|entregou|entregam|da para|deu para|da a|deu a|passa para|passou para|joga para|"
+                         r"jogou para|oferece|ofereceu|empresta|emprestou|devolve|devolveu|mostra para|mostrou para|"
+                         r"leva para|levou para|presenteia|presenteou)\b")
+_RE_FALA = re.compile(r"\b(diz|disse|dizem|disseram|fala|falou|falam|falaram|pergunta|perguntou|perguntam|responde|"
+                      r"respondeu|grita|gritou|gritam|conta|contou|explica|explicou|chama|chamou|sussurra|sussurrou|"
+                      r"canta|cantou|cantam|conversa|conversam|conversando|conversaram|avisa|avisou|pede|pediu|"
+                      r"reclama|reclamou|agradece|agradeceu)\b")
+_RE_SAI = re.compile(r"\b(sai|saiu|saem|vai embora|foi embora|vao embora|foge|fugiu|fogem|parte|partiu|despede|"
+                     r"despediu|se despede|corre para fora)\b")
+
+
+def _acontecimentos(ch: CenaHistoria, partes: list[str], elenco: dict[str, str]) -> None:
+    """3.7: o que a cena diz que acontece, além de quem está e onde: o tempo (chuva, neve), a lembrança (sépia),
+    o pensamento (o objeto vai para o balão em cima da cabeça), a entrega (o objeto passa de um para o outro) e
+    quem vai embora."""
+    tudo = _sa(" ; ".join(partes))
+    if _RE_CHUVA.search(tudo):
+        ch.clima = "chuva"
+    elif _RE_NEVE.search(tudo) or ch.cenario == "neve":
+        ch.clima = "neve"
+    ch.lembranca = bool(_RE_LEMBRA.search(tudo))
+    nomes = [f.nome for f in ch.figuras]
+    for p in partes:
+        sp = _sa(p)
+        figs = [n for n, _t, _tr in _figuras_do_texto(p, elenco) if n in nomes]
+        obs = []
+        limpo = " " + re.sub(r"[^a-z0-9 -]+", " ", sp) + " "
+        for _pos, ic in FC._achar(limpo, FC._T_ICONES):
+            if ic in ch.objetos and ic not in obs:
+                obs.append(ic)
+        if figs and obs and _RE_PENSA.search(sp) and not ch.close:
+            ch.pensa.setdefault(figs[0], [])
+            for o in obs[:2]:
+                ch.pensa[figs[0]].append(o)
+                ch.objetos.remove(o)
+        elif len(figs) >= 2 and obs and _RE_ENTREGA.search(sp) and not ch.entrega:
+            ch.entrega = (obs[0], figs[0], figs[1])
+            ch.objetos.remove(obs[0])
+        if figs and _RE_FALA.search(sp) and not ch.close:        # 3.7: quem fala ganha o balão de fala
+            for n_ in (figs if re.search(r"\bconvers", sp) else figs[:1]):
+                if n_ not in ch.fala_de and n_ not in ch.pensa:
+                    ch.fala_de.append(n_)
+        for f in ch.figuras:
+            if f.nome in figs and _RE_SAI.search(sp):
+                trecho = next((tr for n, _t, tr in _figuras_do_texto(p, elenco) if n == f.nome), "")
+                if _RE_SAI.search(trecho.partition(" | ")[0]) or len(figs) == 1:
+                    f.mov = "sai"
+                    if f.pose == "parado":
+                        f.pose = "anda"
 
 
 def tipos_do_roteiro(r: Any) -> dict[str, str]:
@@ -1169,6 +1475,7 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
         fr = base if z <= 1.001 else _zoom(base, z, W / 2, Y_CHAO - 300)
         fr = fr.copy().convert("RGBA")
         objetos(fr, t, ("atras",))
+        onde_fig: dict[str, tuple] = {}
         for k, f in enumerate(figs):
             x = xs[k] if k < len(xs) else W / 2
             outros = [xs[j] for j in range(len(figs)) if j != k]
@@ -1181,14 +1488,112 @@ def quadros(c: Any, n: int, ca: Any, ch: CenaHistoria, lento: bool = False, titu
                 dx = (1 - min(1.0, t / 0.9)) * (-320 if x < W / 2 else 320)
             elif f.pose == "abraca" and len(figs) >= 2:
                 dx = (40 if x < W / 2 else -40) * min(1.0, t / 0.8)
+            if getattr(f, "mov", "") == "sai":                 # 3.7: vai embora no fim da cena
+                dur_c = n / max(1, fps)
+                q = min(1.0, max(0.0, (t - (dur_c - 1.2)) / 1.1))
+                dx += (q * q) * (W * 0.75) * (-1 if x < W / 2 else 1)
+                virado = (x < W / 2) and "bicho" in TIPOS.get(f.tipo, {}) if q > 0 else virado
             alt = int(_altura(f.tipo) * z)
             im = personagem(f.tipo, f.variante, f.expr, f.pose, fase, olhar if "bicho" not in TIPOS.get(f.tipo, {})
                             else "", virado, alt)
             px = int(x + dx - im.width / 2)
             py = int(Y_CHAO + (z - 1) * 120 - im.height + 8)
             fr.alpha_composite(im, (max(-im.width, min(W, px)), py))
+            onde_fig[f.nome] = (x + dx, py, im.height, f.tipo)
         objetos(fr, t, ("frente", "chao"))
-        yield fr.convert("RGB")
+        _por_cima(fr, ch, onde_fig, t)                         # 3.7: balão, entrega, chuva/neve
+        out = fr.convert("RGB")
+        if getattr(ch, "lembranca", False):                    # 3.7: a lembrança em sépia
+            out = _sepia(out)
+        yield out
+
+
+def _por_cima(fr: Image.Image, ch: CenaHistoria, onde: dict, t: float) -> None:
+    """3.7: o que vai por cima das figuras: o balão de pensamento, o objeto passando de mão em mão e o tempo."""
+    d = ImageDraw.Draw(fr, "RGBA")
+    for nome, obs in (getattr(ch, "pensa", {}) or {}).items():
+        if nome not in onde or not obs:
+            continue
+        x, py, alt, tipo = onde[nome]
+        e = min(1.0, max(0.0, (t - 0.35) / 0.4))
+        if e <= 0:
+            continue
+        cab = py + alt * _cabeca_y(tipo)
+        bx = min(max(x + 170, 220), W - 220)
+        by = max(230, cab - alt * 0.32 - 170)
+        rx, ry = 190 * e, 140 * e
+        for k, rr in enumerate((16, 26)):                                 # as bolinhas até a cabeça
+            cx = x + (bx - x) * (0.3 + 0.3 * k)
+            cy = cab - alt * 0.14 + (by + ry - (cab - alt * 0.14)) * (0.3 + 0.3 * k)
+            d.ellipse([cx - rr * e, cy - rr * e, cx + rr * e, cy + rr * e], fill=(255, 255, 255, 240),
+                      outline=TINTA, width=5)
+        d.ellipse([bx - rx - 6, by - ry - 6, bx + rx + 6, by + ry + 6], fill=TINTA)
+        d.ellipse([bx - rx, by - ry, bx + rx, by + ry], fill=(255, 255, 255, 245))
+        if e > 0.6:
+            tam = 150 if len(obs) == 1 else 120
+            for j, o in enumerate(obs[:2]):
+                ox = bx + (0 if len(obs) == 1 else (-70 if j == 0 else 70))
+                ic = FC.icone(o, tam, int(t * 8) % 16)
+                fr.alpha_composite(ic, (int(ox - tam / 2), int(by - tam / 2 + 6 * math.sin(t * 2 + j))))
+    for k, nome in enumerate(getattr(ch, "fala_de", []) or []):     # 3.7: o balão de fala (as bolinhas pulando)
+        if nome not in onde:
+            continue
+        x, py, alt, tipo = onde[nome]
+        e = min(1.0, max(0.0, (t - 0.25 - 0.5 * k) / 0.3))
+        if e <= 0:
+            continue
+        cab = py + alt * _cabeca_y(tipo)
+        lado = 1 if x < W / 2 else -1
+        bx = min(max(x + lado * 150, 200), W - 200)
+        by = max(200, cab - alt * 0.30 - 110)
+        rw, rh = 150 * e, 92 * e
+        d.polygon([(bx - lado * 30, by + rh - 6), (x + lado * 40, cab - alt * 0.18), (bx - lado * 90, by + rh - 10)],
+                  fill=TINTA)
+        d.rounded_rectangle([bx - rw - 6, by - rh - 6, bx + rw + 6, by + rh + 6], radius=int(50 * e), fill=TINTA)
+        d.polygon([(bx - lado * 34, by + rh - 12), (x + lado * 46, cab - alt * 0.2), (bx - lado * 84, by + rh - 14)],
+                  fill=(255, 255, 255, 250))
+        d.rounded_rectangle([bx - rw, by - rh, bx + rw, by + rh], radius=int(46 * e), fill=(255, 255, 255, 250))
+        if e > 0.8:
+            for j in range(3):
+                pulo = max(0.0, math.sin(t * 7 - j * 0.9)) * 16
+                cx = bx + (j - 1) * 66
+                d.ellipse([cx - 18, by - 18 - pulo, cx + 18, by + 18 - pulo], fill=TINTA)
+    ent = getattr(ch, "entrega", ()) or ()
+    if len(ent) == 3 and ent[1] in onde and ent[2] in onde:
+        o, de, para = ent
+        x0, py0, a0, _t0 = onde[de]
+        x1, py1, a1, _t1 = onde[para]
+        y0, y1 = py0 + a0 * 0.55, py1 + a1 * 0.55
+        q = min(1.0, max(0.0, (t - 0.8) / 1.0))
+        q = q * q * (3 - 2 * q)
+        x = x0 + (x1 - x0) * q + (60 if x1 > x0 else -60) * (1 - q)
+        y = y0 + (y1 - y0) * q - math.sin(q * math.pi) * 160
+        ic = FC.icone(o, 150, int(t * 8) % 16)
+        fr.alpha_composite(ic, (int(x - 75), int(y - 75)))
+    clima = getattr(ch, "clima", "")
+    if clima == "chuva":
+        fr.alpha_composite(Image.new("RGBA", fr.size, (40, 50, 80, 50)))
+        for k in range(140):
+            x = (k * 137) % W
+            y = ((k * 211) + t * 1700) % (H + 120) - 60
+            d.line([(x, y), (x - 14, y + 46)], fill=(210, 225, 255, 170), width=4)
+    elif clima == "neve":
+        for k in range(110):
+            x = ((k * 137) + 40 * math.sin(t * 1.3 + k)) % W
+            y = ((k * 173) + t * 160) % (H + 60) - 30
+            r = 5 + (k % 4) * 2
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, 220))
+
+
+def _sepia(im: Image.Image) -> Image.Image:
+    """3.7: a lembrança: sépia e as bordas mais escuras."""
+    from PIL import ImageOps
+    s = ImageOps.colorize(im.convert("L"), black=(46, 30, 16), white=(252, 236, 206))
+    s = Image.blend(im, s, 0.82)
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).ellipse([-W * 0.2, -H * 0.1, W * 1.2, H * 1.1], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(140))
+    return Image.composite(s, Image.blend(s, Image.new("RGB", im.size, (30, 20, 10)), 0.5), m)
 
 
 # ======================================================================
@@ -1438,10 +1843,13 @@ Fala do narrador.
 
 > pausa: 1.5                     (pausa dramática de 1 a 2 segundos depois da fala de antes; use no máximo 1)
 
-Cenários: casa, sala, cozinha, quarto, escritório, sótão, loja, rua, escola, hospital, praça, floresta, praia e
-fazenda (escreva "noite" para a cena de noite).
+Cenários: casa, sala, cozinha, quarto, banheiro, quintal, escritório, sótão, loja, restaurante, biblioteca, rua,
+escola, hospital, praça, parque, floresta, rio, montanha, acampamento, praia, fazenda, estação, aeroporto, festa,
+quadra, castelo, espaço, fundo do mar, deserto e neve (escreva "noite" para a cena de noite; "chuva" ou "neve"
+para o tempo; "lembrança" para a cena de antigamente, em sépia).
 Expressões: feliz, triste, surpreso, assustado, chorando, emocionado, bravo, pensativo, dormindo.
-Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo), lê, come, trabalha, dorme.
+Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo), lê, come, trabalha, dorme, vai
+embora, entrega (algo para alguém), pensa em (algo), pergunta, conversa.
 Objetos (desenhos prontos): a lista está no fim deste pedido (use de 1 a 3 por cena).
 
 BIBLIOTECA DE PERSONAGENS (sempre os mesmos desenhos)
