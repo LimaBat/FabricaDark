@@ -1544,6 +1544,288 @@ def _piramide(d, f):
 
 # ====================================================================== o catálogo
 # nome: (desenho, palavras que chamam). As palavras sem acento e minúsculas; frases de 2 palavras valem.
+# ====================================================================== 3.6: o que se explica (conceitos)
+def _manometro(d, f):
+    _rr(d, 90, 150, 110, 192, 4, CINZA, 5)
+    _el(d, 100, 90, 76, 76, (226, 230, 238), 7)
+    _el(d, 100, 90, 64, 64, BRANCO)
+    d.arc([(100 - 54) * K, (90 - 54) * K, (100 + 54) * K, (90 + 54) * K], 315, 405, fill=(230, 60, 60), width=10 * K)
+    for k in range(9):
+        a = math.radians(135 + k * 270 / 8)
+        _ln(d, [(100 + 46 * math.cos(a), 90 + 46 * math.sin(a)), (100 + 58 * math.cos(a), 90 + 58 * math.sin(a))],
+            4, TINTA)
+    a = math.radians(135 + 270 * (0.6 + 0.3 * math.sin(f * 2 * math.pi)))      # o ponteiro sobe e desce
+    _traco(d, [(100, 90), (100 + 44 * math.cos(a), 90 + 44 * math.sin(a))], 5, (230, 60, 60))
+    _el(d, 100, 90, 9, 9, CINZA_ESC, 4)
+
+
+def _alto_falante(d, f):
+    _pol(d, [(26, 74), (60, 74), (104, 36), (104, 164), (60, 126), (26, 126)], (70, 76, 92), 7)
+    _pol(d, [(60, 74), (104, 36), (104, 164), (60, 126)], (120, 126, 144))
+    for k in range(3):
+        r = 24 + k * 24 + 10 * ((f * 2) % 1.0)
+        d.arc([(108 - r) * K, (100 - r) * K, (108 + r) * K, (100 + r) * K], -48, 48, fill=TINTA, width=13 * K)
+        d.arc([(108 - r) * K, (100 - r) * K, (108 + r) * K, (100 + r) * K], -48, 48, fill=(64, 156, 255), width=7 * K)
+
+
+def _velocimetro(d, f):
+    _rr(d, 24, 112, 176, 134, 8, (60, 64, 80), 5)
+    d.pieslice([24 * K, 38 * K, 176 * K, 190 * K], 180, 360, fill=TINTA)
+    d.pieslice([32 * K, 46 * K, 168 * K, 182 * K], 180, 360, fill=(250, 250, 252))
+    for ini, fim, cor in ((180, 240, (90, 200, 110)), (240, 300, (255, 196, 40)), (300, 360, (235, 70, 60))):
+        d.arc([44 * K, 58 * K, 156 * K, 170 * K], ini, fim, fill=cor, width=10 * K)
+    a = math.radians(180 + 180 * (0.62 + 0.3 * math.sin(f * 2 * math.pi)))
+    _traco(d, [(100, 114), (100 + 54 * math.cos(a), 114 + 54 * math.sin(a))], 5, (230, 60, 60))
+    _el(d, 100, 114, 10, 10, CINZA_ESC, 4)
+    for k in range(3):                                   # os risquinhos de velocidade
+        y = 150 + k * 14
+        x = 30 + ((f * 3 + k * 0.3) % 1.0) * 30
+        _ln(d, [(x, y), (x + 34, y)], 4, (120, 126, 144))
+
+
+def _sinal(d, f):
+    _traco(d, [(100, 188), (100, 126)], 8, CINZA_ESC)
+    _el(d, 100, 116, 14, 14, (255, 90, 90), 5)
+    acesos = int(f * 4) % 4
+    for k in range(3):
+        r = 34 + k * 26
+        cor = (64, 156, 255) if k < acesos else (186, 204, 230)
+        d.arc([(100 - r) * K, (116 - r) * K, (100 + r) * K, (116 + r) * K], 220, 320, fill=TINTA, width=14 * K)
+        d.arc([(100 - r) * K, (116 - r) * K, (100 + r) * K, (116 + r) * K], 222, 318, fill=cor, width=8 * K)
+
+
+def _dor(d, f):
+    p = 1 + 0.08 * math.sin(f * 4 * math.pi)
+    _pol(d, _estrela_pts(100, 100, 88 * p, 50 * p, 10), (240, 70, 60), 7)
+    _pol(d, _estrela_pts(100, 100, 58 * p, 34 * p, 10), (255, 170, 60))
+    _ln(d, [(86, 62), (110, 94), (90, 106), (118, 140)], 18, TINTA)
+    _ln(d, [(86, 62), (110, 94), (90, 106), (118, 140)], 10, (255, 250, 210))
+
+
+def _zzz(d, f):
+    for k, (x, y, t) in enumerate(((62, 150, 30), (102, 106, 40), (148, 56, 50))):
+        y += 7 * math.sin(f * 2 * math.pi + k)
+        pts = [(x - t / 2, y - t / 2), (x + t / 2, y - t / 2), (x - t / 2, y + t / 2), (x + t / 2, y + t / 2)]
+        _ln(d, pts, 21, TINTA)
+        _ln(d, pts, 12, (150, 176, 255))
+
+
+def _figado(d, f):
+    pts = _curva((24, 100), (40, 50), (110, 50), 10) + _curva((110, 50), (190, 48), (182, 92), 10)[1:] + \
+        _curva((182, 92), (150, 130), (96, 156), 10)[1:] + _curva((96, 156), (40, 170), (24, 100), 10)[1:]
+    _pol(d, pts, (178, 72, 66), 7)
+    _ln(d, _curva((118, 54), (112, 92), (100, 128), 8), 4, (140, 50, 48))
+    _luz(d, 70, 86, 24, 10, 120)
+
+
+def _feijao(cx: float, cy: float, rx: float, ry: float, lado: int) -> list[tuple[float, float]]:
+    pts = []
+    for k in range(48):
+        a = 2 * math.pi * k / 48
+        rel = a if lado > 0 else a - math.pi
+        rel = math.atan2(math.sin(rel), math.cos(rel))
+        dente = 0.4 * math.exp(-(rel / 0.55) ** 2)
+        pts.append((cx + rx * (1 - dente) * math.cos(a), cy + ry * math.sin(a)))
+    return pts
+
+
+def _rim(d, f):
+    for cx, lado in ((62, 1), (138, -1)):
+        _traco(d, [(cx + 20 * lado, 104), (100 - 6 * lado, 180)], 5, (250, 200, 120))
+        _pol(d, _feijao(cx, 92, 40, 60, lado), (196, 76, 84), 7)
+        _luz(d, cx - 14 * lado, 70, 8, 16, 120)
+
+
+def _metal(d, f):
+    for x, y in ((40, 122), (104, 122), (72, 74)):
+        _pol(d, [(x, y + 46), (x + 58, y + 46), (x + 48, y), (x + 10, y)], (196, 204, 218), 6)
+        _pol(d, [(x + 10, y), (x + 48, y), (x + 42, y + 10), (x + 16, y + 10)], (236, 240, 248))
+    b = 30 + (f % 1.0) * 140
+    _ln(d, [(b, 70), (b + 16, 50)], 6, (255, 255, 255, 200))
+
+
+def _oleo(d, f):
+    _el(d, 100, 176, 64, 14, (30, 30, 40), 5)
+    _pol(d, _gota_pts(100, 104, 50, 68), (40, 40, 54), 7)
+    _luz(d, 84, 100, 10, 18, 170)
+    pinga = (f * 1.5) % 1.0
+    _el(d, 100, 150 + pinga * 18, 6, 8, (40, 40, 54))
+
+
+def _carvao(d, f):
+    for cx, cy, r in ((64, 144, 36), (134, 148, 40), (98, 104, 38)):
+        pts = [(cx + r * math.cos(a) * (0.86 + 0.14 * math.sin(a * 3)), cy + r * 0.8 * math.sin(a))
+               for a in (k * 2 * math.pi / 9 for k in range(9))]
+        _pol(d, pts, (48, 48, 58), 6)
+        _luz(d, cx - r * 0.3, cy - r * 0.3, r * 0.25, r * 0.12, 90)
+    brasa = int(140 + 100 * math.sin(f * 2 * math.pi))
+    _ln(d, [(84, 106), (98, 114), (112, 104)], 5, (255, 140, 40, max(0, min(255, brasa))))
+    _ln(d, [(118, 150), (134, 142), (148, 152)], 5, (255, 140, 40, max(0, min(255, brasa))))
+
+
+def _areia(d, f):
+    _pol(d, [(12, 178), (56, 126), (100, 96), (144, 126), (188, 178)], (240, 206, 130), 7)
+    for k in range(16):
+        x, y = 40 + (k * 37) % 120, 130 + (k * 23) % 44
+        _el(d, x, y, 2.6, 2.6, (206, 166, 96))
+    for k in range(6):
+        y = 16 + ((f + k / 6) % 1.0) * 74
+        _el(d, 100 + (k - 2.5) * 5, y, 3, 3, (220, 180, 110))
+
+
+def _vidro(d, f):
+    _pol(d, [(38, 30), (166, 20), (166, 180), (38, 170)], (196, 228, 250, 210), 7)
+    _ln(d, [(60, 64), (90, 42)], 8, (255, 255, 255, 230))
+    _ln(d, [(60, 96), (126, 46)], 6, (255, 255, 255, 190))
+    x = 40 + (f % 1.0) * 120
+    _ln(d, [(x, 160), (x + 30, 120)], 5, (255, 255, 255, 160))
+
+
+def _carne(d, f):
+    pts = [(30, 100), (52, 56), (110, 44), (164, 64), (178, 114), (146, 158), (84, 166), (42, 146)]
+    _pol(d, pts, (250, 226, 214), 7)
+    _pol(d, [(x * 0.86 + 14, y * 0.86 + 14) for x, y in pts], (196, 64, 70))
+    _ln(d, [(58, 112), (80, 98), (94, 122)], 4, (236, 150, 150))
+    _ln(d, [(134, 76), (150, 96)], 4, (236, 150, 150))
+    _el(d, 120, 108, 20, 18, (250, 244, 236), 5)
+    _el(d, 120, 108, 9, 8, (230, 216, 204))
+
+
+def _galaxia(d, f):
+    _el(d, 100, 100, 94, 62, (36, 28, 76), 6)
+    a0 = f * math.pi
+    for braco in range(2):
+        for k in range(26):
+            r = 10 + k * 3.3
+            a = a0 + braco * math.pi + k * 0.25
+            t = max(1.6, 6 - k * 0.16)
+            _el(d, 100 + r * math.cos(a), 100 + r * 0.6 * math.sin(a), t, t,
+                (190, 160, 255) if k % 3 else (255, 255, 255))
+    _el(d, 100, 100, 16, 11, (255, 236, 180), 4)
+
+
+def _buraco_negro(d, f):
+    _el(d, 100, 100, 94, 36, (255, 150, 50), 6)
+    _el(d, 100, 100, 76, 26, (255, 214, 120))
+    _el(d, 100, 100, 50, 50, (10, 8, 16), 6)
+    d.arc([8 * K, 66 * K, 192 * K, 134 * K], 0, 180, fill=(255, 170, 60), width=12 * K)
+    for k in range(6):
+        a = f * 2 * math.pi + k * math.pi / 3
+        x, y = 100 + 84 * math.cos(a), 100 + 30 * math.sin(a)
+        if math.sin(a) > -0.2:
+            _el(d, x, y, 4, 4, (255, 244, 210))
+
+
+def _espelho(d, f):
+    _el(d, 100, 90, 62, 80, (196, 150, 90), 7)
+    _el(d, 100, 90, 50, 68, (196, 226, 246))
+    x = 70 + (f % 1.0) * 50
+    _ln(d, [(x, 70), (x + 22, 46)], 8, (255, 255, 255, 230))
+    _ln(d, [(x - 4, 96), (x + 40, 50)], 5, (255, 255, 255, 170))
+    _traco(d, [(100, 170), (100, 186)], 8, (196, 150, 90))
+    _rr(d, 70, 184, 130, 194, 4, (196, 150, 90), 5)
+
+
+def _mola(d, f):
+    alt = 112 + 30 * math.sin(f * 2 * math.pi)
+    y0 = 176 - alt
+    pts = [(100 + 44 * math.sin(tt * 8 * 2 * math.pi), y0 + alt * tt) for tt in (k / 96 for k in range(97))]
+    _ln(d, pts, 17, TINTA)
+    _ln(d, pts, 9, (186, 192, 206))
+    _rr(d, 44, 176, 156, 192, 4, CINZA_ESC, 5)
+    _rr(d, 54, y0 - 16, 146, y0, 4, (230, 60, 60), 5)
+
+
+def _roda_icone(d, f):
+    _roda(d, 100, 100, 78, f)
+    for k in range(12):                                  # os gomos do pneu
+        a = f * 2 * math.pi + k * math.pi / 6
+        _ln(d, [(100 + 70 * math.cos(a), 100 + 70 * math.sin(a)), (100 + 82 * math.cos(a), 100 + 82 * math.sin(a))],
+            5, (100, 104, 118))
+
+
+def _rosto(tipo: str) -> Callable:
+    cor = {"alegria": (255, 214, 64), "tristeza": (130, 178, 255), "raiva": (244, 96, 76), "medo": (196, 226, 170)}[tipo]
+
+    def desenho(d, f):
+        _el(d, 100, 100, 80, 80, cor, 7)
+        if tipo == "alegria":
+            _olhos(d, 72, 128, 82, 8)
+            d.chord([56 * K, 90 * K, 144 * K, 162 * K], 0, 180, fill=TINTA)
+            d.chord([80 * K, 130 * K, 120 * K, 158 * K], 0, 180, fill=(240, 100, 110))
+            _el(d, 54, 112, 12, 7, (255, 150, 130))
+            _el(d, 146, 112, 12, 7, (255, 150, 130))
+        elif tipo == "tristeza":
+            _olhos(d, 72, 128, 88, 7)
+            _ln(d, [(56, 70), (84, 62)], 7, TINTA)
+            _ln(d, [(144, 70), (116, 62)], 7, TINTA)
+            d.arc([70 * K, 128 * K, 130 * K, 172 * K], 200, 340, fill=TINTA, width=7 * K)
+            cai = (f * 1.4) % 1.0
+            _pol(d, _gota_pts(130, 108 + cai * 40, 8, 14), (70, 150, 255), 3)
+        elif tipo == "raiva":
+            _ln(d, [(54, 64), (88, 80)], 10, TINTA)
+            _ln(d, [(146, 64), (112, 80)], 10, TINTA)
+            _olhos(d, 74, 126, 94, 7)
+            _rr(d, 68, 128, 132, 152, 6, BRANCO, 5)
+            _ln(d, [(84, 128), (84, 152)], 3, TINTA)
+            _ln(d, [(100, 128), (100, 152)], 3, TINTA)
+            _ln(d, [(116, 128), (116, 152)], 3, TINTA)
+            _vapor(d, 34, 52, f)
+            _vapor(d, 166, 52, f)
+        else:                                            # medo
+            _el(d, 72, 88, 15, 19, BRANCO, 4)
+            _el(d, 128, 88, 15, 19, BRANCO, 4)
+            _el(d, 72, 90, 5, 6, TINTA)
+            _el(d, 128, 90, 5, 6, TINTA)
+            _ln(d, [(66, 146), (78, 136), (90, 146), (102, 136), (114, 146), (126, 136), (138, 146)], 6, TINTA)
+            gota = 6 * math.sin(f * 2 * math.pi)
+            _pol(d, _gota_pts(160, 62 + gota, 9, 16), (120, 200, 255), 3)
+    return desenho
+
+
+NOVOS_36: dict[str, tuple[Callable, tuple[str, ...]]] = {
+    "pressao": (_manometro, ("pressao", "pressoes", "pressurizado", "pressurizada", "manometro", "pressure")),
+    "som": (_alto_falante, ("som", "sons", "barulho", "barulhos", "ruido", "ruidos", "alto-falante", "alto falante",
+                            "caixa de som", "eco", "vibracao", "vibracoes", "sound", "noise", "speaker")),
+    "velocidade": (_velocimetro, ("velocidade", "velocidades", "velocimetro", "rapidez", "quilometros por hora",
+                                  "speed")),
+    "sinal": (_sinal, ("sinal", "sinais", "wifi", "wi-fi", "sensor", "sensores", "receptor", "receptores", "signal",
+                       "sensor")),
+    "dor": (_dor, ("dor", "dores", "doi", "doer", "doendo", "dolorido", "dolorida", "pain")),
+    "sono": (_zzz, ("sono", "soneca", "cochilo", "cochilar", "dormindo", "dorme", "cansaco", "cansado", "cansada",
+                    "bocejo", "boceja", "bocejar", "ronco", "ronca", "zzz", "sleep", "tired")),
+    "figado": (_figado, ("figado", "liver")),
+    "rim": (_rim, ("rim", "rins", "kidney", "kidneys")),
+    "metal": (_metal, ("metal", "metais", "ferro", "aco", "aluminio", "cobre", "prata", "iron", "steel")),
+    "oleo": (_oleo, ("oleo", "oleos", "petroleo", "gasolina", "combustivel", "diesel", "gordura", "gorduras", "graxa",
+                     "oil", "fuel")),
+    "carvao": (_carvao, ("carvao", "carvoes", "brasa", "brasas", "coal", "charcoal")),
+    "areia": (_areia, ("areia", "areias", "duna", "dunas", "sand")),
+    "vidro": (_vidro, ("vidro", "vidros", "vidraca", "vitral", "glass")),
+    "carne": (_carne, ("carne", "carnes", "bife", "bifes", "churrasco", "picanha", "proteina", "proteinas", "meat",
+                       "steak")),
+    "galaxia": (_galaxia, ("galaxia", "galaxias", "via lactea", "galaxy", "milky way")),
+    "buraco_negro": (_buraco_negro, ("buraco negro", "buracos negros", "black hole")),
+    "espelho": (_espelho, ("espelho", "espelhos", "mirror")),
+    "mola": (_mola, ("mola", "molas", "elastico", "elasticos", "spring")),
+    "roda": (_roda_icone, ("roda", "rodas", "pneu", "pneus", "wheel", "tire")),
+    "alegria": (_rosto("alegria"), ("alegria", "feliz", "felizes", "felicidade", "contente", "sorriso", "sorrindo",
+                                    "happy", "joy")),
+    "tristeza": (_rosto("tristeza"), ("tristeza", "triste", "tristes", "sad", "sadness")),
+    "raiva": (_rosto("raiva"), ("raiva", "bravo", "brava", "irritado", "irritada", "furioso", "furiosa", "odio",
+                                "angry", "anger")),
+    "medo": (_rosto("medo"), ("medo", "medos", "assustado", "assustada", "susto", "pavor", "panico", "fear", "scared")),
+}
+# 3.6: palavras novas para desenhos que já existiam
+MAIS_36 = {"musculo": ("forca", "forcas"), "termometro": ("calor", "quente", "quentes", "febre"),
+           "neve": ("frio", "fria", "frios", "gelado", "gelada", "congelante"),
+           "nuvem": ("vapor", "vapores", "fumaca", "neblina", "nevoa"),
+           "remedio": ("vitamina", "vitaminas", "capsula", "capsulas", "pilulas"),
+           "lagrima": ("saliva", "baba", "cuspe"), "espirro": ("tosse", "tossir", "tossindo"),
+           "sacola": ("loja", "lojas"), "cerebro": ("pensamento", "pensamentos")}
+TIRAR_36 = {"orelha": ("barulho",)}
+
+
 NOVOS: dict[str, tuple[Callable, tuple[str, ...]]] = {
     # comida e cozinha
     "cebola": (_cebola, ("cebola", "cebolas", "alho", "onion", "garlic")),
@@ -1766,10 +2048,13 @@ def registrar() -> None:
     for nome, mais in MAIS.items():
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
-    for nome, (fn, palavras) in NOVOS.items():
+    for nome, mais in MAIS_36.items():                  # 3.6
+        if nome in FC.ICONES_SIN:
+            FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
+    for nome, (fn, palavras) in list(NOVOS.items()) + list(NOVOS_36.items()):
         FC.DESENHOS[nome] = fn
         FC.ICONES_SIN[nome] = tuple(dict.fromkeys(palavras))
-    for nome, tirar in TIRAR.items():
+    for nome, tirar in list(TIRAR.items()) + list(TIRAR_36.items()):
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(s for s in FC.ICONES_SIN[nome] if s not in tirar)
     for k, v in CENARIO_NOVO.items():
@@ -1800,7 +2085,8 @@ NOME_BONITO = {"coracao": "coração", "cerebro": "cérebro", "pulmao": "pulmão
                "mao": "mão", "camera": "câmera", "violao": "violão", "balao": "balão", "fabrica": "fábrica",
                "laptop": "notebook", "dinossauro": "dinossauro", "ursinho": "ursinho de pelúcia",
                "nota": "nota musical", "retrato": "porta-retrato", "pilha": "bateria", "arvore": "árvore",
-               "passaro": "pássaro", "predio": "prédio"}
+               "passaro": "pássaro", "predio": "prédio", "pressao": "pressão", "figado": "fígado", "oleo": "óleo",
+               "carvao": "carvão", "galaxia": "galáxia", "buraco_negro": "buraco negro"}
 NAO_LISTAR = {"check", "xis", "interrogacao", "exclamacao", "alerta"}
 
 
@@ -1812,11 +2098,14 @@ def nomes_para_ia(sem: set | frozenset = frozenset()) -> str:
 
 # 3.5: o que a Fábrica acrescenta no fim dos pedidos (as cenas com mais coisas desenhadas)
 REGRAS_IMAGENS = """
-IMAGENS DAS CENAS (3.5 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre a linha "> cena:")
+IMAGENS DAS CENAS (3.6 — a Fábrica acrescentou; vale mais do que o que estiver escrito acima sobre a linha "> cena:")
 - Em cada "> cena:", escreva o lugar e de 3 a 5 coisas concretas que aparecem, separadas por ";", cada uma com o
   que ela faz ("> cena: cozinha; cebola cortada; faca; gás sobe como nuvem; olho lacrimeja").
 - Lugares prontos: espaço, noite, céu, mar, cidade, natureza, gelo, calor, laboratório, cozinha, corpo (por
   dentro: vasos e sangue) e quarto (dentro de casa).
+- Quando uma coisa leva a outra, ligue com seta: "> cena: cozinha; cebola -> gás -> olho" (vira uma seta animada
+  entre os desenhos) e, na fala, use o verbo que mostra o caminho ("a cebola solta um gás que sobe até o olho").
+- Cada coisa aparece com o nome embaixo do desenho, com a palavra que você usar na cena: use a palavra simples.
 - Prefira as coisas que já têm desenho pronto (cada uma vira uma figura animada na cena):
 [LISTA]
 """

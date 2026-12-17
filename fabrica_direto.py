@@ -30,17 +30,39 @@ import fabrica as F
 _CACHE: dict[str, Any] = {"mt": None, "v": True}
 
 
+def _ler(cfg: Any) -> tuple[bool, str]:
+    """(direto, começo) do config: o passado ou o config.ini (guardado até o arquivo mudar)."""
+    if cfg is not None:
+        return cfg.b("roteiro", "direto", True), cfg.s("roteiro", "comeco", "explicando")
+    mt = F.CONFIG_ARQ.stat().st_mtime if F.CONFIG_ARQ.exists() else 0.0
+    if _CACHE["mt"] != mt:
+        c = F.carregar_cfg()
+        _CACHE.update(mt=mt, v=c.b("roteiro", "direto", True), c=c.s("roteiro", "comeco", "explicando"))
+    return bool(_CACHE["v"]), str(_CACHE.get("c", "explicando"))
+
+
 def ligado(cfg: Any = None) -> bool:
-    """[roteiro] direto (padrão: sim). Sem cfg, lê o config.ini (guardado até o arquivo mudar)."""
+    """[roteiro] direto (padrão: sim). Sem cfg, lê o config.ini (guardado até o arquivo mudar).
+    3.6: o começo "explicando" (sem gancho nenhum) também deixa o título e o começo diretos."""
     try:
-        if cfg is not None:
-            return cfg.b("roteiro", "direto", True)
-        mt = F.CONFIG_ARQ.stat().st_mtime if F.CONFIG_ARQ.exists() else 0.0
-        if _CACHE["mt"] != mt:
-            _CACHE.update(mt=mt, v=F.carregar_cfg().b("roteiro", "direto", True))
-        return bool(_CACHE["v"])
+        direto, com = _ler(cfg)
+        return direto or _sem(com).startswith("explic")
     except Exception:  # noqa: BLE001 — na dúvida, o jeito novo
         return True
+
+
+def comeco(cfg: Any = None) -> str:
+    """3.6: [roteiro] comeco — "explicando" (padrão: já começa explicando, sem gancho; o tema fica claro aos poucos
+    e a última fala recapitula com o tema do vídeo) ou "gancho" (a pergunta do título logo na 1ª fala)."""
+    try:
+        return "gancho" if _sem(_ler(cfg)[1]).startswith("ganch") else "explicando"
+    except Exception:  # noqa: BLE001
+        return "explicando"
+
+
+def explicando(cfg: Any = None, modo: str = "") -> bool:
+    """3.6: o vídeo começa explicando (sem gancho)? Nunca nas Histórias (a história tem o começo dela)."""
+    return comeco(cfg) == "explicando" and not F.e_historia(modo)
 
 
 # ---------------------------------------------------------------- palavras
@@ -232,8 +254,44 @@ PRIMEIRA_HISTORIA = ("A 1ª frase já conta quem é o personagem e o que ele que
                      "frase de efeito\n  antes e sem dois pontos.")
 
 
-def regras(modo: str = "") -> str:
+# 3.6: o começo sem gancho (já explicando) e a recapitulação no fim
+PRIMEIRA_EXPLICANDO = (
+    "COMEÇO SEM GANCHO: a 1ª fala já começa EXPLICANDO, com um fato concreto ou uma cena do dia a dia que faz parte\n"
+    "  da resposta (\"Quando você corta uma cebola, ela solta um gás que sobe até o seu olho.\"). Nada de pergunta,\n"
+    "  de anunciar o tema, de \"Olá\", de \"neste vídeo\", de \"Você sabia\" nem de dois pontos. NÃO comece dizendo o\n"
+    "  título: quem assiste vai percebendo do que se trata a cada fala (se o exemplo de roteiro acima começa com a\n"
+    "  pergunta, NÃO copie esse começo).")
+SEGUNDA_EXPLICANDO = (
+    "Cada fala acrescenta um pedaço novo da explicação, em ordem, e o assunto vai ficando claro aos poucos; nada\n"
+    "  de suspense vazio nem promessa (\"você não vai acreditar\").")
+RECAPITULACAO = (
+    "RECAPITULAÇÃO NO FIM: a última fala do roteiro (o pedido de seguir a Fábrica põe sozinha) começa com\n"
+    "  \"Então\" e diz o tema do vídeo com todas as letras (a pergunta do título) junto com a resposta em uma frase\n"
+    "  curta (\"Então, por que a cebola faz chorar? Porque o gás dela vira um ácido fraquinho quando encosta no seu\n"
+    "  olho.\").")
+POST_EXPLICANDO = ("No POST: GANCHO = a pergunta do título (para a legenda do post) e TITULOS = 3 títulos diretos, nas "
+                   "mesmas regras do TITULO.")
+
+
+def regras(modo: str = "", cfg: Any = None) -> str:
+    if explicando(cfg, modo):                    # 3.6: já começa explicando e recapitula no fim
+        txt = REGRAS.replace("[PRIMEIRA]", PRIMEIRA_EXPLICANDO)
+        txt = txt.replace('- A 2ª fala já começa a responder ou a contar (nos vídeos com os apresentadores, logo depois da '
+                          'apresentação que a\n  Fábrica põe sozinha): nada de suspense nem promessa antes.',
+                          "- " + SEGUNDA_EXPLICANDO + "\n- " + RECAPITULACAO)
+        txt = txt.replace("- No POST: GANCHO = a 1ª fala (sem os asteriscos) e TITULOS = 3 títulos diretos, nas mesmas "
+                          "regras do TITULO.", "- " + POST_EXPLICANDO)
+        return txt.replace("REGRAS DO COMEÇO E DO TÍTULO (3.4.2 —", "REGRAS DO COMEÇO E DO TÍTULO (3.6 —")
     return REGRAS.replace("[PRIMEIRA]", PRIMEIRA_HISTORIA if F.e_historia(modo) else PRIMEIRA_FALA)
+
+
+def tem_recapitulacao(texto_fim: str, titulo: str) -> bool:
+    """3.6: a fala do fim diz o tema do vídeo (metade das palavras fortes do título)?"""
+    pal_t = set(_fortes(titulo))
+    if not pal_t:
+        return True
+    pal_f = set(_fortes(texto_fim, sem_efeito=False))
+    return sum(1 for w in pal_t if any(_mesma_raiz(w, x) for x in pal_f)) / len(pal_t) >= 0.5
 
 
 # (como está no pedido padrão, como fica com o começo direto). Só troca o que estiver igual ao padrão: um pedido
@@ -504,7 +562,7 @@ def arrumar_texto(texto: str, cfg: Any = None, usar_ia: bool | None = None, fala
         resto = resto_direto(nova_fala, novo_tit, nomes if r is not None else None)
         if resto:
             nova_fala = _marcar_chave(resto, fala)
-        elif sep and _PERGUNTA.match(novo_tit or ""):
+        elif sep and _PERGUNTA.match(novo_tit or "") and not explicando(cfg, getattr(r, "modo", "")):
             nova_fala = _marcar_chave(novo_tit, fala)          # a pergunta do título, dita direto
         elif sep:
             nova_fala = _marcar_chave(_maiuscula_inicial(sep[1]), fala)
@@ -515,8 +573,13 @@ def arrumar_texto(texto: str, cfg: Any = None, usar_ia: bool | None = None, fala
     if fala and nova_fala and nova_fala != fala and i_fala is not None:
         linhas[i_fala] = f"{pref}{nova_fala}"
         avisos.append(f"1ª fala direta: \"{fala.replace('*', '')}\" -> \"{nova_fala.replace('*', '')}\"")
-        if i_ganc is not None:
+        if i_ganc is not None and not explicando(cfg, getattr(r, "modo", "")):
             linhas[i_ganc] = "GANCHO: " + nova_fala.replace("*", "")
+    if i_ganc is not None and explicando(cfg, getattr(r, "modo", "")) and novo_tit:
+        g = _valor(linhas[i_ganc])                    # 3.6: começando explicando, o GANCHO do post é o título direto
+        if g and tem_prefixo(g) and g != novo_tit:
+            linhas[i_ganc] = "GANCHO: " + novo_tit
+            avisos.append(f"gancho do post direto: \"{g}\" -> \"{novo_tit}\"")
     if not avisos:
         return texto, []
     linhas.insert(i_tit + 1, "// revisão: 3.4.2 — título e começo diretos (sem gancho)")

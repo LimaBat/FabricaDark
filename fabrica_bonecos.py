@@ -390,7 +390,9 @@ def renderizar(c: Any, n: int, ca: FA.Ctx, saida: Path, efeitos_vf: str, trab: P
     if getattr(c, "hud", None):                                  # 3.3: o relógio, os passos, a placa e o placar
         import fabrica_formatos as FFMT
         quadros = FFMT.com_hud(quadros, c, ca, n)
-    if getattr(ca, "titulo", "") and c.inicio < getattr(ca, "dur_titulo", 0.0):     # 2.2: o título do começo
+    if getattr(ca, "titulo", "") and getattr(ca, "titulo_recap", False):  # 3.6: o título na recapitulação
+        quadros = _com_titulo(quadros, 0.0, ca.fps, ca, dupla)
+    elif getattr(ca, "titulo", "") and c.inicio < getattr(ca, "dur_titulo", 0.0):     # 2.2: o título do começo
         quadros = _com_titulo(quadros, c.inicio, ca.fps, ca, dupla)
     if c.anim == "boneco" and getattr(ca, "close_reacao", True) and fala:   # 3.3: close de reação (item 27)
         quadros = com_close_reacao(quadros, c, ca, dupla, fala,

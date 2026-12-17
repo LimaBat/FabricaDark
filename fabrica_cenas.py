@@ -218,6 +218,7 @@ class Item:
     icone: str
     acao: str = "entrar"
     qtd: int = 1
+    rotulo: str = ""                                # 3.6: a palavra da fala/cena, escrita embaixo do desenho
 
 
 @dataclass
@@ -291,7 +292,75 @@ def interpretar(spec: str, fala: str = "", expr: str = "", texto: str = "") -> C
     cena.itens2 = cena.itens[MAX_ITENS:MAX_ITENS * 2]        # 3.3: o que não cabe vai para a 2ª composição
     cena.itens = cena.itens[:MAX_ITENS]
     cena.setas = [(a, b) for a, b in cena.setas if a < len(cena.itens) and b < len(cena.itens)]
+    rotular(cena, spec, fala)                                # 3.6: o nome de cada coisa embaixo do desenho
     return cena
+
+
+# ====================================================================== 3.6: nomes e setas que explicam
+ROTULOS = [True]                    # [cenas] nomes_nos_desenhos (o motor liga/desliga antes de desenhar)
+_SEM_ROTULO = {"pessoa", "multidao", "interrogacao", "exclamacao", "check", "xis", "alerta"}
+_PROPRIOS = {"terra", "sol", "lua"}
+
+
+def _rotulo(icone: str, *textos: str) -> str:
+    """A palavra que o texto usou para este desenho ("gás" para a nuvem, "lágrima" para a gota), como foi escrita."""
+    base = icone.replace("_", " ")                    # o próprio nome (e o plural) vem antes: "lágrimas", não "lacrimais"
+    sins = sorted({sn for sn, c in _T_ICONES if c == icone},
+                  key=lambda x: (x not in (base, base + "s", base + "es"), -len(x.split()), -len(x)))
+    for tx in textos:
+        if not tx:
+            continue
+        ws = re.findall(r"[0-9A-Za-zÀ-ÿ-]+", tx.replace("*", ""))
+        norm = [re.sub(r"[^a-z0-9-]+", "", _sa(w)) for w in ws]
+        for sn in sins:
+            partes = sn.split()
+            n = len(partes)
+            for i in range(len(norm) - n + 1):
+                if norm[i:i + n] == partes:
+                    pal = " ".join(ws[i:i + n])
+                    if pal.isupper() and len(pal) > 1:            # "PRESSÃO" -> "pressão"
+                        pal = pal.lower()
+                    if icone in _PROPRIOS:                        # a Terra, o Sol, a Lua
+                        pal = pal[:1].upper() + pal[1:]
+                    elif i == 0:                                  # 1ª palavra da frase: minúscula
+                        pal = pal[:1].lower() + pal[1:]
+                    return pal if len(pal) <= 16 else ""
+    return ""
+
+
+def rotular(cena: "Cena2D", *textos: str) -> None:
+    for it in list(cena.itens) + list(cena.itens2):
+        if not it.rotulo and it.icone not in _SEM_ROTULO:
+            it.rotulo = _rotulo(it.icone, *textos)
+
+
+# a fala liga duas coisas com um verbo de causa ("o gás SOBE até o olho", "a cebola SOLTA um gás"): uma seta
+_CAUSA = re.compile(r"\b(vira|viram|virar|vai|vao|ir|sobe|sobem|subir|desce|descem|descer|chega|chegam|chegar|"
+                    r"entra|entram|entrar|passa|passam|passar|leva|levam|levar|empurra|empurram|puxa|puxam|solta|"
+                    r"soltam|soltar|libera|liberam|causa|causam|gera|geram|produz|produzem|forma|formam|transforma|"
+                    r"transformam|manda|mandam|joga|jogam|corre|correm|escorre|escorrem|cai|caem|atinge|atingem|"
+                    r"bate|batem|esquenta|esquentam|derrete|derretem|ate|para o|para a|pro|pra)\b")
+
+
+def setas_da_fala(cena: "Cena2D", fala: str, maximo: int = 2) -> None:
+    """3.6: quando a fala diz que uma coisa leva a outra, uma seta liga os dois desenhos (só se a cena não tem setas
+    e só entre os desenhos da 1ª composição)."""
+    if cena.setas or len(cena.itens) < 2 or not fala:
+        return
+    t = " " + re.sub(r"([?!])", r" \1 ", re.sub(r"[^a-z0-9?!\- ]+", " ", _sa(fala))) + " "
+    onde: dict[str, int] = {}
+    for pos, ic in _achar(fala, _T_ICONES):
+        onde.setdefault("pessoa" if ic == "multidao" else ic, pos)
+    idx = {it.icone: i for i, it in enumerate(cena.itens)}
+    ordem = sorted((p, ic) for ic, p in onde.items() if ic in idx and ic not in _SEM_ROTULO)
+    for (pa, a), (pb, b) in zip(ordem, ordem[1:]):
+        meio = t[pa:pb]
+        if pb - pa > 70 or re.search(r"[.!?;]", meio[1:]):
+            continue
+        if _CAUSA.search(meio):
+            cena.setas.append((idx[a], idx[b]))
+            if len(cena.setas) >= maximo:
+                break
 
 
 def completar(cena: Cena2D, fala: str, maximo: int = MAX_ITENS) -> Cena2D:
@@ -327,6 +396,8 @@ def completar(cena: Cena2D, fala: str, maximo: int = MAX_ITENS) -> Cena2D:
             break
     junto = cena.itens + auto.itens                           # 3.3: mais de 4 coisas: a cena troca de composição
     cena.itens, cena.itens2 = junto[:maximo], (cena.itens2 + junto[maximo:])[:maximo]
+    rotular(cena, fala)                                       # 3.6: os nomes e as setas de causa e efeito
+    setas_da_fala(cena, fala)
     return cena
 
 
@@ -356,6 +427,7 @@ def da_fala(fala: str, expr: str = "") -> Cena2D:
         sinal = {"surpreso": "exclamacao", "assustado": "alerta", "pensativo": "interrogacao", "confuso": "interrogacao",
                  "feliz": "estrela", "rindo": "estrela", "triste": "nuvem", "bravo": "explosao"}.get(expr, "lampada")
         cena.itens = [Item(sinal, "pulsar")]
+    rotular(cena, fala)                                       # 3.6: o nome embaixo de cada desenho
     return cena
 
 
@@ -1957,6 +2029,8 @@ class Painel:
             if a in getattr(self, "gruda", set()):
                 continue                              # 3.3: o raio já encosta na casa: a seta sobra
             self._seta(im, a, b, t)
+        if self.p.cheia and ROTULOS[0]:              # 3.6: o nome de cada coisa embaixo do desenho (por cima das setas)
+            self._rotulos(im, t)
         self._desenhar_particulas(im, t)
         if self.cena.cenario == "mar":            # a onda da frente passa na frente dos ícones (eles "boiam")
             _frente_mar(im, t, self.p)
@@ -1969,6 +2043,36 @@ class Painel:
                 cy = PH - 18 - self.etiqueta.height / 2
                 im.paste(et, (int(PW / 2 - et.width / 2), int(cy - et.height / 2)), et)
         return im
+
+    def _rotulos(self, im: Image.Image, t: float) -> None:
+        """3.6: uma plaquinha com o nome (a palavra da fala) embaixo de cada desenho, entrando junto com ele."""
+        d = ImageDraw.Draw(im, "RGBA")
+        for i, it in enumerate(self.cena.itens):
+            txt = (getattr(it, "rotulo", "") or "").strip()
+            if not txt or it.icone in _SEM_ROTULO or it.acao == "orbitar" or i in getattr(self, "gruda", set()) \
+                    or i >= len(self.pos):
+                continue
+            t0 = self.t_item[i] if i < len(self.t_item) else 0.0
+            k = min(1.0, (t - t0 - 0.3) / 0.3) if self.entrada else 1.0
+            if k <= 0:
+                continue
+            if it.acao in ("sumir", "explodir", "apagar") and t > self._momento(it.acao, i) + 0.15:
+                continue
+            x, y, tam = self.pos[i]
+            fz = max(int(22 * self.p.k), min(int(46 * self.p.k), int(tam * 0.17)))
+            f = _fonte_cache(str(_FONTE_ICONE[0] or ""), fz)
+            w = d.textlength(txt, font=f)
+            pad_x, pad_y = fz * 0.45, fz * 0.22
+            cx = min(max(x, w / 2 + pad_x + 8), im.width - w / 2 - pad_x - 8)
+            alt_r = fz + 2 * pad_y
+            topo = y + tam * 0.5 + fz * 0.2
+            if topo + alt_r > im.height * 0.62:          # embaixo fica a legenda e o nome de quem fala: vai em cima
+                topo = max(8, y - tam * 0.5 - fz * 0.3 - alt_r)
+            a = int(225 * k)
+            d.rounded_rectangle([cx - w / 2 - pad_x, topo, cx + w / 2 + pad_x, topo + fz + 2 * pad_y],
+                                radius=int(fz * 0.5), fill=(22, 18, 38, a), outline=(255, 255, 255, int(a * 0.5)),
+                                width=max(2, int(fz * 0.06)))
+            d.text((cx, topo + pad_y + fz * 0.5), txt, font=f, fill=(255, 255, 255, int(255 * k)), anchor="mm")
 
     def _numeros_passos(self, im: Image.Image, t: float) -> None:
         ordem = sorted(range(len(self.cena.itens)), key=lambda i: self.t_item[i] if i < len(self.t_item) else i)

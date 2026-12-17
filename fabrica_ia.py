@@ -704,6 +704,14 @@ def preparar_roteiro(texto: str, t: dict | None, origem: str, notas: list[str] |
             avisos += av_dir
     except Exception as e:  # noqa: BLE001 — sem isso, o roteiro sai como a IA escreveu
         F.registrar_falha("começo direto", e)
+    try:                                                 # 3.6: as falas com termo técnico ficam simples
+        import fabrica_simples as FS
+        texto2, av_s = FS.simplificar_texto(texto)
+        if av_s:
+            texto = texto2.replace(FS.MARCA + "\n", "")
+            avisos += av_s
+    except Exception as e:  # noqa: BLE001 — sem isso, as falas ficam como a IA escreveu
+        F.registrar_falha("linguagem simples", e)
     ULTIMA_REVISAO[:] = avisos
     if avisos:                     # o que a revisão automática mexeu fica anotado no próprio roteiro
         linhas = texto.split("\n")
@@ -1429,7 +1437,12 @@ def prompt_gancho_curto(roteiro: str, n: int) -> str:
 
 
 def _gancho_curto(texto: str, cfg: F.Cfg, avisa: Any) -> str:
-    """3.3 (item 43): gancho comprido (mais de 12 palavras) passava sem correção: a IA encurta só ele."""
+    """3.3 (item 43): gancho comprido (mais de 12 palavras) passava sem correção: a IA encurta só ele.
+    3.6: no começo sem gancho (já explicando), a 1ª fala é explicação: fica como a IA escreveu."""
+    import fabrica_direto as FD
+    m_ = re.search(r"^\s*MODO\s*:\s*(\S+)", F.extrair_roteiro_ia(texto), re.I | re.M)
+    if FD.explicando(cfg, m_.group(1) if m_ else ""):
+        return texto
     n = palavras_do_gancho(texto)
     if n <= GANCHO_MAX:
         return texto
@@ -1553,7 +1566,11 @@ def pedido_com_base(tema: str, base: str, modo: str, cfg: F.Cfg, acao: str = "ba
     if acao == "melhorar" and base.strip():
         bloco = BLOCO_MELHORAR
         import fabrica_direto as FD
-        if FD.ligado(cfg):                   # 3.4.2: melhorar também tira o gancho
+        if FD.explicando(cfg, modo):          # 3.6: começa explicando e recapitula no fim
+            bloco = bloco.replace("(gancho com duas palavras fortes, pequenas",
+                                  "(sem gancho: a 1ª fala já explica, sem pergunta e sem anunciar o tema; a última "
+                                  "fala recapitula com o tema do vídeo; pequenas")
+        elif FD.ligado(cfg):                 # 3.4.2: melhorar também tira o gancho
             bloco = bloco.replace("(gancho com duas palavras fortes, pequenas",
                                   "(começo direto: a 1ª fala é o título, sem gancho nem dois pontos; pequenas")
         return pedido + bloco.replace("{texto}", F.normalizar_linhas(base).strip()[:9000])

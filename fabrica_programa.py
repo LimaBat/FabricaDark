@@ -257,15 +257,47 @@ def preparar_roteiro(r: Any, cfg: Any) -> list[str]:
         n = sem_memes(r)
         if n:
             avisos.append(f"{n} meme(s) saíram do vídeo (os que tinham fala viraram reação no laboratório)")
+    import fabrica_direto as FD
+    explicando = FD.explicando(cfg, r.modo)         # 3.6: sem gancho (a recapitulação é feita em produzir)
     if not F.tem_elenco(r.modo):     # Curiosidades com uma cena do elenco: o narrador continua
         return avisos
     if cfg.b("elenco", "so_apresentadores", True):
         n = sem_narrador(r)
         if n:
             avisos.append(f"{n} fala(s) sem dono foram para os apresentadores (as explicações, para a lousa)")
-    if garantir_gancho(r, cfg):
+    if not explicando and garantir_gancho(r, cfg):
         avisos.append("a 1ª fala agora começa pelo título do vídeo")
     return avisos
+
+
+def cena_da_recapitulacao(r: Any) -> Any:
+    """3.6: a última cena com explicação (sem contar a apresentação e o pedido de seguir)."""
+    for c in reversed(r.cenas or []):
+        if getattr(c, "apresentacao", False) or getattr(c, "pedido", False) or not (c.texto or "").strip():
+            continue
+        return c
+    return None
+
+
+def garantir_recapitulacao(r: Any, cfg: Any = None) -> bool:
+    """3.6: no começo sem gancho, a última fala diz o tema do vídeo (a pergunta do título) com a resposta. Se a IA
+    não fez isso, a pergunta do título entra na frente da última fala ("Então, por que...? <a última fala>").
+    A cena da recapitulação fica marcada: o título aparece desenhado nela."""
+    import fabrica_direto as FD
+    c = cena_da_recapitulacao(r)
+    if c is None:
+        return False
+    c.recapitulacao = True
+    tit = re.sub(r"\s+", " ", re.sub(r"[*_]", "", r.titulo or "")).strip()
+    if not tit or FD.tem_recapitulacao(c.texto or "", tit) or not tit.endswith("?") or len(r.cenas) < 3:
+        return False
+    import fabrica as F
+    if F.achar_narracao_propria(r):                 # narração gravada: a fala é a do áudio
+        return False
+    pergunta = tit[0].lower() + tit[1:] if tit[:1].isupper() and not tit.split()[0].isupper() else tit
+    resto = re.sub(r"^(?i:\s*(ent[aã]o|resumindo|resumo)\s*[:,!]?\s*)", "", c.texto.strip())
+    c.texto = f"Então, {pergunta} {resto[:1].upper() + resto[1:]}".strip()
+    return True
 
 
 def adicionar_pedido_seguir(r: Any, cfg: Any) -> bool:
@@ -295,10 +327,15 @@ def preparar_abertura(r: Any, cfg: Any) -> int:
             novas.append(F.Cena(num=0, midia=f"lab: {q} {EXPR_APRESENTA.get(q, 'feliz')}", texto=texto, falante=q,
                                 apresentacao=True))
     lousa = lousa_ligada(cfg)
+    import fabrica_direto as FD
+    explicando = FD.explicando(cfg, r.modo)          # 3.6: a 1ª fala já explica: ela fica com o desenho dela
     if lousa:
-        if not _e_laboratorio(gancho.midia):        # a abertura acontece no laboratório, com a lousa à vista
-            gancho.midia = f"lab: {a}" if gancho.falante in dupla else "lab:"
-        gancho.lousa_abertura = True
+        if not explicando:
+            if not _e_laboratorio(gancho.midia):    # a abertura acontece no laboratório, com a lousa à vista
+                gancho.midia = f"lab: {a}" if gancho.falante in dupla else "lab:"
+            gancho.lousa_abertura = True
+        elif _e_laboratorio(gancho.midia):
+            gancho.lousa_abertura = True
         for c in novas:
             c.lousa_abertura = True
     if novas:

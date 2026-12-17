@@ -19,6 +19,36 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
 
+NOVO NA 3.6 (começo sem gancho, palavras simples e desenhos que explicam)
+  COMEÇO DO VÍDEO (Ajustes › Geral › Postagem e começo)
+  - "Já começa explicando" (o padrão agora): sem gancho. A 1ª fala já explica um pedaço do assunto
+    (um fato concreto ou uma cena do dia a dia), quem assiste vai percebendo do que se trata a cada
+    fala e a última fala recapitula com o tema do vídeo ("Então, por que a cebola faz chorar? ...").
+    Se a IA esquecer a recapitulação, a Fábrica põe a pergunta do título na frente da última fala.
+  - Nesse jeito o título não aparece no começo (nem na lousa da abertura nem no close do começo): ele
+    aparece desenhado na hora da recapitulação, no fim.
+  - "Com gancho": o jeito da 3.4.2 (a pergunta do título logo na 1ª fala). Troque quando quiser.
+  - Vale para E se...?, Ciência e Fatos. As Histórias continuam com o começo delas.
+
+  EXPLICAÇÕES COM PALAVRAS SIMPLES (Ajustes › Geral, ligado)
+  - A IA recebe a regra de explicar como para um amigo de 12 anos: "membros inferiores" vira "pernas",
+    "débito cardíaco" vira "o tanto de sangue que o coração bombeia", nada de mmHg ou mL.
+  - Depois que a IA escreve, as falas que ainda têm termo técnico sem explicação são reescritas (só
+    elas, numa chamada só da IA; as cenas, quem fala e o POST não mudam). Os roteiros da IA que já
+    estão na pasta também ficam simples na hora de gerar o vídeo. Roteiro escrito por você fica como
+    está.
+
+  DESENHOS QUE EXPLICAM (E SE...? E CIÊNCIA)
+  - Cada desenho ganha uma plaquinha com o nome dele, com a palavra da fala ("gás", "lágrimas",
+    "pressão"). Ajustes › E se...? (ou Ciência) › Cenas e experimentos › "Nome embaixo de cada desenho".
+  - Quando a fala diz que uma coisa leva a outra ("a cebola solta um gás que sobe até o olho"), uma
+    seta animada liga os dois desenhos.
+  - 23 desenhos novos para o que mais se explica: pressão, som, velocidade, sinal (sensores), dor,
+    sono, fígado, rim, metal, óleo, carvão, areia, vidro, carne, galáxia, buraco negro, espelho, mola,
+    roda e as emoções (alegria, tristeza, raiva e medo). Agora são 224. "Força", "calor", "frio",
+    "vapor", "fumaça", "vitamina" e "tosse" também viram desenho.
+  - A IA aprende a ligar as coisas com seta na linha "> cena:" ("cebola -> gás -> olho").
+
 NOVO NA 3.5 (animações mais cheias, capas novas e a prévia das Histórias)
   MAIS DESENHOS NAS CENAS (E SE...?, CIÊNCIA E HISTÓRIAS)
   - A biblioteca de desenhos passou de uns 70 para 201: comida (cebola, pimenta, pão, bolo,

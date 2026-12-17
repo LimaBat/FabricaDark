@@ -494,6 +494,7 @@ CAMPOS_CONFIG = [   # (seção, chave) que a página de Ajustes pode ler e grava
     ("nuvem", "ligada"), ("nuvem", "videos"),                                                    # 3.4 (item 13)
     ("atualizar", "avisar"),                                                                     # 3.4.1
     ("roteiro", "direto"), ("modos", "preset_ciencia"), ("modos", "preset_historias"),             # 3.4.2
+    ("roteiro", "comeco"), ("roteiro", "linguagem_simples"), ("elenco", "nomes_nos_desenhos"),       # 3.6
     ("modos", "musica_ciencia"),
     ("modos", "musica_historias"), ("historias", "velocidade_voz"), ("postagem", "grade_historias"),   # 3.3 (42)
     ("imagens", "trocar_imagem_a_cada"), ("imagens", "modo_imagem"), ("imagens", "modo_video"),

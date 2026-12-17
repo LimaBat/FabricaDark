@@ -276,14 +276,24 @@ def analisar(texto: str, cfg: F.Cfg | None = None, nome: str = "roteiro") -> dic
     gancho = (r.cenas[0].texto or "").replace("*", "") if r.cenas else ""
     n_g = _pal(gancho)
 
-    # 1. gancho curto e com curiosidade
-    item("gancho_curto", 0 < n_g <= 12 or None if 12 < n_g <= 16 else 0 < n_g <= 12, 15,
-         f"Gancho com {n_g} palavras" + (" (ótimo)" if 0 < n_g <= 12 else ""),
-         "Corte a primeira frase para até 12 palavras: no Shorts a pessoa decide nos 2 primeiros segundos "
-         "se fica (é o \"viu x passou\" do YouTube Studio).")
+    import fabrica_direto as FD
+    explicando = FD.explicando(cfg, r.modo)          # 3.6: sem gancho, já começa explicando
+    # 1. gancho curto e com curiosidade (3.6: no começo explicando, a 1ª fala já explica, sem pergunta)
+    if explicando:
+        pergunta = "?" in gancho
+        item("comeco_explicando", not pergunta and 0 < n_g <= 22, 15,
+             "Começa explicando, sem gancho" if not pergunta else "A 1ª fala é uma pergunta (parece gancho)",
+             "No começo sem gancho, a 1ª fala já explica um pedaço do assunto, com um fato concreto, sem pergunta "
+             "e sem anunciar o tema (Ajustes > Geral > Começo do vídeo).")
+    else:
+        item("gancho_curto", 0 < n_g <= 12 or None if 12 < n_g <= 16 else 0 < n_g <= 12, 15,
+             f"Gancho com {n_g} palavras" + (" (ótimo)" if 0 < n_g <= 12 else ""),
+             "Corte a primeira frase para até 12 palavras: no Shorts a pessoa decide nos 2 primeiros segundos "
+             "se fica (é o \"viu x passou\" do YouTube Studio).")
     tem_curiosidade = bool(_CURIOSIDADE.search(gancho) or re.search(r"\d", gancho)
                            or any(w[:1].isupper() for w in gancho.split()[1:]))
-    item("gancho_curioso", tem_curiosidade, 10, "Gancho abre uma curiosidade",
+    item("gancho_curioso", tem_curiosidade, 10,
+         "Começo com um fato concreto" if explicando else "Gancho abre uma curiosidade",
          "Comece pelo fato mais estranho, com nome, número ou lugar (\"Em 1999, a loja mais famosa de "
          "São Paulo faliu…\"). Nada de introdução.")
     # 2. primeira imagem forte
@@ -389,17 +399,25 @@ def analisar(texto: str, cfg: F.Cfg | None = None, nome: str = "roteiro") -> dic
 
     # ---- 3.3: as regras do guia e do Celtic que dá para medir
     import fabrica_programa as FP
+    if r.cenas and explicando:                      # 3.6: a recapitulação no fim diz o tema do vídeo
+        c_rec = FP.cena_da_recapitulacao(r)
+        rec = c_rec is not None and FD.tem_recapitulacao(c_rec.texto or "", r.titulo or "")
+        item("recapitulacao", rec, 10, "A última fala recapitula com o tema do vídeo" if rec
+             else "Falta a recapitulação com o tema no fim",
+             "Termine com \"Então, <a pergunta do título>? <a resposta numa frase>\": quem assistiu sai sabendo do que "
+             "era o vídeo (a Fábrica põe a pergunta na frente da última fala se faltar).")
     if r.cenas:
-        fortes = FP.duas_fortes(gancho)
-        item("duas_fortes", fortes, 10, "Começa com duas palavras fortes" if fortes else "Começo com palavra fraca",
-             "As duas primeiras palavras faladas levam o assunto e o impacto (\"Smog tóxico...\", \"Terra parada: e se "
-             "ela parasse?\"). Nada de \"Você sabia\", \"Olha\", \"Hoje\", \"Gente\" ou \"Então\".")
-        pal_tit = {w for w in FP._simples(r.titulo).split() if len(w) > 3 and w not in FP.PALAVRAS_FRACAS_INICIO}
-        comeco = " ".join(FP._simples(c.texto) for c in r.cenas[:2])
-        tema_ok = not pal_tit or bool(pal_tit & set(comeco.split()))
-        item("tema_comeco", tema_ok, 5, "O tema aparece nos primeiros segundos" if tema_ok
-             else "O tema do título demora a aparecer",
-             "O que o título e a capa prometem tem que aparecer na primeira frase: a pessoa sai se não vê logo.")
+        if not explicando:                         # 3.6: no começo explicando, o tema aparece aos poucos
+            fortes = FP.duas_fortes(gancho)
+            item("duas_fortes", fortes, 10, "Começa com duas palavras fortes" if fortes else "Começo com palavra fraca",
+                 "As duas primeiras palavras faladas levam o assunto e o impacto (\"Smog tóxico...\", \"Terra parada: e "
+                 "se ela parasse?\"). Nada de \"Você sabia\", \"Olha\", \"Hoje\", \"Gente\" ou \"Então\".")
+            pal_tit = {w for w in FP._simples(r.titulo).split() if len(w) > 3 and w not in FP.PALAVRAS_FRACAS_INICIO}
+            comeco = " ".join(FP._simples(c.texto) for c in r.cenas[:2])
+            tema_ok = not pal_tit or bool(pal_tit & set(comeco.split()))
+            item("tema_comeco", tema_ok, 5, "O tema aparece nos primeiros segundos" if tema_ok
+                 else "O tema do título demora a aparecer",
+                 "O que o título e a capa prometem tem que aparecer na primeira frase: a pessoa sai se não vê logo.")
         n = len(r.cenas)
         meio = r.cenas[max(1, n // 3):max(2, (2 * n) // 3 + 1)]
         virada = any(_VIRADA.search(c.texto or "") for c in meio)

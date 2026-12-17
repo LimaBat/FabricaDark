@@ -41,7 +41,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.5"  # 3.5: animações mais cheias (201 desenhos, lugares novos, vários personagens), capas novas e prévia das Histórias
+VERSAO = "3.6"  # 3.6: começo sem gancho (já explicando, com recapitulação), linguagem simples e desenhos com nomes e setas
 if __name__ == "__main__":          # quem fizer "import fabrica" (IA, animações) recebe ESTE módulo, não uma cópia
     sys.modules.setdefault("fabrica", sys.modules[__name__])
 
@@ -424,6 +424,13 @@ regras_gancho = sim
 ; água nunca congelasse?" vira "E se a água nunca congelasse?"), nenhuma palavra em MAIÚSCULAS (só siglas) e a 1ª fala
 ; é o próprio título. Ligado, as regras do gancho acima ficam de fora (sim | nao)
 direto = sim
+; 3.6: como o vídeo começa. explicando = já começa explicando o tema, sem gancho: quem assiste vai percebendo do
+; que se trata e a última fala recapitula com o tema do vídeo (o título aparece desenhado nessa hora). gancho = a
+; pergunta do título logo na 1ª fala (como na 3.4.2). Não vale para as Histórias (explicando | gancho)
+comeco = explicando
+; 3.6: explicações com palavras simples: a IA troca os termos técnicos por palavras do dia a dia e as falas que
+; ainda ficarem difíceis são reescritas (só elas) antes de gravar (sim | nao)
+linguagem_simples = sim
 ; 3.3: nada de produção em massa: roteiro mais parecido que isto (em %) com um dos últimos 30 do mesmo canal é
 ; barrado (com IA automática, ela reescreve com outra história). 0 desliga a checagem
 semelhanca_maxima = 60
@@ -636,6 +643,9 @@ mapa_desenho = sim
 mapa_nomes = sim
 ; 3.2: na conversa do laboratório, o que a fala cita aparece desenhado a giz na lousa do fundo (sim | nao)
 desenhos_lab = sim
+; 3.6: o nome de cada coisa (a palavra da fala: "gás", "lágrimas") numa plaquinha embaixo do desenho, nas
+; cenas animadas na tela toda (sim | nao)
+nomes_nos_desenhos = sim
 ; 3.2: o número que a fala diz aparece num selo amarelo nas cenas animadas e no mapa (sim | nao)
 selo_numero = sim
 ; 3.2: a cena animada ganha as coisas que a fala cita e que a cena esqueceu (até 4 desenhos) (sim | nao)
@@ -1336,6 +1346,7 @@ class Cena:
     gancho: bool = False                           # 2.2: cena do gancho com cortes rápidos (Curiosidades)
     cartela: Any = None                            # 2.2: fabrica_abertura.Cartela (a palavra-chave na tela toda)
     apresentacao: bool = False                     # 2.3: "Eu sou ..." (posta pela Fábrica depois do gancho)
+    recapitulacao: bool = False                    # 3.6: a última fala recapitula com o tema (o título aparece nela)
     lousa_abertura: bool = False                   # 2.3: a lousa mostra a logo, o título e os apresentadores
     pedido_seguir: bool = False                    # 3.0: a tela final (um dos dois pede para seguir, na lousa)
     plano_seguinte: str = ""                       # 3.0: lab | cena | lousa... (a lousa volta com zoom para o lab)
@@ -3702,6 +3713,7 @@ class Contexto:
         self.plano_anterior = ""                   # 2.2: lab | cena | experimento | meme (continuidade)
         self.titulo = ""                           # 2.2: o título (vai no começo dos vídeos do E se...?)
         self.lousa_abertura = False                # 2.3: a abertura tem a lousa com a logo, o título e a dupla
+        self.explicando = False                    # 3.6: começa explicando: o título só aparece na recapitulação
         self.lousa: Any = None                     # 2.3: fabrica_programa.Lousa (montada na 1ª cena que usa)
         self.nome_programa = ""
         self.lousa_giz: dict = {}                  # 3.0: a lousa de perto (o que ficou escrito, onde a mão parou)
@@ -4706,8 +4718,9 @@ def _lousa_do_video(ctx: Contexto, cfg: Cfg, dupla: tuple) -> Any:
     """2.3: a lousa da abertura (montada uma vez por vídeo). Se der erro, o vídeo sai com a lousa normal."""
     if ctx.lousa is None:
         import fabrica_programa as FP
-        try:
-            ctx.lousa = FP.montar(ctx.titulo, tuple(str(q) for q in tuple(dupla)[:3]), str(achar_fonte(cfg) or ""),
+        try:                                     # 3.6: começando explicando, a lousa não entrega o tema
+            ctx.lousa = FP.montar("" if getattr(ctx, "explicando", False) else ctx.titulo,
+                                  tuple(str(q) for q in tuple(dupla)[:3]), str(achar_fonte(cfg) or ""),
                                   ctx.nome_programa or FP.nome_programa(cfg))
         except Exception as e:  # noqa: BLE001
             ctx.lousa = False
@@ -4747,18 +4760,25 @@ def _render_anim(c: Cena, k: int, n: int, saida: Path, efeitos: str, cfg: Cfg, t
         ca.sem_placa = y_fx is not None and abs(y_fx - 1452) < 170
         ca.lousa_zoom, ca.lousa_mao = cfg.b("elenco", "lousa_zoom", True), cfg.b("elenco", "lousa_mao", True)
         ca.mapa_nomes = cfg.b("elenco", "mapa_nomes", True)                  # 3.2
+        import fabrica_cenas as FC                                            # 3.6: o nome embaixo dos desenhos
+        FC.ROTULOS[0] = cfg.b("elenco", "nomes_nos_desenhos", True)
         ca.desenhos_lab = cfg.b("elenco", "desenhos_lab", True) and y_fx is not None and \
             not (480 < y_fx < 960)                       # 3.2: com a legenda na lousa do fundo, não desenha nela
         ca.selo_numero = cfg.b("elenco", "selo_numero", True)
         ca.close_reacao = cfg.b("elenco", "close_reacao", True)               # 3.3: close na palavra forte
+        explicando = bool(getattr(ctx, "explicando", False))
         if ctx is not None and ctx.lousa_abertura:                # 2.3: o título vai na lousa (não por cima)
             if c.lousa_abertura:
                 ca.lousa = _lousa_do_video(ctx, cfg, ca.dupla)
-        elif titulo_desenhado(getattr(ctx, "modo", ""), cfg, getattr(ctx, "titulo", "")):
+        elif titulo_desenhado(getattr(ctx, "modo", ""), cfg, getattr(ctx, "titulo", "")) and not explicando:
             ca.titulo, ca.dur_titulo = ctx.titulo, DUR_TITULO_DESENHO   # type: ignore[union-attr]
+        if explicando and getattr(c, "recapitulacao", False) and \
+                titulo_desenhado(getattr(ctx, "modo", ""), cfg, getattr(ctx, "titulo", "")):
+            ca.titulo, ca.dur_titulo = ctx.titulo, DUR_TITULO_DESENHO   # 3.6: o título aparece na recapitulação
+            ca.titulo_recap = True
         if k == 1 and ctx is not None and cfg.b("elenco", "close_no_comeco", True) and c.anim in ("boneco", "lousa",
                                                                                                 "cena", "experimento"):
-            ca.close_inicial = ctx.titulo or ""                   # 3.3: abre num close de quem diz o gancho
+            ca.close_inicial = "" if explicando else (ctx.titulo or "")   # 3.3: abre num close (3.6: sem o título)
         primeira = ctx is not None and not getattr(ctx, "bonecos_entraram", False) and c.anim == "boneco"
         if ctx is not None and c.anim == "boneco":
             ctx.bonecos_entraram = True
@@ -6128,6 +6148,9 @@ def gerar_ass(r: Roteiro, cfg: Cfg, fonte: str, negrito: bool, total: float, des
     if (titulo_desenhado(r.modo, cfg, r.titulo) or any(c.lousa_abertura for c in r.cenas)) \
             and any(c.anim in ANIM_ELENCO for c in r.cenas[:2]):
         seg_t = 0                                   # 2.2/2.3: o título já vem desenhado (por cima ou na lousa)
+    import fabrica_direto as FD
+    if FD.explicando(cfg, r.modo):                  # 3.6: começando explicando, o título não entrega o tema
+        seg_t = 0
     if seg_t > 0 and r.titulo:
         fim_t = min(total, seg_t)
         txt = _esc_ass(r.titulo.upper() if maius else r.titulo)
@@ -6848,6 +6871,15 @@ def produzir(arq: Path, cfg: Cfg, previa: Path | None = None) -> Path:
                 r = ler_roteiro(arq, novo_txt)
         except Exception as e:  # noqa: BLE001 — sem isso, o vídeo sai com o roteiro como está
             registrar_falha("título e começo diretos", e)
+        import fabrica_simples as FS                              # 3.6: as falas da IA com palavras simples
+        try:
+            av_s, novo_txt = FS.simplificar_arquivo(arq, cfg, falas_gravadas=bool(achar_narracao_propria(r)))
+            for a in av_s:
+                msg(f"   🗣 {a}", "fraco")
+            if novo_txt:
+                r = ler_roteiro(arq, novo_txt)
+        except Exception as e:  # noqa: BLE001 — sem isso, o vídeo sai com as falas como estão
+            registrar_falha("linguagem simples", e)
     if previa is None and tem_elenco(r.modo):                     # 3.3 (item 46): perigo real só com fonte
         import fabrica_formatos as FFMT
         prob = FFMT.problemas_sobrevivencia(r, ler_texto(arq))
@@ -6860,6 +6892,10 @@ def produzir(arq: Path, cfg: Cfg, previa: Path | None = None) -> Path:
     import fabrica_programa as FP
     for aviso in FP.preparar_roteiro(r, cfg):                    # 3.0: só os dois falam, sem memes, gancho = tema
         msg(f"   📝 {aviso}", "fraco")
+    import fabrica_direto as FD
+    explicando = FD.explicando(cfg, r.modo)                      # 3.6: sem gancho, já começa explicando
+    if explicando and FP.garantir_recapitulacao(r, cfg):
+        msg("   📝 a última fala agora recapitula com o tema do vídeo", "fraco")
     if FP.preparar_abertura(r, cfg):                             # 2.3: a apresentação depois do gancho
         falas_ap = " / ".join(f"{c.texto}" for c in r.cenas if c.apresentacao)
         msg(f"   🎬 apresentação: {falas_ap.replace('*', '')}", "fraco")
@@ -6887,6 +6923,7 @@ def produzir(arq: Path, cfg: Cfg, previa: Path | None = None) -> Path:
     ctx.modo = r.modo                       # 2.0: as animações da parte E se...? usam a cor dela
     ctx.dupla = r.dupla
     ctx.titulo = r.titulo
+    ctx.explicando = explicando             # 3.6: o título não aparece no começo: aparece na recapitulação
     ctx.pico = str(r.pico or "").strip()     # 3.3 (item 42): nas Histórias, a câmera lenta no momento forte
     ctx.lousa_abertura = any(c.lousa_abertura for c in r.cenas)  # 2.3: a lousa com a logo, o título e a dupla
     ctx.nome_programa = FP.nome_programa(cfg)
@@ -7884,8 +7921,15 @@ def _direto(cfg: "Cfg | None" = None) -> bool:
     return FD.ligado(cfg)
 
 
-def regra_final(cfg: "Cfg | None" = None, e_se: bool = False) -> str:
+def regra_final(cfg: "Cfg | None" = None, e_se: bool = False, modo: str = "") -> str:
     cfg = cfg or carregar_cfg()
+    import fabrica_direto as FD
+    if FD.explicando(cfg, modo):     # 3.6: sem gancho no começo, a última fala recapitula com o tema do vídeo
+        return ("a RECAPITULAÇÃO: começa com \"Então\" e diz o tema do vídeo com todas as letras (a pergunta ou o "
+                "assunto do título) junto com a resposta numa frase curta e clara, para quem assistiu sair sabendo "
+                "(ex.: \"Então, por que a vista escurece quando você levanta rápido? Porque o sangue desce para as "
+                "pernas e falta um pouquinho no cérebro.\"). Não termine com pergunta, \"segue\", \"curte\" nem "
+                "\"tchau\".")
     if e_se:                   # 3.0: o vídeo do E se...? termina com a resposta clara (o pedido de seguir vem depois)
         return ("a resposta final da pergunta do vídeo, numa frase curta e clara, para quem assistiu sair sabendo a "
                 "resposta (ex.: \"Resumindo: sem girar, um lado da Terra virava forno e o outro, freezer.\"). "
@@ -7963,7 +8007,7 @@ def montar_prompt_ia(tema: str, cfg: "Cfg | None" = None, modo: str = "", dupla:
                       "vídeos com 1 minuto ou mais)."}[nome]
     trocas = {"[TEMA]": tema.strip() or "[TEMA]", "[PALAVRAS]": "{} a {}".format(*t["palavras"]),
               "[SEGUNDOS]": "{} a {}".format(*t["segundos"]), "[CENAS]": "{} a {}".format(*t["cenas"]),
-              "[REGRA_TAMANHO]": regra, "[REGRA_FINAL]": regra_final(cfg, e_se)}
+              "[REGRA_TAMANHO]": regra, "[REGRA_FINAL]": regra_final(cfg, e_se, modo)}
     trocas.update(trocas_guia())                 # 3.3: o guia de viralização (GUIA_DE_VIRALIZACAO.txt)
     momento = re.sub(r"\s+", " ", str(momento or "")).strip()[:60]
     trocas["[MOMENTO]"] = BLOCO_MOMENTO.format(momento=momento).strip() if momento else ""
@@ -7983,12 +8027,14 @@ def montar_prompt_ia(tema: str, cfg: "Cfg | None" = None, modo: str = "", dupla:
             and "[REGRA_FINAL]" not in (ler_texto(arq) if arq.exists() else "[REGRA_FINAL]")):
         # pedido antigo editado pela pessoa (sem o [REGRA_FINAL]): a regra nova do fecho vai no fim
         texto += "\nATENÇÃO (vale mais do que o que estiver escrito acima sobre o fecho): a última cena deve ser " + \
-            regra_final(cfg) + "\n"
+            regra_final(cfg, modo=modo) + "\n"
     import fabrica_direto as FD
     if FD.ligado(cfg):                          # 3.4.2: sem gancho — o título e a 1ª fala diretos
-        texto = FD.pedido_direto(texto).rstrip() + "\n" + FD.regras(modo)
+        texto = FD.pedido_direto(texto).rstrip() + "\n" + FD.regras(modo, cfg)   # 3.6: ou já começa explicando
     elif cfg.b("roteiro", "regras_gancho", True):  # 3.4 (item 14): o gancho decide se a pessoa fica (reel do Filipe)
         texto = texto.rstrip() + "\n" + REGRAS_GANCHO_34
+    import fabrica_simples as FS                # 3.6: explicações com palavras do dia a dia
+    texto = texto.rstrip() + "\n" + FS.regras(cfg, modo) if FS.regras(cfg, modo) else texto
     if e_se or e_historia(modo):                # 3.5: cenas com mais coisas desenhadas (a lista dos desenhos prontos)
         import fabrica_desenhos as FDES
         if e_historia(modo):
@@ -8842,6 +8888,13 @@ NOVAS_OPCOES += [   # 3.4.2: título e começo diretos (sem gancho)
         "; água nunca congelasse?\" vira \"E se a água nunca congelasse?\"), nenhuma palavra em MAIÚSCULAS (só siglas) e a 1ª fala",
         "; é o próprio título. Ligado, as regras do gancho ficam de fora (sim | nao)",
         "direto = sim"]),
+]
+NOVAS_OPCOES += [   # 3.6: o nome embaixo de cada desenho das cenas
+    ("elenco", "nomes_nos_desenhos", ['; 3.6: o nome de cada coisa (a palavra da fala: "gás", "lágrimas") numa plaquinha embaixo do desenho, nas', '; cenas animadas na tela toda (sim | nao)', 'nomes_nos_desenhos = sim']),
+]
+NOVAS_OPCOES += [   # 3.6: o começo sem gancho (já explicando) e a linguagem simples
+    ("roteiro", "comeco", ['; 3.6: como o vídeo começa. explicando = já começa explicando o tema, sem gancho: quem assiste vai percebendo do', '; que se trata e a última fala recapitula com o tema do vídeo (o título aparece desenhado nessa hora). gancho = a', '; pergunta do título logo na 1ª fala (como na 3.4.2). Não vale para as Histórias (explicando | gancho)', 'comeco = explicando']),
+    ("roteiro", "linguagem_simples", ['; 3.6: explicações com palavras simples: a IA troca os termos técnicos por palavras do dia a dia e as falas que', '; ainda ficarem difíceis são reescritas (só elas) antes de gravar (sim | nao)', 'linguagem_simples = sim']),
 ]
 NOVAS_OPCOES += [   # 3.4 (item 10)
     ("narracao", "elevenlabs_chave_2", [
