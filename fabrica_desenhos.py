@@ -2538,6 +2538,85 @@ TIRAR_39 = {"caixa": ("bau", "baus"), "mapa_papel": ("tesouro", "treasure"), "so
 FUNDO_39 = {"dragao", "unicornio", "portal", "bau"}                          # grandes: atrás dos seres
 FRENTE_39 = {"fada", "alien"}
 
+
+# ======================================================================
+#  3.9.1: as coisas que as histórias citam muito e não tinham desenho
+# ======================================================================
+def _meia(d, f):
+    """A meia: o cano listrado e o pé dobrado."""
+    balanca = 4 * math.sin(f * 2 * math.pi)
+    pts = [(70 + balanca, 20), (124 + balanca, 20), (124, 120), (156, 150), (160, 178), (128, 186), (80, 170),
+           (70, 140)]
+    _pol(d, pts, (250, 250, 252), 7)
+    for y in (40, 62, 84):                                          # as listras
+        _pol(d, [(71 + balanca * (1 - (y - 20) / 100), y), (123 + balanca * (1 - (y - 20) / 100), y),
+                 (123 + balanca * (1 - (y - 32) / 100), y + 12), (71 + balanca * (1 - (y - 32) / 100), y + 12)],
+             (230, 70, 80))
+    _rr(d, 66 + balanca, 14, 128 + balanca, 30, 6, (230, 70, 80), 5)
+    _el(d, 140, 174, 18, 12, (220, 220, 230))                          # o calcanhar e a ponta
+    _el(d, 80, 156, 12, 14, (220, 220, 230))
+
+
+def _diploma(d, f):
+    """O diploma (o certificado): o papel enrolado com a fita e o selo."""
+    _rr(d, 20, 70, 180, 140, 20, (250, 244, 222), 7)
+    for x in (24, 176):
+        _el(d, x, 105, 14, 35, (236, 222, 186), 6)
+    _ln(d, [(50, 92), (150, 92)], 4, (190, 170, 130))
+    _ln(d, [(50, 112), (130, 112)], 4, (190, 170, 130))
+    _pol(d, [(124, 126), (112, 176), (126, 168), (138, 180), (142, 128)], (220, 50, 60), 4)
+    _el(d, 132, 122, 22, 22, OURO, 5)
+    _pol(d, _estrela_pts(132, 122, 11, 5, 5), (255, 240, 150))
+    _luz(d, 60, 82, 14, 4, 150)
+
+
+def _bolsa(d, f):
+    """A bolsa (a sacola de alça): o corpo, a tampa e a alça."""
+    d.arc([52 * K, 20 * K, 148 * K, 110 * K], 180, 360, fill=TINTA, width=int(16 * K))
+    d.arc([52 * K, 20 * K, 148 * K, 110 * K], 182, 358, fill=(150, 90, 50), width=int(9 * K))
+    _rr(d, 24, 66, 176, 182, 22, (200, 120, 70), 7)
+    _pol(d, [(24, 70), (176, 70), (176, 118), (100, 136), (24, 118)], (170, 96, 54), 6)
+    _rr(d, 90, 116, 110, 142, 5, OURO, 4)
+    _luz(d, 50, 90, 14, 6, 120)
+
+
+def _armario(d, f):
+    """O armário da escola (os escaninhos): duas portas com as frestas e o cadeado."""
+    for k, x0 in enumerate((30, 102)):
+        _rr(d, x0, 12, x0 + 68, 192, 6, (80, 140, 210) if k == 0 else (90, 150, 220), 6)
+        for y in (34, 46, 58):
+            _ln(d, [(x0 + 16, y), (x0 + 52, y)], 4, (40, 80, 140))
+        _rr(d, x0 + 50, 96, x0 + 58, 120, 3, (200, 206, 220), 3)
+    _el(d, 162, 132, 7, 7, OURO, 3)
+    _luz(d, 44, 30, 8, 30, 90)
+
+
+def _vaso(d, f):
+    """O vaso de planta: o vaso de barro com as folhas e uma flor (a planta de dentro de casa)."""
+    mexe = 3 * math.sin(f * 2 * math.pi)
+    for ang, comp in ((-0.6, 70), (0.6, 70), (-0.25, 86), (0.25, 82)):
+        x1, y1 = 100 + comp * math.sin(ang) + mexe, 120 - comp * math.cos(ang)
+        _pol(d, [(100, 124), (x1 - 14, y1 + 18), (x1, y1), (x1 + 14, y1 + 18)], (70, 170, 90), 5)
+    _traco(d, [(100, 124), (102 + mexe, 46)], 6, (60, 140, 70))
+    for k in range(6):
+        a = k * math.pi / 3
+        _el(d, 102 + mexe + 16 * math.cos(a), 40 + 16 * math.sin(a), 11, 11, (244, 114, 182), 3)
+    _el(d, 102 + mexe, 40, 9, 9, (250, 204, 21), 3)
+    _pol(d, [(56, 118), (144, 118), (130, 188), (70, 188)], (200, 110, 70), 7)
+    _rr(d, 50, 110, 150, 130, 6, (220, 130, 86), 6)
+
+
+TIRAR_391 = {"flor": ("planta", "plantas", "plant")}           # a planta é o vaso (a flor continua a flor)
+NOVOS_391: dict[str, tuple[Callable, tuple[str, ...]]] = {
+    "meia": (_meia, ("meia", "meias", "meinha", "meinhas", "sock", "socks")),
+    "diploma": (_diploma, ("diploma", "diplomas", "certificado", "certificados", "canudo de formatura",
+                           "certificate", "diploma")),
+    "bolsa": (_bolsa, ("bolsa", "bolsas", "bolsinha", "bolsa de mao", "handbag", "purse")),
+    "armario": (_armario, ("armario", "armarios", "escaninho", "escaninhos", "locker", "lockers")),
+    "vaso": (_vaso, ("vaso", "vasos", "vaso de flor", "vaso de planta", "planta", "plantas", "plantinha",
+                     "planta de vaso", "flowerpot", "plant")),
+}
+
 MAIS_37 = {"pessoa": ("paciente", "pacientes", "alpinista", "alpinistas", "mergulhador", "mergulhadores")}
 # coisas que pedem um dos lugares novos (quando a cena não diz o lugar)
 CENARIO_37 = {"peixe": "fundo_mar", "polvo": "fundo_mar", "tubarao": "fundo_mar", "baleia": "fundo_mar",
@@ -2556,14 +2635,14 @@ def registrar() -> None:
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
     for nome, (fn, palavras) in list(NOVOS.items()) + list(NOVOS_36.items()) + list(NOVOS_383.items()) + \
-            list(NOVOS_39.items()):
+            list(NOVOS_39.items()) + list(NOVOS_391.items()):
         FC.DESENHOS[nome] = fn
         FC.ICONES_SIN[nome] = tuple(dict.fromkeys(palavras))
     for nome, mais in MAIS_37.items():                  # 3.7
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
     for nome, tirar in list(TIRAR.items()) + list(TIRAR_36.items()) + list(TIRAR_37.items()) + \
-            list(TIRAR_383.items()) + list(TIRAR_39.items()):
+            list(TIRAR_383.items()) + list(TIRAR_39.items()) + list(TIRAR_391.items()):
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(s for s in FC.ICONES_SIN[nome] if s not in tirar)
     for k, v in CENARIO_NOVO.items():

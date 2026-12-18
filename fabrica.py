@@ -41,7 +41,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.9"  # 3.9: Histórias de fantasia (11 lugares surreais, tom de ficção), sempre em ação (detalhe das
+VERSAO = "3.9.1"  # 3.9.1: nas Histórias, quem fala aparece, quem pensa ganha a nuvem, o zoom é uma câmera de
+#                    verdade (o cenário cresce junto), a coisa na mão fica pelo ponto de segurar (a bandeira pelo
+#                    mastro), a árvore e o sol pela janela, a sala de aula completa, o mapa do lugar citado e o tom de
+#                    ficção no começo do pedido; no laboratório, nada um em cima do outro (a dor no órgão).
+#                  3.9: Histórias de fantasia (11 lugares surreais, tom de ficção), sempre em ação (detalhe das
 #                    mãos, pés e olhos, entra e sai andando, íris, efeitos), todos os tipos de onda e, no "E se", nada
 #                    surgindo por cima (multidão em fila no chão, sem repetir o que o cenário já tem).
 #                    3.8.4: no laboratório, os nomes dos desenhos ficam acima do "FULANO ESTÁ DIZENDO" (o zoom da câmera
@@ -785,6 +789,8 @@ estilo = fantasia
 detalhes = sim
 ; 3.9: a íris do desenho animado (o círculo que fecha e abre) quando a história muda de lugar (sim | nao)
 iris = sim
+; 3.9.1: quando a narração cita um lugar de verdade (cidade, estado, país), o mapa mostra onde ele fica (sim | nao)
+mapa_lugar = sim
 """
 
 
@@ -4306,6 +4312,11 @@ def resolver_midia(c: Cena, r: Roteiro, cfg: Cfg, ctx: Contexto) -> None:
             import fabrica_historias as FH
             elenco = FH.tipos_do_roteiro(r)
             anterior = getattr(ctx, "historia_anterior", None)
+            if t_h == "cena" and termos_h:              # 3.9.1: "> cena: detalhe; Vó mãos..." (a IA às vezes escreve)
+                primeiro_, _sep, resto_ = termos_h.partition(";")
+                p_ = sem_acento(primeiro_).strip().lower()
+                if p_ in ("detalhe", "detalhes", "zoom", "close", "close-up", "closeup") and resto_.strip():
+                    t_h, termos_h = ("close" if p_.startswith("close") else "detalhe"), resto_.strip()
             if t_h in ("cena", "close", "detalhe") and termos_h:
                 ch = FH.interpretar(termos_h, elenco, close=(t_h == "close"))
                 if "onda" in ch.objetos or any("onda" in v for v in ch.explica.values()):
@@ -4331,20 +4342,68 @@ def resolver_midia(c: Cena, r: Roteiro, cfg: Cfg, ctx: Contexto) -> None:
                         ch.mao = dict(anterior.mao)
                     if ch.figuras:
                         FH.marcar_detalhe(ch, termos_h)
+                if t_h in ("close", "detalhe") and anterior is not None and ch.figuras and \
+                        ch.cenario == anterior.cenario:   # 3.9.1: a câmera chega perto da MESMA cena (mesmo lugar)
+                    alvo_ = ch.close or (ch.detalhe[1] if ch.detalhe else ch.figuras[0].nome)
+                    if any(g.nome == alvo_ for g in anterior.figuras):
+                        novos_ = {f.nome: f for f in ch.figuras}
+                        antes_ = [novos_.get(g.nome, g) for g in anterior.figuras
+                                  if getattr(g, "mov", "") != "sai" or g.nome in novos_]
+                        ch.figuras = (antes_ + [f for f in ch.figuras if f.nome not in {g.nome for g in antes_}])[:4]
+                        if not ch.objetos:
+                            ch.objetos = list(anterior.objetos)
+                        for k_, v_ in anterior.mao.items():
+                            if v_ not in ch.mao.values():
+                                ch.mao.setdefault(k_, v_)
+                if t_h == "cena" and ch.figuras and len(ch.figuras) < 4:   # 3.9.1: quem fala na narração aparece
+                    for nome_f in FH.quem_fala(c.texto or "", elenco):
+                        if len(ch.figuras) < 4 and not any(f.nome == nome_f for f in ch.figuras):
+                            ch.figuras.append(FH.Figura(nome=nome_f, tipo=elenco[nome_f], expr="neutro",
+                                                        pose="parado", variante=FH.variantes(elenco).get(nome_f, 0)))
+                            if nome_f not in ch.fala_de and nome_f not in ch.pensa:
+                                ch.fala_de.append(nome_f)
+                for nome_p, obs_p in list(ch.pensa.items()):    # 3.9.1: a nuvem de quem pensa: o que a fala cita
+                    if not obs_p:
+                        ch.pensa[nome_p] = FH.icones_da_fala(c.texto or "", set(FH.JA_NO_CENARIO.get(ch.cenario, ())))[:2]
                 if anterior is not None and not ch.noite and ch.cenario == anterior.cenario and anterior.noite and \
                         not re.search(r"\b(dia|manha|amanhece|amanheceu|amanhecer|sol)\b", sem_acento(termos_h).lower()):
                     ch.noite = True                       # 3.9: no mesmo lugar, a noite continua
-                if t_h == "cena" and cfg.b("historias", "detalhes", True) and anterior is not None and \
-                        getattr(ctx, "desde_detalhe", 9) >= 2:
-                    FH.detalhe_automatico(ch, termos_h, c.texto or "", float(getattr(c, "duracao", 0.0) or 0.0),
-                                          [(a - c.inicio, b - c.inicio, w) for a, b, w in (c.palavras or [])])
             else:                                     # sem cena (o pedido do fim, a fala que segue): a anterior
                 ch = anterior if anterior is not None else FH.interpretar(r.titulo, elenco)
+                if anterior is not None:                  # 3.9.1: a continuação não repete o que já aconteceu
+                    import dataclasses
+                    mao_ = dict(anterior.mao)
+                    if len(anterior.entrega) == 3:        # a entrega já foi: a coisa está na mão de quem recebeu
+                        if mao_.get(anterior.entrega[1]) == anterior.entrega[0]:
+                            mao_.pop(anterior.entrega[1], None)
+                        mao_[anterior.entrega[2]] = anterior.entrega[0]
+                    ch = dataclasses.replace(
+                        anterior, entrega=(), mao=mao_,
+                        detalhe=anterior.detalhe if anterior.detalhe_cena else (),
+                        figuras=[f for f in anterior.figuras if getattr(f, "mov", "") != "sai"] or list(anterior.figuras))
                 pedido = bool(getattr(c, "pedido_fim", ""))
                 if ch.close or pedido:                    # 3.8.3: no pedido do fim, sem balão (a caixa de comentário
                     ch = FH.CenaHistoria(cenario=ch.cenario, noite=ch.noite, figuras=list(ch.figuras),  # fica no alto)
                                          objetos=list(ch.objetos), mao=dict(ch.mao), perto=dict(ch.perto),
                                          sem_balao=pedido)
+            c.mapa_inserto = None
+            if t_h == "cena" and anterior is not None and cfg.b("historias", "mapa_lugar", True) and \
+                    len(getattr(ctx, "mapas_feitos", ()) or ()) < 2:   # 3.9.1: o mapa mostrando onde fica o lugar
+                achado = FH.lugar_citado(c.texto or "", elenco)
+                if achado and achado[0] not in (getattr(ctx, "mapas_feitos", ()) or ()):
+                    dur_c_ = float(getattr(c, "duracao", 0.0) or 0.0)
+                    t0_ = next((a - c.inicio for a, _b, w in (c.palavras or [])
+                                if sem_acento(str(w)).lower().strip(".,;:!?") ==
+                                sem_acento(achado[1]).lower()), dur_c_ * 0.3)
+                    t0_ = max(0.4, t0_ - 0.15)
+                    t1_ = min(t0_ + 2.4, dur_c_ - 0.5)
+                    if t1_ - t0_ >= 1.6 and not ch.detalhe_cena:
+                        c.mapa_inserto = (achado[0], t0_, t1_)
+                        ctx.mapas_feitos = list(getattr(ctx, "mapas_feitos", ()) or ()) + [achado[0]]
+            if t_h == "cena" and not c.mapa_inserto and cfg.b("historias", "detalhes", True) and \
+                    anterior is not None and getattr(ctx, "desde_detalhe", 9) >= 2:   # 3.9: o mapa vem antes
+                FH.detalhe_automatico(ch, termos_h, c.texto or "", float(getattr(c, "duracao", 0.0) or 0.0),
+                                      [(a - c.inicio, b - c.inicio, w) for a, b, w in (c.palavras or [])])
             c.historia = ch
             c.historia_antes = anterior                  # 3.8: o que já estava no mesmo lugar não pula de novo
             ctx.desde_detalhe = 0 if ch.detalhe else getattr(ctx, "desde_detalhe", 9) + 1   # 3.9
@@ -4852,10 +4911,24 @@ def _render_anim(c: Cena, k: int, n: int, saida: Path, efeitos: str, cfg: Cfg, t
         lento = bool(ch.close) or (pico != "" and pico == str(c.num))     # câmera lenta nos momentos fortes
         com_tit = k == 1 and ctx is not None and bool(getattr(ctx, "titulo", "")) and \
             cfg.b("elenco", "titulo_no_comeco", True)
+        inserto = None
+        mi = getattr(c, "mapa_inserto", None)
+        if mi:                                       # 3.9.1: o mapa mostrando onde fica o lugar citado
+            try:
+                import types
+                import fabrica_mapa as FMAP
+                cm = types.SimpleNamespace(anim_dados=mi[0], texto=c.texto, palavras=c.palavras,
+                                           inicio=c.inicio + mi[1], num=c.num)
+                des_m, _plano = FMAP.montar(cm, mi[2] - mi[1], ca)
+                inserto = (mi[1], mi[2], lambda tt, _d=des_m: _d.quadro(tt).convert("RGB"))
+            except Exception as e:  # noqa: BLE001 — sem o mapa, a cena sai igual
+                if ctx is not None:
+                    ctx.avisos.append(f"cena {c.num}: não consegui desenhar o mapa de {mi[0]} ({e})")
         quadros = FH.quadros(c, n, ca, ch, lento=lento, anterior=getattr(c, "historia_antes", None),
                              titulo_ate=DUR_TITULO_DESENHO if com_tit else 0.0,   # 3.8.3: o balão depois do título
                              depois=getattr(c, "historia_depois", None),          # 3.9: quem sai, a íris
-                             acao=cfg.b("historias", "detalhes", True), iris=cfg.b("historias", "iris", True))
+                             acao=cfg.b("historias", "detalhes", True), iris=cfg.b("historias", "iris", True),
+                             inserto=inserto)
         if com_tit:
             quadros = FH.com_titulo(quadros, ctx.titulo, ca, DUR_TITULO_DESENHO)  # type: ignore[union-attr]
         FA.codificar(quadros, n, ca, saida, efeitos)
@@ -8201,7 +8274,7 @@ def montar_prompt_ia(tema: str, cfg: "Cfg | None" = None, modo: str = "", dupla:
         texto = texto.rstrip() + "\n" + FDES.regras_imagens("historias" if e_historia(modo) else modo)
     if e_historia(modo):                        # 3.9: o tom de ficção (fantasia) e as cenas que se mexem
         import fabrica_fantasia as FFA
-        texto = texto.rstrip() + "\n" + FFA.regras(cfg)
+        texto = FFA.cabecalho(cfg) + texto.rstrip() + "\n" + FFA.regras(cfg)   # 3.9.1: o aviso também no começo
     return normalizar_linhas(texto).strip() + "\n"
 
 
@@ -9055,6 +9128,7 @@ NOVAS_OPCOES += [   # 3.9: as histórias de fantasia, sempre em ação
     ("historias", "estilo", ['; 3.9: o tom das histórias que a IA escreve. fantasia = ficção com mundos surreais (portais, reino dos doces, castelo', ';   nas nuvens, planeta alienígena...), mistério e virada no fim; dia_a_dia = histórias do cotidiano, como antes', 'estilo = fantasia']),
     ("historias", "detalhes", ['; 3.9: a câmera chega perto da ação (as mãos pegando ou passando o objeto, os pés correndo, os olhos no susto), quem', ';   chega entra andando, quem sai vai embora andando e cada ação tem o seu efeito (poeira, vapor, suor) (sim | nao)', 'detalhes = sim']),
     ("historias", "iris", ['; 3.9: a íris do desenho animado (o círculo que fecha e abre) quando a história muda de lugar (sim | nao)', 'iris = sim']),
+    ("historias", "mapa_lugar", ['; 3.9.1: quando a narração cita um lugar de verdade (cidade, estado, país), o mapa mostra onde ele fica (sim | nao)', 'mapa_lugar = sim']),
 ]
 NOVAS_OPCOES += [   # 3.6: o nome embaixo de cada desenho das cenas
     ("elenco", "nomes_nos_desenhos", ['; 3.6: o nome de cada coisa (a palavra da fala: "gás", "lágrimas") numa plaquinha embaixo do desenho, nas', '; cenas animadas na tela toda (sim | nao)', 'nomes_nos_desenhos = sim']),

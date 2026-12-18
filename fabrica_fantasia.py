@@ -984,7 +984,9 @@ TOM: FICÇÃO E FANTASIA (3.9 — a Fábrica acrescentou; vale mais do que o que
 - Objetos e seres mágicos com desenho pronto: varinha, poção, portal, dragão, fada, unicórnio, alienígena, cometa,
   baú do tesouro, mapa do tesouro, pena dourada, pirulito, floco de neve, cristal, coroa, chave, estrela, lua.
 - Nada de terror pesado, violência, sangue nem morte: é para todas as idades (o medo vira suspense e aventura).
-- Se o tema for uma história REAL (com artigo da Wikipédia ou notícia), ignore este bloco e conte como aconteceu.
+- Só ignore este bloco se o tema for um ACONTECIMENTO REAL (um crime, uma guerra, um desastre, a vida de alguém):
+  aí conte como aconteceu. Lugar de verdade, escola, objeto, profissão ou curiosidade de ciência NÃO são
+  acontecimentos: viram fantasia (o fato de verdade pode aparecer como uma curiosidade dentro da aventura).
 """
 
 REGRAS_ACAO = """
@@ -997,6 +999,23 @@ CENAS QUE SE MEXEM (3.9 — a Fábrica acrescentou)
   > detalhe: Nome olhos                         (os olhos bem de perto, para o susto ou a surpresa)
   Fala do narrador.
 """
+
+
+CABECALHO_FANTASIA = """ATENÇÃO, REGRA PRINCIPAL DA FÁBRICA (vale mais do que tudo o que vem abaixo): ESTA HISTÓRIA É DE FICÇÃO E
+FANTASIA. Pegue o tema e conte uma AVENTURA em que algo IMPOSSÍVEL acontece já na 1ª frase (a meia perdida fala, o
+relógio da avó para o tempo, a geladeira tem uma escada para as nuvens, o cachorro abre um portal no quintal). Pelo
+menos 3 cenas acontecem nos lugares de fantasia ([LUGARES]). Tema com lugar de verdade, escola, objeto ou curiosidade
+de ciência também vira fantasia (o fato de verdade pode aparecer como curiosidade dentro da aventura). Só conte como
+aconteceu de verdade se o tema for um ACONTECIMENTO REAL (crime, guerra, desastre, a vida de alguém).
+
+"""
+
+
+def cabecalho(cfg: Any = None) -> str:
+    """3.9.1: o aviso do tom de ficção NO COMEÇO do pedido (no fim, a IA às vezes deixava a história do dia a dia)."""
+    if estilo(cfg) != "fantasia":
+        return ""
+    return CABECALHO_FANTASIA.replace("[LUGARES]", lista_lugares())
 
 
 def regras(cfg: Any = None) -> str:

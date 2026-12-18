@@ -316,6 +316,10 @@ def interpretar(spec: str, fala: str = "", expr: str = "", texto: str = "") -> C
         if cen and not ics:
             cena.cenario = cen[0][1]
             continue
+        if any(ic == "terra" for _pos, ic in ics) and \
+                re.search(r"\b(na|pela|sobre a|sob a|da|com|no chao de|de) terra\b", _sa(p)) and \
+                not re.search(r"\b(planeta|mundo|globo|gira|orbita|espaco)\b", _sa(p)):
+            ics = [(pos, ic) for pos, ic in ics if ic != "terra"]   # 3.9.1: "rola na terra" é o chão, não o planeta
         antes = len(cena.itens)
         primeiro_aqui = None
         for k, (pos, ic) in enumerate(ics[:3]):
@@ -530,6 +534,8 @@ DE_SEGURAR = {"lanterna", "celular", "carta", "livro", "chave", "flor", "sorvete
               "chocolate", "megafone", "mapa_papel", "balao", "hamburguer", "papeis", "sino", "bandeira", "laranja",
               "limao", "termometro", "tubo_ensaio", "ima", "pilha", "oculos", "sorvete", "lampada"}
 NA_CABECA = {"interrogacao", "exclamacao", "alegria", "tristeza", "raiva", "medo", "sono", "dor"}
+ORGAOS = {"estomago", "coracao", "cerebro", "pulmao", "figado", "rim", "intestino", "dente", "osso", "olho", "orelha",
+          "nariz", "boca", "pele", "musculo", "garganta", "bexiga"}                     # 3.9.1: onde a dor fica
 
 
 def encaixes_da_cena(cena: "Cena2D", *textos: str) -> dict[int, tuple[int, str]]:
@@ -565,6 +571,7 @@ def encaixes_da_cena(cena: "Cena2D", *textos: str) -> dict[int, tuple[int, str]]
                             out[ia] = (ib, tipo)
                         break
     # 2) o jeito de sempre das coisas
+    orgao = next((j for j, o in enumerate(its) if o.icone in ORGAOS and o.qtd == 1), None)
     for i, it in enumerate(its):
         if i in out or it.qtd > 1:
             continue
@@ -582,6 +589,8 @@ def encaixes_da_cena(cena: "Cena2D", *textos: str) -> dict[int, tuple[int, str]]
             dono = next((g for g in gente if not any(v == (g, "na_mao") for v in out.values())), None)
             if dono is not None:
                 out[i] = (dono, "na_mao")
+        elif a == "dor" and orgao is not None and orgao != i:     # 3.9.1: a dor é do órgão (o estômago dói)
+            out[i] = (orgao, "em_cima")
         elif a in NA_CABECA and gente:
             out[i] = (gente[0], "cabeca")
     # sem ciclos (a em b e b em a) e sem encaixe em quem já está encaixado em outro de um jeito que se move
@@ -2205,10 +2214,13 @@ def depth(it: Item) -> int:
 
 
 def planejar(cena: Cena2D, p: Palco, com_texto: bool, extra: float, alt_etiqueta: float = 0.0,
-             mar: bool = False, topo_livre: float = 0.0
+             mar: bool = False, topo_livre: float = 0.0, encaixe: dict | None = None
              ) -> tuple[list[tuple[float, float, int]], list[tuple[float, float, float, float]]]:
     """(x, y, tamanho) de cada desenho e a caixa reservada para ele (em pixels da tela), sem um cruzar o outro.
-    3.8.3: `topo_livre` (pixels) = o alto da tela que fica para o título (os desenhos começam embaixo dele)."""
+    3.8.3: `topo_livre` (pixels) = o alto da tela que fica para o título (os desenhos começam embaixo dele).
+    3.9.1: `encaixe` = o que fica preso em outro desenho (na mão, na cabeça, em cima, dentro): não ganha um lugar
+    próprio na grade (antes sobrava um buraco e os outros ficavam um em cima do outro); quem leva algo na cabeça
+    ganha espaço em cima dela."""
     n = len(cena.itens)
     if n == 0:
         return [], []
@@ -2232,7 +2244,9 @@ def planejar(cena: Cena2D, p: Palco, com_texto: bool, extra: float, alt_etiqueta
     for a, b in cena.setas:
         if a < n and b < n and cena.itens[a].icone in EFEITOS and a not in orbita and b not in orbita:
             gruda[a] = b
-    livres = [i for i in range(n) if i not in orbita and i not in gruda]
+    presos = {a: b for a, (b, _tp) in (encaixe or {}).items() if a < n and b < n and a != b}
+    na_cabeca = {b for a, (b, tp) in (encaixe or {}).items() if tp == "cabeca" and b < n}
+    livres = [i for i in range(n) if i not in orbita and i not in gruda and i not in presos]
     voa = [i for i in livres if cena.itens[i].acao == "voar"]
     resto = [i for i in livres if i not in voa]
     vertical = any(cena.itens[i].acao in ("cair", "subir") for i in resto)
@@ -2277,6 +2291,10 @@ def planejar(cena: Cena2D, p: Palco, com_texto: bool, extra: float, alt_etiqueta
             extra_orb = 1.0                             # a órbita precisa de espaço em volta
         if i in gruda.values():
             eu += 0.9                                  # o efeito encosta por cima
+        if i in na_cabeca:
+            eu += 0.55                                 # 3.9.1: a emoção fica em cima da cabeça
+        if any(b == i for b in presos.values()):
+            el, er = el + 0.12, er + 0.12              # 3.9.1: o que ele segura ou tem do lado
         if it.qtd > 1:
             tam_q = min(x1 - x0, y1 - y0) - 2 * folga
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -2303,6 +2321,14 @@ def planejar(cena: Cena2D, p: Palco, com_texto: bool, extra: float, alt_etiqueta
         bx, by, bt = pos.get(0, (p.X(PW / 2), p.Y(PH / 2), int(p.S(base_tam))))
         pos[i] = (bx, by, bt)
         caixas[i] = caixas.get(0, (0, 0, 0, 0))
+    for a, b in presos.items():                         # 3.9.1: no lugar do dono (o encaixe põe no ponto certo)
+        if a not in pos:
+            pos[a] = pos.get(b, (p.X(PW / 2), p.Y(PH / 2), int(p.S(base_tam))))
+            caixas[a] = caixas.get(b, (0, 0, 0, 0))
+    for i in range(n):
+        if i not in pos:
+            pos[i] = (p.X(PW / 2), p.Y(PH / 2), int(p.S(base_tam)))
+            caixas[i] = (0, 0, 0, 0)
     return [pos[i] for i in range(n)], [caixas[i] for i in range(n)]
 
 
@@ -2367,11 +2393,12 @@ class Painel:
         # 3.3: cada desenho com a sua caixa, sem um em cima do outro (no mar, mais baixos: meio dentro da água)
         self.topo_livre = float(topo_livre or 0.0)       # 3.8.3: o alto fica para o título (recapitulação)
         self.lim_plaquinha = float(lim_plaquinha or 0.0)  # 3.8.3: até onde a plaquinha desce (acima da legenda)
+        self.encaixe = encaixes_da_cena(cena, fala) if (self.p.cheia and ENCAIXAR[0]) else {}   # 3.8
         self.pos, self.caixas = planejar(cena, self.p, com_texto, extra,
                                          self.etiqueta.height if self.etiqueta is not None else 0.0,
-                                         mar=cena.cenario == "mar", topo_livre=self.topo_livre)
+                                         mar=cena.cenario == "mar", topo_livre=self.topo_livre,
+                                         encaixe=self.encaixe)                 # 3.9.1: sem buraco na grade
         self.gruda = {a for a, b in cena.setas if a < len(cena.itens) and cena.itens[a].icone in EFEITOS}
-        self.encaixe = encaixes_da_cena(cena, fala) if (self.p.cheia and ENCAIXAR[0]) else {}   # 3.8
         self.jeitos = [self._jeito(it) for it in cena.itens]       # 3.7: como cada coisa entra e se mexe
         for a in self.encaixe:
             if a < len(self.jeitos):
@@ -3066,8 +3093,8 @@ class Painel:
         for i, it in enumerate(self.cena.itens):
             txt = (getattr(it, "rotulo", "") or "").strip()
             if not txt or it.icone in _SEM_ROTULO or it.acao == "orbitar" or i in getattr(self, "gruda", set()) \
-                    or i >= len(self.pos):
-                continue
+                    or i >= len(self.pos) or getattr(self, "encaixe", {}).get(i, (0, ""))[1] in ("na_mao", "dentro"):
+                continue                                    # 3.9.1: o que está na mão ou dentro não tem plaquinha
             t0 = self.t_item[i] if i < len(self.t_item) else 0.0
             k = min(1.0, (t - t0 - 0.3) / 0.3) if self.entrada else 1.0
             if k <= 0:
@@ -3082,6 +3109,8 @@ class Painel:
                 if feito is None or abs(feito[2] - t) > 1e-6:
                     continue                                # 3.7: ainda não entrou (ou está fora deste quadro)
                 x = feito[0]                                # a plaquinha anda junto com o desenho
+                if x < tam * 0.22 or x > im.width - tam * 0.22:
+                    continue                                # 3.9.1: ainda entrando pelo lado: sem plaquinha
             lado_r = self._plano_rot.get(i)
             if lado_r is None:                              # 3.8.3: não coube sem cobrir outra: sem plaquinha
                 continue

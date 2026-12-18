@@ -499,6 +499,7 @@ CAMPOS_CONFIG = [   # (seção, chave) que a página de Ajustes pode ler e grava
     ("elenco", "lugar_continuo"), ("historias", "voz_narrador"), ("historias", "tom_narrador"),
     ("elenco", "encaixe_logico"), ("elenco", "transicao_suave"),                                     # 3.8
     ("historias", "estilo"), ("historias", "detalhes"), ("historias", "iris"),                        # 3.9
+    ("historias", "mapa_lugar"),                                                                      # 3.9.1
     ("modos", "musica_ciencia"),
     ("modos", "musica_historias"), ("historias", "velocidade_voz"), ("postagem", "grade_historias"),   # 3.3 (42)
     ("imagens", "trocar_imagem_a_cada"), ("imagens", "modo_imagem"), ("imagens", "modo_video"),
