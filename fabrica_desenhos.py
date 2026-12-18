@@ -319,6 +319,15 @@ def _tigela(d, f):
     _luz(d, 60, 116, 10, 16, 120)
 
 
+def _copo(d, f):
+    """3.8.3: o copo de vidro, com água pela metade (antes "copo" virava uma gota)."""
+    _pol(d, [(56, 34), (144, 34), (132, 182), (68, 182)], (214, 236, 250), 7)
+    _pol(d, [(62, 100), (138, 100), (132, 176), (68, 176)], (110, 180, 245))
+    _el(d, 100, 100, 38, 7, (150, 205, 250))
+    _el(d, 100, 34, 44, 8, (236, 246, 252), 6)
+    _luz(d, 76, 116, 6, 40, 150)
+
+
 def _pipoca(d, f):
     for k in range(7):
         _el(d, 52 + (k * 37) % 100, 54 + (k % 3) * 18, 22, 20, (255, 248, 220), 5)
@@ -2079,7 +2088,12 @@ CENARIOS_SIN_37 = {
                "ano 3000", "daqui a mil anos", "futuristic", "city of the future"),
 }
 TIRAR_CENARIO_37 = {"mar": ("fundo do mar",)}            # o fundo do mar agora é o lugar dele
-TIRAR_37 = {"vulcao": ("lava",)}                         # "ela lava a louça" não é vulcão
+TIRAR_37 = {"vulcao": ("lava",)}
+# 3.8.3: o copo ganhou desenho (era a gota)
+NOVOS_383: dict[str, tuple[Callable, tuple[str, ...]]] = {
+    "copo": (_copo, ("copo", "copos", "copinho", "copinhos", "glass")),
+}
+TIRAR_383 = {"gota": ("copo",)}                         # "ela lava a louça" não é vulcão
 MAIS_37 = {"pessoa": ("paciente", "pacientes", "alpinista", "alpinistas", "mergulhador", "mergulhadores")}
 # coisas que pedem um dos lugares novos (quando a cena não diz o lugar)
 CENARIO_37 = {"peixe": "fundo_mar", "polvo": "fundo_mar", "tubarao": "fundo_mar", "baleia": "fundo_mar",
@@ -2097,13 +2111,14 @@ def registrar() -> None:
     for nome, mais in MAIS_36.items():                  # 3.6
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
-    for nome, (fn, palavras) in list(NOVOS.items()) + list(NOVOS_36.items()):
+    for nome, (fn, palavras) in list(NOVOS.items()) + list(NOVOS_36.items()) + list(NOVOS_383.items()):
         FC.DESENHOS[nome] = fn
         FC.ICONES_SIN[nome] = tuple(dict.fromkeys(palavras))
     for nome, mais in MAIS_37.items():                  # 3.7
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
-    for nome, tirar in list(TIRAR.items()) + list(TIRAR_36.items()) + list(TIRAR_37.items()):
+    for nome, tirar in list(TIRAR.items()) + list(TIRAR_36.items()) + list(TIRAR_37.items()) + \
+            list(TIRAR_383.items()):
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(s for s in FC.ICONES_SIN[nome] if s not in tirar)
     for k, v in CENARIO_NOVO.items():

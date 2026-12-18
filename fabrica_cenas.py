@@ -2142,14 +2142,18 @@ def depth(it: Item) -> int:
 
 
 def planejar(cena: Cena2D, p: Palco, com_texto: bool, extra: float, alt_etiqueta: float = 0.0,
-             mar: bool = False) -> tuple[list[tuple[float, float, int]], list[tuple[float, float, float, float]]]:
-    """(x, y, tamanho) de cada desenho e a caixa reservada para ele (em pixels da tela), sem um cruzar o outro."""
+             mar: bool = False, topo_livre: float = 0.0
+             ) -> tuple[list[tuple[float, float, int]], list[tuple[float, float, float, float]]]:
+    """(x, y, tamanho) de cada desenho e a caixa reservada para ele (em pixels da tela), sem um cruzar o outro.
+    3.8.3: `topo_livre` (pixels) = o alto da tela que fica para o título (os desenhos começam embaixo dele)."""
     n = len(cena.itens)
     if n == 0:
         return [], []
     # a área livre (em coordenadas do quadro 920x660)
     if p.cheia:
         ax0, ax1, ay0, ay1 = PW * 0.03, PW * 0.97, -PH * 0.06, PH * 0.98
+        if topo_livre:
+            ay0 = max(ay0, (topo_livre - p.y0) / max(p.k, 1e-6))
     else:
         ax0, ax1 = PW * 0.03, PW * 0.97
         ay0 = PH * 0.04
@@ -2170,15 +2174,9 @@ def planejar(cena: Cena2D, p: Palco, com_texto: bool, extra: float, alt_etiqueta
     resto = [i for i in livres if i not in voa]
     vertical = any(cena.itens[i].acao in ("cair", "subir") for i in resto)
     caixas_q: dict[int, tuple[float, float, float, float]] = {}
-    # 1) quem voa atravessa a tela: uma faixa só para ele, no alto
-    y_topo = ay0
-    if voa:
-        alt_faixa = (ay1 - ay0) * (0.30 if resto else 1.0) / len(voa)
-        for k, i in enumerate(voa):
-            caixas_q[i] = (ax0, y_topo + k * alt_faixa, ax1, y_topo + (k + 1) * alt_faixa)
-        y_topo += alt_faixa * len(voa)
     # 2) os outros em linhas: uma linha só se alguém cai ou sobe (cada um na sua coluna); a multidão ganha uma
     #    linha inteira embaixo; 3 desenhos em triângulo (o principal em cima); 4 numa grade 2 x 2
+    linhas_q: list[list[int]] = []
     if resto:
         m = len(resto)
         multidao = [i for i in resto if cena.itens[i].qtd > 1]
@@ -2191,6 +2189,14 @@ def planejar(cena: Cena2D, p: Palco, com_texto: bool, extra: float, alt_etiqueta
             linhas_q = [resto[:1], resto[1:]]
         else:
             linhas_q = [resto[:2], resto[2:4]]
+    # 1) quem voa atravessa a tela: uma faixa só para ele, no alto
+    y_topo = ay0
+    if voa:
+        alt_faixa = (ay1 - ay0) * (0.30 if resto else 1.0) / len(voa)
+        for k, i in enumerate(voa):
+            caixas_q[i] = (ax0, y_topo + k * alt_faixa, ax1, y_topo + (k + 1) * alt_faixa)
+        y_topo += alt_faixa * len(voa)
+    if resto:
         ch = (ay1 - y_topo) / len(linhas_q)
         for l, lin in enumerate(linhas_q):
             cw = (ax1 - ax0) / max(1, len(lin))
@@ -2255,7 +2261,8 @@ class Painel:
     def __init__(self, cena: Cena2D, dur: float, acento: tuple = (168, 85, 247), semente: int = 1,
                  fonte: Path | None = None, entrada: bool = True, palco: Palco | None = None,
                  palavras: list | None = None, camera: bool = False, fala: str = "",
-                 anterior: "Painel | None" = None, semente_fundo: int | None = None, t0_fundo: float = 0.0):
+                 anterior: "Painel | None" = None, semente_fundo: int | None = None, t0_fundo: float = 0.0,
+                 topo_livre: float = 0.0, lim_plaquinha: float = 0.0):
         """3.8: `anterior` = a montagem de antes no mesmo lugar: o que continua desliza para o lugar novo, o que sai
         vai embora aos poucos e só o que é novo entra. `semente_fundo` e `t0_fundo` deixam o fundo igual e as partes
         que se mexem (nuvens, bolhas) continuando de uma fala para a outra."""
@@ -2289,9 +2296,11 @@ class Painel:
         # na tela cheia a legenda já mostra a palavra: sem etiqueta
         self.etiqueta = _etiqueta(cena.texto, fonte) if com_texto else None
         # 3.3: cada desenho com a sua caixa, sem um em cima do outro (no mar, mais baixos: meio dentro da água)
+        self.topo_livre = float(topo_livre or 0.0)       # 3.8.3: o alto fica para o título (recapitulação)
+        self.lim_plaquinha = float(lim_plaquinha or 0.0)  # 3.8.3: até onde a plaquinha desce (acima da legenda)
         self.pos, self.caixas = planejar(cena, self.p, com_texto, extra,
                                          self.etiqueta.height if self.etiqueta is not None else 0.0,
-                                         mar=cena.cenario == "mar")
+                                         mar=cena.cenario == "mar", topo_livre=self.topo_livre)
         self.gruda = {a for a, b in cena.setas if a < len(cena.itens) and cena.itens[a].icone in EFEITOS}
         self.encaixe = encaixes_da_cena(cena, fala) if (self.p.cheia and ENCAIXAR[0]) else {}   # 3.8
         self.jeitos = [self._jeito(it) for it in cena.itens]       # 3.7: como cada coisa entra e se mexe
@@ -2327,7 +2336,8 @@ class Painel:
             self.segunda = Painel(c2, dur - self.t_troca, acento, semente + 101, fonte, True, palco,
                                   [(a - self.t_troca, b - self.t_troca, w) for a, b, w in (palavras or [])],
                                   camera, fala, anterior=self, semente_fundo=self.semente_fundo,
-                                  t0_fundo=self.t0_fundo + self.t_troca)
+                                  t0_fundo=self.t0_fundo + self.t_troca, topo_livre=self.topo_livre,
+                                  lim_plaquinha=self.lim_plaquinha)
         # 3.3: a fala conta passos ("primeiro... depois... no fim"): cada desenho ganha o número do passo
         marcas = re.findall(r"(?i)\b(primeir[oa]|depois|em seguida|ent[aã]o|por fim|no fim|no final|por [uú]ltimo|"
                             r"segund[oa]|terceir[oa])\b", fala or "")
@@ -2783,16 +2793,30 @@ class Painel:
                 im2 = Image.blend(im2, Image.new(im2.mode, im2.size, (255, 255, 255)), 0.55 * (1 - k))
             return im2
         im = self._quadro_cena(t)
+        cam = None
         if self.camera and self.p.cheia:
-            im = self._camera(im, t)
+            cam = self._camera_params(t, im.width, im.height)
+            if cam is not None:
+                x0, y0, z = cam
+                im = im.transform(im.size, Image.EXTENT, (x0, y0, x0 + im.width / z, y0 + im.height / z),
+                                  Image.BILINEAR)
+        if self.p.cheia and ROTULOS[0]:      # 3.8.3: as plaquinhas depois da câmera (o zoom não as leva para a legenda)
+            self._rotulos(im, t, cam)
         return im
 
     def _camera(self, im: Image.Image, t: float) -> Image.Image:
         """3.3: um zoom leve e contínuo (nenhum quadro fica parado) e um empurrão até o desenho na hora em que a
         fala diz o nome dele."""
-        W_, H_ = im.size
+        cam = self._camera_params(t, im.width, im.height)
+        if cam is None:
+            return im
+        x0, y0, z = cam
+        return im.transform(im.size, Image.EXTENT, (x0, y0, x0 + im.width / z, y0 + im.height / z), Image.BILINEAR)
+
+    def _camera_params(self, t: float, W_: int, H_: int) -> tuple[float, float, float] | None:
+        """3.8.3: o recorte da câmera no instante t: (x0, y0, zoom); None = sem zoom."""
         if not any(0 <= (t - ti) / 1.1 <= 1 for ti in self.t_item):
-            return im                                    # (só mexe na câmera quando algo entra: mais rápido)
+            return None                                  # (só mexe na câmera quando algo entra: mais rápido)
         z = 1.0
         cx, cy = W_ / 2, H_ * 0.45
         peso_tot, ax, ay = 0.0, 0.0, 0.0
@@ -2810,7 +2834,7 @@ class Painel:
         cw, ch = W_ / z, H_ / z
         x0 = min(max(0.0, cx - cw / 2), W_ - cw)
         y0 = min(max(0.0, cy - ch / 2), H_ - ch)
-        return im.transform((W_, H_), Image.EXTENT, (x0, y0, x0 + cw, y0 + ch), Image.BILINEAR)
+        return x0, y0, z
 
     def _quadro_cena(self, t: float) -> Image.Image:
         im = self.base.copy()
@@ -2852,8 +2876,7 @@ class Painel:
             if a in getattr(self, "gruda", set()):
                 continue                              # 3.3: o raio já encosta na casa: a seta sobra
             self._seta(im, a, b, t)
-        if self.p.cheia and ROTULOS[0]:              # 3.6: o nome de cada coisa embaixo do desenho (por cima das setas)
-            self._rotulos(im, t)
+        # 3.6: o nome de cada coisa embaixo do desenho (3.8.3: desenhado no quadro(), depois da câmera)
         self._desenhar_particulas(im, t)
         if self.cena.cenario == "mar":            # a onda da frente passa na frente dos ícones (eles "boiam")
             _frente_mar(im, t, self.p)
@@ -2867,9 +2890,86 @@ class Painel:
                 im.paste(et, (int(PW / 2 - et.width / 2), int(cy - et.height / 2)), et)
         return im
 
-    def _rotulos(self, im: Image.Image, t: float) -> None:
-        """3.6: uma plaquinha com o nome (a palavra da fala) embaixo de cada desenho, entrando junto com ele."""
+    def _medida_plaquinha(self, txt: str, tam: float, d: ImageDraw.ImageDraw) -> tuple[int, float, float, float]:
+        fz = max(int(22 * self.p.k), min(int(46 * self.p.k), int(tam * 0.17)))
+        f = _fonte_cache(str(_FONTE_ICONE[0] or ""), fz)
+        return fz, d.textlength(txt, font=f), fz * 0.45, fz * 0.22
+
+    @staticmethod
+    def _caixa_plaquinha(lado: str, x: float, y: float, tam: float, larg: float, alt_r: float, fz: float,
+                         w_tela: float, cima: float | None = None) -> tuple[float, float, float, float] | None:
+        """3.8.3: a caixa (x0, y0, x1, y1) da plaquinha de um lado do desenho (None: sai da tela)."""
+        if lado in ("baixo", "cima"):
+            cx = min(max(x, larg / 2 + 8), w_tela - larg / 2 - 8)
+            if lado == "baixo":
+                topo = y + tam * 0.5 + fz * 0.2
+            else:
+                topo = (y - tam * 0.5 if cima is None else cima) - fz * 0.3 - alt_r
+            return (cx - larg / 2, topo, cx + larg / 2, topo + alt_r)
+        cx = x + (1 if lado == "dir" else -1) * (tam * 0.5 + larg / 2 + 10)
+        if cx - larg / 2 < 6 or cx + larg / 2 > w_tela - 6:
+            return None
+        return (cx - larg / 2, y - alt_r / 2, cx + larg / 2, y + alt_r / 2)
+
+    def _plano_plaquinhas(self, im: Image.Image, d: ImageDraw.ImageDraw) -> dict[int, str]:
+        """3.8.3: de que lado do desenho fica a plaquinha de cada um (baixo, cima, dir, esq), escolhido uma vez com
+        os lugares finais dos desenhos: uma plaquinha nunca cobre a outra nem outro desenho. Se não couber em lugar
+        nenhum sem cobrir outra plaquinha, o desenho fica sem ela (melhor do que uma por cima da outra)."""
+        def cruza(a: tuple, b: tuple) -> bool:
+            return not (a[2] + 4 <= b[0] or a[0] >= b[2] + 4 or a[3] + 4 <= b[1] or a[1] >= b[3] + 4)
+        gruda = getattr(self, "gruda", set())
+        desenhos = {}
+        for j in range(min(len(self.cena.itens), len(self.pos))):
+            xj, yj, tj = self.pos[j]
+            if self.cena.itens[j].acao != "orbitar":
+                desenhos[j] = (xj - tj * 0.42, yj - tj * 0.42, xj + tj * 0.42, yj + tj * 0.42)
+        lim_baixo, lim_cima = (self.lim_plaquinha or im.height * 0.62), self.topo_livre + 6
+        plano: dict[int, str] = {}
+        postas: list[tuple] = []
+        # de baixo para cima: a linha de baixo (sem espaço embaixo, por causa da legenda) fica com o vão entre as
+        # linhas e a de cima põe o nome em cima do desenho (todos do mesmo jeito, nenhum cobrindo o outro)
+        ordem = sorted(range(min(len(self.cena.itens), len(self.pos))), key=lambda j: -self.pos[j][1])
+        for i in ordem:
+            it = self.cena.itens[i]
+            txt = (getattr(it, "rotulo", "") or "").strip()
+            if not txt or it.icone in _SEM_ROTULO or it.acao == "orbitar" or i in gruda or i >= len(self.pos):
+                continue
+            x, y, tam = self.pos[i]
+            fz, w, pad_x, pad_y = self._medida_plaquinha(txt, tam, d)
+            larg, alt_r = w + 2 * pad_x, fz + 2 * pad_y
+            grupo = self._grupo_encaixe(i)
+            lados = ["baixo", "cima", "dir", "esq"]
+            if len(grupo) > 1:                            # 3.8: no grupo encaixado, o nome vai do lado
+                pos_g = grupo.index(i)
+                lado = (-1 if x >= im.width / 2 else 1) * (1 if pos_g % 2 == 0 else -1)
+                lados = (["dir", "esq"] if lado > 0 else ["esq", "dir"]) + ["baixo", "cima"]
+            escolha = None
+            for rigor in (2, 1):                          # 2: sem cobrir nada; 1: pode encostar em desenho
+                for lado_ in lados:
+                    cx_ = self._caixa_plaquinha(lado_, x, y, tam, larg, alt_r, fz, im.width)
+                    if cx_ is None or cx_[3] > lim_baixo or cx_[1] < lim_cima:
+                        continue
+                    if any(cruza(cx_, b) for b in postas):
+                        continue
+                    if rigor == 2 and any(cruza(cx_, b) for j, b in desenhos.items() if j != i and j not in grupo):
+                        continue
+                    escolha = (lado_, cx_)
+                    break
+                if escolha:
+                    break
+            if escolha:
+                plano[i] = escolha[0]
+                postas.append(escolha[1])
+        return plano
+
+    def _rotulos(self, im: Image.Image, t: float, cam: tuple | None = None) -> None:
+        """3.6: uma plaquinha com o nome (a palavra da fala) embaixo de cada desenho, entrando junto com ele.
+        3.8.3: o lado de cada plaquinha vem do _plano_plaquinhas (nenhuma cobre a outra); com a câmera, ela vai
+        para onde o desenho está na tela (do mesmo tamanho) e nunca desce até a legenda."""
         d = ImageDraw.Draw(im, "RGBA")
+        if getattr(self, "_plano_rot", None) is None:
+            self._plano_rot = self._plano_plaquinhas(im, d)
+        lim_baixo = self.lim_plaquinha or im.height * 0.62
         for i, it in enumerate(self.cena.itens):
             txt = (getattr(it, "rotulo", "") or "").strip()
             if not txt or it.icone in _SEM_ROTULO or it.acao == "orbitar" or i in getattr(self, "gruda", set()) \
@@ -2889,23 +2989,21 @@ class Painel:
                 if feito is None or abs(feito[2] - t) > 1e-6:
                     continue                                # 3.7: ainda não entrou (ou está fora deste quadro)
                 x = feito[0]                                # a plaquinha anda junto com o desenho
-            fz = max(int(22 * self.p.k), min(int(46 * self.p.k), int(tam * 0.17)))
+            lado_r = self._plano_rot.get(i)
+            if lado_r is None:                              # 3.8.3: não coube sem cobrir outra: sem plaquinha
+                continue
+            fz, w, pad_x, pad_y = self._medida_plaquinha(txt, self.pos[i][2], d)   # o tamanho de sempre
             f = _fonte_cache(str(_FONTE_ICONE[0] or ""), fz)
-            w = d.textlength(txt, font=f)
-            pad_x, pad_y = fz * 0.45, fz * 0.22
-            cx = min(max(x, w / 2 + pad_x + 8), im.width - w / 2 - pad_x - 8)
             alt_r = fz + 2 * pad_y
-            topo = y + tam * 0.5 + fz * 0.2
-            grupo = self._grupo_encaixe(i)
-            if len(grupo) > 1:                           # 3.8: no grupo encaixado, o nome vai do lado (sem tampar)
-                pos_g = grupo.index(i)
-                lado = (-1 if x >= im.width / 2 else 1) * (1 if pos_g % 2 == 0 else -1)
-                cx = min(max(x + lado * (tam * 0.5 + w / 2 + pad_x + 10), w / 2 + pad_x + 8),
-                         im.width - w / 2 - pad_x - 8)
-                topo = y - alt_r / 2
-            elif topo + alt_r > im.height * 0.62:        # embaixo fica a legenda e o nome de quem fala: vai em cima
-                cima = min(y - tam * 0.5, getattr(self, "_topos", {}).get(i, y - tam * 0.5))   # 3.7: acima da cabeça
-                topo = max(8, cima - fz * 0.3 - alt_r)
+            cima = min(y - tam * 0.5, getattr(self, "_topos", {}).get(i, y - tam * 0.5)) if lado_r == "cima" else None
+            if cam is not None:                             # onde o desenho está na tela depois do zoom
+                x0c, y0c, zc = cam
+                x, y, tam = (x - x0c) * zc, (y - y0c) * zc, tam * zc
+                cima = (cima - y0c) * zc if cima is not None else None
+            cx_r = self._caixa_plaquinha(lado_r, x, y, tam, w + 2 * pad_x, alt_r, fz, im.width, cima)
+            if cx_r is None:
+                continue
+            cx, topo = (cx_r[0] + cx_r[2]) / 2, max(8.0, min(cx_r[1], lim_baixo - alt_r))
             a = int(225 * k)
             d.rounded_rectangle([cx - w / 2 - pad_x, topo, cx + w / 2 + pad_x, topo + fz + 2 * pad_y],
                                 radius=int(fz * 0.5), fill=(22, 18, 38, a), outline=(255, 255, 255, int(a * 0.5)),

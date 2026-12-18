@@ -3127,6 +3127,18 @@ const Atualizacao = {
     this.a = a;
     const el = $("#bannerAtualizar");
     if (!el || !mudou) return;
+    if (!a.nova && a.no_disco && !a.baixando) {          // 3.8.3: a versão nova já está na pasta: falta reabrir
+      let depois = ""; try { depois = sessionStorage.getItem("fd_reabrir_depois") || ""; } catch (e) {}
+      if (depois === a.no_disco) { el.hidden = true; return; }
+      el.hidden = false;
+      el.innerHTML = `<span style="font-size:20px">🔄</span><div><b>A versão ${esc(a.no_disco)} já está instalada</b><div class="mut peq">A Fábrica aberta ainda é a ${esc($("#versao").textContent || "")}. Feche e abra de novo para os vídeos saírem com a versão nova.</div></div><div class="sp"></div>
+         <button class="btn so" data-r="depois">Depois</button><button class="btn p" data-r="reabrir">Reabrir agora</button>`;
+      $$("[data-r]", el).forEach(b => b.onclick = async () => {
+        if (b.dataset.r === "depois") { try { sessionStorage.setItem("fd_reabrir_depois", a.no_disco); } catch (e) {} el.hidden = true; return; }
+        try { const r = await api("/api/atualizar/reabrir", {}); aviso(r.msg, "info", 5000); } catch (e) { falhou(e); }
+      });
+      return;
+    }
     if (!a.nova || (this.dispensada() && !a.baixando)) { el.hidden = true; return; }
     el.hidden = false;
     el.innerHTML = a.baixando

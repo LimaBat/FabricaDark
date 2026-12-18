@@ -601,6 +601,16 @@ def _com_titulo(quadros: Iterator[Image.Image], inicio: float, fps: int, ca: FA.
 
 
 # ---------------------------------------------------------------- plano: cena animada (tela cheia)
+def _lim_plaquinha(cfg: F.Cfg) -> float:
+    """3.8.3: até onde a plaquinha com o nome de cada desenho pode descer: logo acima do "FULANO ESTÁ DIZENDO", que
+    fica uns 100 px acima da legenda parada (sem a legenda parada, 62% da tela, como antes)."""
+    try:
+        y_fx = F.y_legenda_fixa(cfg)
+    except Exception:  # noqa: BLE001
+        y_fx = None
+    return float(max(H * 0.5, y_fx - 125)) if y_fx else 0.0
+
+
 def quadros_cena(c: Any, n: int, ca: FA.Ctx, cfg: F.Cfg, fala: str, novo: bool) -> Iterator[Image.Image]:
     import fabrica_cenas as FC
     fps = ca.fps
@@ -618,10 +628,15 @@ def quadros_cena(c: Any, n: int, ca: FA.Ctx, cfg: F.Cfg, fala: str, novo: bool) 
                             semente_fundo=sf)
         except Exception:  # noqa: BLE001 — sem a continuação, a cena entra como antes
             ant = None
+    topo = 0.0                                          # 3.8.3: com o título no alto, os desenhos ficam embaixo dele
+    if getattr(ca, "titulo", "") and (getattr(ca, "titulo_recap", False) or
+                                      float(getattr(c, "inicio", 0.0) or 0.0) < float(getattr(ca, "dur_titulo", 0.0))):
+        topo = H * 0.25
     pn = FC.Painel(c.cena2d, n / fps, tuple(ca.acento), ca.semente + c.num * 13, ca.fonte, entrada=novo, palco=pal,
                    palavras=palavras, camera=cfg.b("elenco", "camera_nas_cenas", True),
                    fala=re.sub(r"[*_]", "", getattr(c, "texto", "") or ""), anterior=ant, semente_fundo=sf,
-                   t0_fundo=float(getattr(c, "inicio", 0.0) or 0.0))
+                   t0_fundo=float(getattr(c, "inicio", 0.0) or 0.0), topo_livre=topo,
+                   lim_plaquinha=_lim_plaquinha(cfg))
     for i in range(n):                         # 2.2: o nome de quem fala agora vai na legenda (logo acima dela)
         yield pn.quadro(i / fps).convert("RGB")
 

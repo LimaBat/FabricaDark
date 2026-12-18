@@ -19,6 +19,42 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
 
+NOVO NA 3.8.4
+  - Laboratório (E se...? e Ciência): os nomes dos desenhos ficam sempre acima do "FULANO ESTÁ
+    DIZENDO" e da legenda (antes, na grade de 4 desenhos, os nomes de baixo encostavam nele). Na
+    grade, quando não cabe embaixo, o nome vai em cima do desenho, igual para todos.
+  - O zoom da câmera nas cenas não leva mais os nomes para cima da legenda: eles acompanham o
+    desenho, do mesmo tamanho.
+
+NOVO NA 3.8.3
+  HISTÓRIAS: CADA COISA COM SENTIDO
+  - O que a cena explica e não é uma coisa do lugar (o gráfico, a onda, o termômetro, o som, a nuvem
+    dentro de casa...) aparece num BALÃO de quem está falando ou mostrando (ou no balão de pensamento),
+    com os desenhos parados lado a lado. Nada mais fica solto no chão, no ar ou nos cantos.
+  - Nada fica em cima de outra coisa: um balão não cobre o outro nem o que está na parede, e o símbolo
+    em cima da cabeça não fica por baixo de balão. A coisa de segurar que não coube na mão nem na mesa
+    sai da cena (antes ia para o canto do chão).
+  - Parte do corpo (mão, orelha, olho, cérebro...) não vira objeto solto: o personagem já tem.
+  - O copo ganhou desenho (antes virava uma gota) e fica na mão, na frente da barriga; quando a cena
+    fala de som, as ondinhas saem do que a pessoa segura.
+  - "Copo de água", "caixa de som de brinquedo", "foto de família": vale a coisa (o copo, a caixa de
+    som, a foto), sem o complemento virar outro desenho.
+  - Quem aponta, aponta para o alto (sem o braço entrar em quem está do lado).
+  - "Gravada na memória" não deixa mais a cena em sépia (a sépia é só para lembrança de verdade).
+  - A tigela da cozinha fica em cima da geladeira (antes flutuava na frente da porta).
+  - Entre as cenas da história não tem mais clarão, chicote nem glitch: corte seco (e escurece
+    rapidinho quando muda de lugar).
+  LABORATÓRIO (E se...? e Ciência)
+  - Os nomes embaixo dos desenhos não ficam mais um em cima do outro (na grade de 4 desenhos, os de
+    baixo jogavam o nome para cima, em cima do nome de quem estava em cima). Cada desenho guarda o
+    lugar do nome dele; se não couber sem cobrir outro, o desenho fica sem o nome.
+  - Com o título na tela (a recapitulação do fim), os desenhos ficam embaixo dele.
+  - A cena sem fala no fim do roteiro (a resposta da IA cortada no meio) sai: não aparece mais uma
+    imagem muda depois do pedido para comentar.
+  PROGRAMA
+  - Quando a versão nova é instalada com a Fábrica aberta, aparece o aviso "A versão X já está
+    instalada" com o botão "Reabrir agora" (a Fábrica aberta continua na versão antiga até reabrir).
+
 NOVO NA 3.8.2
   - Histórias sem zoom: o cenário fica fixo e os personagens ficam nele (sem um se mexer em relação ao outro);
     o close no rosto também fica parado.

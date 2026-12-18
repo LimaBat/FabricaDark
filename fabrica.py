@@ -41,7 +41,12 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.8.2"  # 3.8.2: nas Histórias a câmera fica parada (o cenário e os personagens não se mexem um em relação ao
+VERSAO = "3.8.4"  # 3.8.4: no laboratório, os nomes dos desenhos ficam acima do "FULANO ESTÁ DIZENDO" (o zoom da câmera
+#                    não os leva mais para a legenda) e a linha de baixo da grade põe o nome em cima do desenho.
+#                    3.8.3: nas Histórias, o que a cena explica vai num balão de quem fala ou pensa (nada solto ou um em
+#                    cima do outro), o copo tem desenho e o som sai dele; no laboratório, os nomes dos desenhos não se
+#                    cobrem mais e a cena sem fala no fim do roteiro sai.
+#                    3.8.2: nas Histórias a câmera fica parada (o cenário e os personagens não se mexem um em relação ao
 #                    outro; o close também parado). 3.8.1: o que a pessoa segura fica na frente dela (com a mão por cima), movimentos mais suaves e
 #                    "da" (de + a) não é mais lido como "dá". 3.8: encaixe lógico das coisas (o fogo embaixo da panela, a lanterna na mão), transição suave entre as falas e
 #                  os objetos das Histórias no lugar certo (na mão, na parede, na mesa, em cima da cabeça, sem repetir o cenário)
@@ -1517,6 +1522,11 @@ def ler_roteiro(p: Path, texto: str | None = None) -> Roteiro:
         r.cenas[:] = [c for c in r.cenas if c not in vazias]
         for i, c in enumerate(r.cenas, 1):
             c.num = i
+    # 3.8.3: a cena sem fala no fim (a resposta da IA cortada no meio: "> mapa: mundo | ...") sai; senão ela vira
+    # uma imagem muda depois do pedido do fim
+    while len(r.cenas) > 1 and not (r.cenas[-1].texto or "").strip() and not r.cenas[-1].letreiros and \
+            (interpretar_midia(r.cenas[-1].midia)[0] if r.cenas[-1].midia else "") != "pausa":
+        r.cenas.pop()
     r.dupla = FE.ler_dupla(r.bonecos) or _dupla_do_roteiro(r)
     if r.dupla:
         aplicar_dupla(r, r.dupla)
@@ -4299,9 +4309,11 @@ def resolver_midia(c: Cena, r: Roteiro, cfg: Cfg, ctx: Contexto) -> None:
                     ch.close = ch.figuras[0].nome if ch.figuras else ""
             else:                                     # sem cena (o pedido do fim, a fala que segue): a anterior
                 ch = anterior if anterior is not None else FH.interpretar(r.titulo, elenco)
-                if ch.close:
-                    ch = FH.CenaHistoria(cenario=ch.cenario, noite=ch.noite, figuras=list(ch.figuras),
-                                         objetos=list(ch.objetos))
+                pedido = bool(getattr(c, "pedido_fim", ""))
+                if ch.close or pedido:                    # 3.8.3: no pedido do fim, sem balão (a caixa de comentário
+                    ch = FH.CenaHistoria(cenario=ch.cenario, noite=ch.noite, figuras=list(ch.figuras),  # fica no alto)
+                                         objetos=list(ch.objetos), mao=dict(ch.mao), perto=dict(ch.perto),
+                                         sem_balao=pedido)
             c.historia = ch
             c.historia_antes = anterior                  # 3.8: o que já estava no mesmo lugar não pula de novo
             c.anim, c.anim_dados, c.tipo_midia = "historia", termos_h, "anim"
@@ -4710,6 +4722,11 @@ def escolher_transicao(k: int, cfg: Cfg, c: Cena) -> str:
         h, ha = getattr(c, "historia", None), getattr(c, "historia_antes", None)
         if h is not None and ha is not None and h.cenario == ha.cenario and not h.close and not ha.close:
             return "corte"
+        # 3.8.3: desenho animado não tem clarão, chicote nem glitch: o close entra num corte seco e a troca de
+        # lugar escurece rapidinho
+        if h is not None and ha is not None and (h.close or ha.close or h.cenario == ha.cenario):
+            return "corte"
+        return "escurecer"
     if k == 1:                                     # abertura: "soco" de zoom, sem tela preta
         return "zoom" if c.tipo_midia != "anim" else "corte"
     if modo in TRANSICOES and modo != "mista":
@@ -4799,9 +4816,12 @@ def _render_anim(c: Cena, k: int, n: int, saida: Path, efeitos: str, cfg: Cfg, t
         ch = getattr(c, "historia", None) or FH.CenaHistoria()
         pico = str(getattr(ctx, "pico", "") or "") if ctx is not None else ""
         lento = bool(ch.close) or (pico != "" and pico == str(c.num))     # câmera lenta nos momentos fortes
-        quadros = FH.quadros(c, n, ca, ch, lento=lento, anterior=getattr(c, "historia_antes", None))
-        if k == 1 and ctx is not None and getattr(ctx, "titulo", "") and cfg.b("elenco", "titulo_no_comeco", True):
-            quadros = FH.com_titulo(quadros, ctx.titulo, ca, DUR_TITULO_DESENHO)
+        com_tit = k == 1 and ctx is not None and bool(getattr(ctx, "titulo", "")) and \
+            cfg.b("elenco", "titulo_no_comeco", True)
+        quadros = FH.quadros(c, n, ca, ch, lento=lento, anterior=getattr(c, "historia_antes", None),
+                             titulo_ate=DUR_TITULO_DESENHO if com_tit else 0.0)   # 3.8.3: o balão depois do título
+        if com_tit:
+            quadros = FH.com_titulo(quadros, ctx.titulo, ca, DUR_TITULO_DESENHO)  # type: ignore[union-attr]
         FA.codificar(quadros, n, ca, saida, efeitos)
         return
     if c.anim in ANIM_ELENCO:                        # 2.2: o elenco (laboratório, cena animada, experimento, meme)

@@ -257,7 +257,46 @@ def atualizar(ponte: Any = None) -> str:
         ESTADO.update(baixando=False, etapa="")
 
 
+_DISCO: list = [0.0, ""]
+
+
+def versao_no_disco() -> str:
+    """3.8.3: a versão do fabrica.py que está na pasta agora. Quando alguém instala os arquivos novos com a Fábrica
+    aberta, ela continua rodando a versão antiga (que já estava na memória) até fechar e abrir de novo."""
+    if F.CONGELADO or F.ANDROID:
+        return ""
+    arq = Path(F.BASE) / "fabrica.py"
+    try:
+        mt = arq.stat().st_mtime
+        if mt != _DISCO[0]:
+            _DISCO[0], _DISCO[1] = mt, ""
+            with open(arq, encoding="utf-8") as f:
+                for _ in range(120):
+                    m = re.match(r'VERSAO\s*=\s*"([^"]+)"', f.readline())
+                    if m:
+                        _DISCO[1] = m.group(1)
+                        break
+    except OSError:
+        return ""
+    return _DISCO[1] if _DISCO[1] and _DISCO[1] != F.VERSAO else ""
+
+
+def reabrir() -> str:
+    """3.8.3: fecha a Fábrica e abre de novo pelo Fabrica.bat (para usar a versão que já está na pasta)."""
+    bat = Path(F.BASE) / "Fabrica.bat"
+    if not (F.IS_WIN and bat.exists()):
+        raise F.ErroUsuario("feche a Fábrica e abra de novo para usar a versão nova")
+    ajudante = F.P_CACHE / "reabrir.cmd"
+    ajudante.write_text("@echo off\r\nping -n 4 127.0.0.1 >nul\r\ncd /d \"%~dp1\"\r\ncall \"%~1\"\r\n",
+                        encoding="utf-8")
+    _abrir_depois(["cmd", "/c", str(ajudante), str(bat)])
+    return "A Fábrica vai fechar e abrir de novo sozinha, já na versão nova."
+
+
 def resumo() -> dict:
-    """O que a tela precisa (vai junto do /api/estado)."""
-    return {k: ESTADO[k] for k in ("nova", "versao", "notas", "pagina", "baixando", "pct", "etapa", "erro")}
+    """O que a tela precisa (vai junto do /api/estado). 3.8.3: `no_disco` = a versão já instalada na pasta, quando
+    ela é diferente da que está aberta (falta fechar e abrir de novo)."""
+    r = {k: ESTADO[k] for k in ("nova", "versao", "notas", "pagina", "baixando", "pct", "etapa", "erro")}
+    r["no_disco"] = versao_no_disco()
+    return r
 

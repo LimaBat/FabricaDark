@@ -2287,6 +2287,13 @@ class Handler(BaseHTTPRequestHandler):
             if not r["nova"]:
                 return ok(msg=f"Você já está na versão mais nova ({F.VERSAO}).", **r)
             return ok(msg=f"Saiu a versão {r['versao']}!", **r)
+        if p == "/api/atualizar/reabrir":          # 3.8.3: a versão nova já está na pasta: fecha e abre de novo
+            import fabrica_atualizar as ATU
+            with TRAVA:
+                ocupada = bool(PROD.get("ativa"))
+            if ocupada:
+                return ok(msg="Espere o vídeo que está sendo feito terminar e clique de novo.")
+            return ok(msg=ATU.reabrir())
         if p == "/api/atualizar/agora":
             import fabrica_atualizar as ATU
 
