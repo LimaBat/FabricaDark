@@ -255,6 +255,43 @@ MAX_ITENS = 4                                       # 3.2: até 4 desenhos por c
 _SETA_CENA = re.compile(r"\s*(?:->|→|=>|➜|➔)\s*")
 
 
+# 3.9: a "onda" de cada assunto (antes toda onda era a do mar): o resto da frase e da cena diz qual é
+CONTEXTO_ONDA = (
+    ("onda", r"\b(mar|mares|praia|oceano|surf|surfista|tsunami|mare|barco|navio|litoral|maremoto)"),
+    ("onda_sonora", r"\b(som|sons|sonor|ouvi|ouvid|escut|eco|barulh|vibra|alto-falante|musica|grit|voz|vozes|ultrass|"
+                    r"orelha|decibe|fala|falar)"),
+    ("onda_luz", r"\b(luz|luzes|lumin|cores|arco-iris|prisma|espectro|brilh|enxerg|visivel|lampada)"),
+    ("onda_radio", r"\b(radio|sinal|sinais|antena|wi-?fi|celular|transmiss|internet)"),
+    ("onda_eletromagnetica", r"\b(eletromagn|micro-?ondas|raio-?x|raios x|radiac|infraverm|ultraviol|eletric|magnet)"),
+    ("onda_sismica", r"\b(terremot|sism|tremor|abalo|tectonic)"),
+    ("onda_choque", r"\b(explos|choque|estrond|bomba)"),
+    ("onda_cerebral", r"\b(cerebr|neuroni|mente)"),
+    ("onda_gravitacional", r"\b(gravitac|buraco negro|buracos negros|espaco-tempo)"),
+    ("onda_calor", r"\b(calor|quente|temperatura)"),
+    ("onda_senoidal", r"\b(frequenc|amplitud|comprimento de onda|oscila|fisica|hertz|energia|vacuo|propag)"),
+)
+
+
+def onda_certa(texto: str) -> str:
+    """3.9: o desenho da "onda" pelo assunto ("ondas" com som = onda sonora; com mar = a onda do mar)."""
+    s_ = " " + _sa(texto or "") + " "
+    for ic, rx in CONTEXTO_ONDA:
+        if re.search(rx, s_) and (ic == "onda" or ic in DESENHOS):
+            return ic
+    return "onda"
+
+
+def ajustar_ondas(cena: "Cena2D", texto: str) -> "Cena2D":
+    """3.9: troca a onda do mar pela onda do assunto da cena (som, luz, rádio, terremoto...)."""
+    if any(it.icone == "onda" for it in cena.itens + cena.itens2):
+        certo = onda_certa(texto)
+        if certo != "onda":
+            for it in cena.itens + cena.itens2:
+                if it.icone == "onda":
+                    it.icone = certo
+    return cena
+
+
 def interpretar(spec: str, fala: str = "", expr: str = "", texto: str = "") -> Cena2D:
     """'espaço; terra gira; lua some' -> Cena2D. Sem spec (ou sem nada reconhecido), monta pela fala."""
     cena = Cena2D(texto=texto)
@@ -424,6 +461,32 @@ CHAO_DO_CENARIO = {"cidade": 0.66, "natureza": 0.70, "ceu": 0.74, "gelo": 0.68, 
                    "cozinha": 0.69, "quarto": 0.76, "laboratorio": 0.69, "fundo_mar": 0.78, "caverna": 0.79,
                    "tempestade": 0.79, "hospital": 0.76, "estrada": 0.74, "vulcao": 0.73, "montanha": 0.79,
                    "industria": 0.72, "pre_historia": 0.76, "cidade_futuro": 0.68}
+# 3.9: o que o fundo do lugar já desenha não vira outro desenho na frente dele (o prédio e a janela na cidade, que
+# ficavam em cima da multidão); se a fala diz que isso treme, quem treme é o próprio fundo
+FUNDO_JA_TEM = {"cidade": {"predio", "janela", "poste"}, "cidade_futuro": {"predio", "janela"},
+                "estrada": {"poste"}}
+SAIDA_TROCA = 0.42                   # 3.9: na troca de montagem, o que sai vai embora antes do que entra aparecer
+ENTRA_DEPOIS = 0.32
+
+
+def _sem_os_do_fundo(cena: "Cena2D") -> tuple["Cena2D", bool]:
+    """3.9: a cena sem os desenhos que o fundo já mostra (com as setas e as relações renumeradas) e se o fundo
+    treme. Só tira quando sobra pelo menos outro desenho."""
+    tirar = FUNDO_JA_TEM.get(cena.cenario, set())
+    if not tirar or not any(it.icone in tirar for it in cena.itens + cena.itens2):
+        return cena, False
+    fica = [i for i, it in enumerate(cena.itens) if it.icone not in tirar]
+    if not fica:
+        return cena, False
+    treme = any(it.icone in tirar and it.acao == "tremer" for it in cena.itens + cena.itens2)
+    novo_i = {velho: k for k, velho in enumerate(fica)}
+    c2 = Cena2D(cena.cenario, [cena.itens[i] for i in fica], cena.texto,
+                [(novo_i[a], novo_i[b]) for a, b in cena.setas if a in novo_i and b in novo_i],
+                [it for it in cena.itens2 if it.icone not in tirar],
+                [(novo_i[a], novo_i[b], t_, v) for a, b, t_, v in cena.relacoes if a in novo_i and b in novo_i])
+    return c2, treme
+
+
 # 3.8: lugares em que o "chão" é um balcão (as coisas ficam em cima dele; gente e bicho ficam ATRÁS dele, com as pernas
 # escondidas pela frente do balcão, e não em pé em cima)
 BALCAO = {"cozinha", "laboratorio"}
@@ -2269,6 +2332,8 @@ class Painel:
         self.camera = camera                             # 3.3: zoom/deslize leve até o que está sendo falado
         self.segunda: Painel | None = None
         self.t_troca = 0.0
+        cena, self.treme_fundo = _sem_os_do_fundo(cena)  # 3.9: o prédio da cidade é o fundo (que treme, se for o caso)
+        sem_segunda = False
         self.anterior = anterior if (anterior is not None and anterior.cena.cenario == cena.cenario
                                      and TRANSICAO_SUAVE[0]) else None
         self.t0_fundo = float(t0_fundo or 0.0)
@@ -2282,7 +2347,11 @@ class Painel:
                 tq = _tempo_fala(pal, ch, 0.0) if pal else None
                 if tq is not None:
                     t_ = tq if t_ is None else min(t_, tq)
-            self.t_troca = max(0.9, min(dur - 0.8, (t_ - 0.15) if t_ is not None else dur / 2))
+            # 3.9: a 1ª montagem fica pelo menos uns 2 s (ou 40% da fala) na tela: trocar logo depois de aparecer
+            # parecia coisa surgindo e sumindo; numa fala curta, não troca (fica só a montagem da cena)
+            minimo = max(1.8, 0.4 * dur)
+            self.t_troca = max(minimo, min(dur - 1.2, (t_ - 0.15) if t_ is not None else dur / 2))
+            sem_segunda = self.t_troca > dur - 1.2
         self.cena, self.dur, self.acento = cena, max(0.5, dur), tuple(acento)
         self.semente = semente
         self.entrada = entrada
@@ -2313,6 +2382,7 @@ class Painel:
         self._mao_atual: dict[int, tuple] = {}
         self._larg: dict[int, float] = {}
         self._pessoa_info: dict[int, tuple] = {}
+        self.fila: dict[int, int] = {}                  # 3.9: a multidão em pé no chão, uma do lado da outra
         if ANIMAR[0] and self.p.cheia and entrada:
             self._arrumar_animacao()
         if self.encaixe:
@@ -2329,8 +2399,11 @@ class Painel:
         self.saem: list[int] = []                      # 3.8: o que estava antes e sai agora
         if self.anterior is not None:
             self._continuar_de(self.anterior)
+            if self.saem:                                # 3.9: o novo só aparece quando o que sai já quase foi embora
+                self.t_item = [v if (i in self.vem_de or v < -1) else max(v, ENTRA_DEPOIS)
+                               for i, v in enumerate(self.t_item)]
         self.t_corte = self.dur                          # 3.8: até quando esta montagem fica na tela
-        if cena.itens2 and self.t_troca < dur - 0.6:   # 3.3: a 2ª composição (3.8: continuando desta)
+        if cena.itens2 and not sem_segunda and self.t_troca < dur - 0.6:   # 3.3: a 2ª composição (3.8: continuando)
             self.t_corte = self.t_troca
             c2 = Cena2D(cena.cenario, list(cena.itens2), cena.texto)
             self.segunda = Painel(c2, dur - self.t_troca, acento, semente + 101, fonte, True, palco,
@@ -2387,6 +2460,11 @@ class Painel:
         self.y_chao = ychao
         terra = [i for i, j in enumerate(self.jeitos) if j in ("anda", "roda", "brota", "objeto")
                  and self.cena.itens[i].acao not in ("voar", "orbitar") and i not in getattr(self, "encaixe", {})]
+        for i, it in enumerate(self.cena.itens):           # 3.9: a multidão (gente, bicho) fica em pé no chão, em fila
+            if it.qtd > 1 and (self._gente(it) or it.icone in _ANDAM) and it.acao not in ("voar", "orbitar") \
+                    and i not in terra:
+                terra.append(i)
+                self.fila[i] = min(5, max(2, it.qtd))
         for a, (b, tipo) in getattr(self, "encaixe", {}).items():     # 3.8: a coisa que segura outra vai ao chão
             if tipo in ("embaixo", "em_cima", "dentro", "lado") and b not in terra and b < len(self.jeitos) and \
                     self.cena.itens[b].acao not in ("voar", "orbitar") and self.jeitos[b] in ("objeto", "ideia") and \
@@ -2394,15 +2472,24 @@ class Painel:
                 terra.append(b)
         n = len(terra)
         self.atras_do_balcao: set[int] = set()
+        # 3.9: cada um ganha um pedaço do chão do tamanho dele (a fila da multidão ocupa mais) e nada fica gigante
+        peso = {i: (self.fila[i] * 0.55 if i in self.fila else 1.0) for i in terra}
+        total = sum(peso.values()) + 0.5
+        ja_foi = 0.25
         for k, i in enumerate(sorted(terra, key=lambda i: self.pos[i][0])):
             x, y, tam = self.pos[i]
-            vaga = w / (n + 0.5)
-            tam = int(min(tam * (1.35 if n <= 2 else 1.2 if n == 3 else 1.1), vaga * 1.3))
+            vaga = w * peso[i] / total
+            cx_ = w * (ja_foi + peso[i] / 2) / total
+            ja_foi += peso[i]
+            if i in self.fila:                            # o tamanho de cada pessoa da fila
+                tam = int(min(tam, vaga * 1.05 / (self.fila[i] * 0.6), w * 0.72 / (self.fila[i] * 0.6), h * 0.17))
+            else:
+                tam = int(min(tam * (1.15 if n <= 2 else 1.1 if n == 3 else 1.05), vaga * 1.3, w * 0.40))
             pe = ychao
             if self.cena.cenario in BALCAO and self.jeitos[i] == "anda":   # 3.8: atrás do balcão (pernas escondidas)
                 pe = ychao + tam * 0.28
                 self.atras_do_balcao.add(i)
-            self.pos[i] = (w * (k + 0.75) / (n + 0.5), pe - tam * 0.40, tam)
+            self.pos[i] = (cx_, pe - tam * 0.40, tam)
             self.no_chao.add(i)
         topo_terra = min((self.pos[i][1] - self.pos[i][2] * 0.6 for i in terra), default=h)
         for i, j in enumerate(self.jeitos):
@@ -2411,8 +2498,8 @@ class Painel:
             x, y, tam = self.pos[i]
             if j == "ceu":
                 self.pos[i] = (x, min(y, h * 0.27), tam)
-            elif terra and y + tam * 0.5 > topo_terra:
-                self.pos[i] = (x, max(tam * 0.6, topo_terra - tam * 0.5), tam)
+            elif terra and y + tam * 0.5 > topo_terra - 30:     # 3.9: com uma folga (a câmera chega perto)
+                self.pos[i] = (x, max(tam * 0.6, topo_terra - 30 - tam * 0.5), tam)
 
     def _aplicar_encaixes(self) -> None:
         """3.8: põe cada coisa encaixada no lugar dela em relação à outra (o fogo embaixo da panela, o medidor em cima,
@@ -2512,9 +2599,9 @@ class Painel:
     def _desenhar_saindo(self, im: Image.Image, t: float) -> None:
         """3.8: o que só estava na montagem de antes vai embora aos poucos (some e diminui; quem anda sai andando)."""
         ant = self.anterior
-        if ant is None or not self.saem or t >= SAIDA:
+        if ant is None or not self.saem or t >= SAIDA_TROCA:
             return
-        q = _suave(t / SAIDA)
+        q = _suave(t / SAIDA_TROCA)                      # 3.9: mais rápido (o novo só entra depois)
         camada = Image.new("RGBA", im.size, (0, 0, 0, 0))
         t_ant = float(getattr(ant, "t_corte", ant.dur)) + t
         for j in self.saem:
@@ -2839,6 +2926,9 @@ class Painel:
     def _quadro_cena(self, t: float) -> Image.Image:
         im = self.base.copy()
         _cenario(im, self.cena.cenario, self.t0_fundo + t, self.semente_fundo, self.p)   # 3.8: o fundo continua
+        if getattr(self, "treme_fundo", False) and t > 0.25:   # 3.9: "os prédios tremem": a cidade inteira treme
+            from PIL import ImageChops
+            im = ImageChops.offset(im, int(6 * math.sin(t * 53)), int(3 * math.sin(t * 41 + 1)))
         self._desenhar_saindo(im, t)                     # 3.8: o que estava antes vai embora aos poucos
         alvo = {i: it for i, it in enumerate(self.cena.itens)}
         centro_orbita = None
@@ -2921,7 +3011,10 @@ class Painel:
         desenhos = {}
         for j in range(min(len(self.cena.itens), len(self.pos))):
             xj, yj, tj = self.pos[j]
-            if self.cena.itens[j].acao != "orbitar":
+            if j in getattr(self, "fila", {}):            # 3.9: a fila da multidão ocupa a largura dela toda
+                meia = tj * 0.6 * (self.fila[j] - 1) / 2 + tj * 0.32
+                desenhos[j] = (xj - meia, yj - tj * 0.45, xj + meia, yj + tj * 0.42)
+            elif self.cena.itens[j].acao != "orbitar":
                 desenhos[j] = (xj - tj * 0.42, yj - tj * 0.42, xj + tj * 0.42, yj + tj * 0.42)
         lim_baixo, lim_cima = (self.lim_plaquinha or im.height * 0.62), self.topo_livre + 6
         plano: dict[int, str] = {}
@@ -3327,7 +3420,24 @@ class Painel:
     def _muitos(self, im: Image.Image, it: Item, x: float, y: float, tam: int, t: float, atraso: float,
                 i: int = -1) -> None:
         """Vários iguais surgindo um atrás do outro (ex.: milhões de pessoas). 3.3: a multidão fica dentro da caixa
-        dela (antes ia para o meio da tela, com até 90% da largura, por cima dos outros desenhos)."""
+        dela (antes ia para o meio da tela, com até 90% da largura, por cima dos outros desenhos).
+        3.9: num lugar com chão, a multidão fica em pé no chão, uma pessoa do lado da outra (uma fileira um pouco
+        atrás), sem flutuar nem se amontoar."""
+        if i in getattr(self, "fila", {}) and i < len(self.pos):
+            n_f = self.fila[i]
+            cx_, cy_, pt0 = self.pos[i]
+            pe = cy_ + pt0 * 0.40
+            passo = pt0 * 0.6
+            x0 = cx_ - passo * (n_f - 1) / 2
+            for k in sorted(range(n_f), key=lambda k: (k % 2 == 0, k)):   # os de trás primeiro
+                atras = k % 2 == 1
+                p_ = int(pt0 * (0.9 if atras else 1.0))
+                e = _ease_back((t - atraso - 0.09 * k) / 0.3)
+                if e > 0.01:
+                    spr = icone(it.icone, p_, int(t * 10 + k) % FASES, k)
+                    _colar(im, spr, x0 + passo * k + (x - cx_), pe - p_ * 0.40 - (pt0 * 0.05 if atras else 0), e,
+                           0.0, 1.0)
+            return
         n = min(12, max(2, it.qtd))
         cols = 4 if n > 6 else 3
         linhas = math.ceil(n / cols)

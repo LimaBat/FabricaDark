@@ -2089,11 +2089,455 @@ CENARIOS_SIN_37 = {
 }
 TIRAR_CENARIO_37 = {"mar": ("fundo do mar",)}            # o fundo do mar agora é o lugar dele
 TIRAR_37 = {"vulcao": ("lava",)}
+
+# ======================================================================
+#  3.9: todos os tipos de onda e os objetos das histórias de fantasia
+# ======================================================================
+def _arcos(d, cx, cy, r, a0, a1, cor, w, a=255):
+    """Um arco com contorno (as ondas que se afastam)."""
+    bb = [(cx - r) * K, (cy - r) * K, (cx + r) * K, (cy + r) * K]
+    d.arc(bb, a0, a1, fill=TINTA[:3] + (a,), width=int((w + 6) * K))
+    d.arc(bb, a0 + 1, a1 - 1, fill=tuple(cor[:3]) + (a,), width=int(w * K))
+
+
+def _seta(d, x0, y0, x1, y1, cor, w=4):
+    """Uma seta fina com ponta dos dois lados (a medida da amplitude e do comprimento da onda)."""
+    _ln(d, [(x0, y0), (x1, y1)], w, cor)
+    ang = math.atan2(y1 - y0, x1 - x0)
+    for (x, y), s_ in (((x1, y1), 1), ((x0, y0), -1)):
+        a = ang if s_ > 0 else ang + math.pi
+        _pol(d, [(x, y), (x - 12 * math.cos(a - 0.45), y - 12 * math.sin(a - 0.45)),
+                 (x - 12 * math.cos(a + 0.45), y - 12 * math.sin(a + 0.45))], cor)
+
+
+def _onda_sonora(d, f):
+    """A onda sonora: o desenho do som (as barrinhas subindo e descendo, como no gravador), diferente do
+    alto-falante do "som"."""
+    n = 15
+    for k in range(n):
+        x = 16 + k * (168 / (n - 1))
+        env = math.sin(math.pi * (k + 0.5) / n) ** 0.8                   # mais alto no meio
+        h = 10 + 70 * env * (0.45 + 0.55 * abs(math.sin(2 * math.pi * (f + k / 6.0))))
+        cor = (int(70 + 120 * k / n), int(110 + 60 * env), 245)
+        _rr(d, x - 6, 100 - h, x + 6, 100 + h, 6, cor, 4)
+
+
+def _onda_longitudinal(d, f):
+    """Compressão e rarefação: o ar se apertando e se espalhando (a onda do som vista por dentro)."""
+    _rr(d, 8, 56, 192, 144, 22, (226, 240, 252), 6)
+    for k in range(19):
+        x = 16 + k * 9.4 + 10 * math.sin(2 * math.pi * (k / 9 - f))      # apertadas aqui, espalhadas ali
+        _ln(d, [(x, 68), (x, 132)], 5, (60, 120, 210))
+    for x in (40, 100, 160):
+        _ln(d, [(x - 12, 162), (x + 12, 162)], 4, (150, 160, 190))
+        _pol(d, [(x + 18, 162), (x + 10, 156), (x + 10, 168)], (150, 160, 190))
+        _pol(d, [(x - 18, 162), (x - 10, 156), (x - 10, 168)], (150, 160, 190))
+
+
+def _onda_luz(d, f):
+    """A onda de luz: uma onda com as cores do arco-íris saindo de uma luz forte."""
+    cores = [(240, 60, 60), (255, 150, 40), (255, 220, 50), (80, 200, 90), (60, 150, 240), (130, 80, 220)]
+    pts = [(48 + u * 1.45, 100 + 34 * math.sin(2 * math.pi * (u / 50 - f))) for u in range(0, 101, 2)]
+    _ln(d, pts, 16, TINTA)
+    n = len(pts) - 1
+    for j in range(n):
+        _ln(d, pts[j:j + 2], 9, cores[min(len(cores) - 1, j * len(cores) // n)])
+    _pol(d, _estrela_pts(30, 100, 34 + 3 * math.sin(f * 2 * math.pi * 2), 15, 8), (255, 244, 170))
+    _el(d, 30, 100, 18, 18, (255, 236, 110), 5)
+    _luz(d, 24, 94, 6, 4, 180)
+
+
+def _onda_radio(d, f):
+    """As ondas de rádio: a torre de transmissão mandando o sinal para os dois lados."""
+    _pol(d, [(100, 50), (126, 188), (74, 188)], (220, 70, 70), 6)
+    for y in (92, 128, 164):
+        w = (y - 50) / 138 * 26
+        _ln(d, [(100 - w, y), (100 + w, y)], 5, BRANCO)
+    _ln(d, [(88, 120), (110, 160)], 3, BRANCO)
+    _ln(d, [(112, 120), (90, 160)], 3, BRANCO)
+    _el(d, 100, 44, 10, 10, (255, 90, 90), 5)
+    _luz(d, 97, 41, 3, 3, 200)
+    for k in range(3):
+        q = (f + k / 3) % 1.0
+        r, a = 22 + q * 62, int(255 * (1 - q) ** 0.7)
+        _arcos(d, 100, 44, r, -40, 40, (90, 200, 255), 6, a)
+        _arcos(d, 100, 44, r, 140, 220, (90, 200, 255), 6, a)
+
+
+def _onda_eletromagnetica(d, f):
+    """A onda eletromagnética: a parte elétrica (vermelha, em pé) e a magnética (azul, deitada), juntas."""
+    _ln(d, [(8, 104), (186, 104)], 5, (90, 96, 120))
+    _pol(d, [(194, 104), (178, 96), (178, 112)], (90, 96, 120))
+    fase = [2 * math.pi * (u / 50 - f) for u in range(0, 101, 2)]
+    pts_b = [(12 + u * 1.7 + 16 * math.sin(a), 104 + 22 * math.sin(a)) for u, a in zip(range(0, 101, 2), fase)]
+    pts_e = [(12 + u * 1.7, 104 - 46 * math.sin(a)) for u, a in zip(range(0, 101, 2), fase)]
+    _ln(d, pts_b, 13, TINTA)
+    _ln(d, pts_b, 8, (70, 140, 240))
+    _ln(d, pts_e, 13, TINTA)
+    _ln(d, pts_e, 8, (235, 70, 70))
+
+
+def _onda_sismica(d, f):
+    """A onda sísmica: o sismógrafo riscando no papel o tremor da terra."""
+    _rr(d, 8, 40, 192, 160, 12, (250, 248, 240), 6)
+    for y in (70, 100, 130):
+        _ln(d, [(18, y), (182, y)], 2, (214, 210, 200))
+    pts = []
+    for u in range(0, 164, 2):
+        z = (u / 164 + f) % 1.0                          # o papel corre
+        forte = math.exp(-((z - 0.5) / 0.13) ** 2)
+        pts.append((16 + u, 100 + (5 + 46 * forte) * math.sin(u * 1.7 + z * 40)))
+    _ln(d, pts, 4, (210, 40, 40))
+    _pol(d, [(176, 100), (196, 86), (196, 114)], (70, 76, 92), 4)
+
+
+def _onda_choque(d, f):
+    """A onda de choque: os anéis de ar saindo de uma explosão."""
+    for k in range(3):
+        q = (f + k / 3) % 1.0
+        r, a = 26 + q * 70, int(255 * (1 - q) ** 0.8)
+        bb = [(100 - r) * K, (100 - r) * K, (100 + r) * K, (100 + r) * K]
+        d.ellipse(bb, outline=TINTA[:3] + (a,), width=int(12 * K))
+        d.ellipse(bb, outline=(255, 226, 190, a), width=int(7 * K))
+    _pol(d, _estrela_pts(100, 100, 32, 16, 9), (255, 150, 40), 5)
+    _pol(d, _estrela_pts(100, 100, 18, 9, 9), (255, 232, 100))
+
+
+def _onda_cerebral(d, f):
+    """As ondas cerebrais: o cérebro e as linhas do eletroencefalograma."""
+    _el(d, 100, 50, 50, 34, (250, 164, 186), 6)
+    _ln(d, [(100, 20), (100, 82)], 3, (210, 110, 140))
+    for x0, y0 in ((70, 40), (80, 62), (124, 40), (118, 64)):
+        d.arc([(x0 - 14) * K, (y0 - 10) * K, (x0 + 14) * K, (y0 + 10) * K], 200, 340, fill=(210, 110, 140),
+              width=int(3 * K))
+    for y0, cor, fr in ((112, (70, 150, 240), 3), (140, (110, 200, 90), 5), (168, (240, 120, 60), 8)):
+        pts = []
+        for u in range(0, 177, 2):
+            z = (u / 176 + f) % 1.0
+            pico = 14 if int(z * fr * 4) % 4 == 0 and (z * fr * 4) % 1 < 0.25 else 0
+            pts.append((12 + u, y0 + 7 * math.sin(2 * math.pi * z * fr) - pico))
+        _ln(d, pts, 4, cor)
+
+
+def _onda_calor(d, f):
+    """A onda de calor: o sol forte e o ar quente subindo, tremendo."""
+    _pol(d, _estrela_pts(100, 50, 46, 34, 12), (255, 166, 40), 5)
+    _el(d, 100, 50, 28, 28, (255, 212, 70), 5)
+    _luz(d, 92, 42, 8, 6, 170)
+    for k, x0 in enumerate((52, 100, 148)):
+        pts = [(x0 + 9 * math.sin(2 * math.pi * (v / 40 + f) + k), 184 - v) for v in range(0, 90, 3)]
+        _ln(d, pts, 11, TINTA)
+        _ln(d, pts, 6, (240, 90, 60))
+    _ln(d, [(14, 190), (186, 190)], 6, (170, 110, 60))
+
+
+def _onda_gravitacional(d, f):
+    """As ondas gravitacionais: dois astros girando um em volta do outro e o espaço ondulando em volta."""
+    _el(d, 100, 100, 94, 54, (30, 24, 60), 5)
+    for k in range(5):
+        q = (f + k / 5) % 1.0
+        r = 12 + q * 82
+        bb = [(100 - r) * K, (100 - r * 0.5) * K, (100 + r) * K, (100 + r * 0.5) * K]
+        d.ellipse(bb, outline=(150, 120, 255, int(230 * (1 - q))), width=int(5 * K))
+    ang = f * 2 * math.pi * 2
+    for s_ in (-1, 1):
+        _el(d, 100 + s_ * 18 * math.cos(ang), 100 + s_ * 9 * math.sin(ang), 10, 10,
+            (60, 50, 90) if s_ < 0 else (255, 236, 190), 4)
+
+
+def _onda_senoidal(d, f):
+    """A onda do jeito da física: a curva que sobe e desce, com a altura (amplitude) e o comprimento marcados."""
+    _ln(d, [(10, 100), (190, 100)], 3, (160, 166, 186))
+    pts = [(12 + u * 1.76, 100 - 40 * math.sin(2 * math.pi * (u / 50 - f))) for u in range(0, 101, 2)]
+    _ln(d, pts, 13, TINTA)
+    _ln(d, pts, 8, (60, 140, 240))
+    _seta(d, 186, 58, 186, 98, (230, 80, 80), 3)
+    _seta(d, 24, 168, 100, 168, (230, 80, 80), 3)
+
+
+def _varinha(d, f):
+    """A varinha mágica: a estrela na ponta e os brilhinhos piscando."""
+    _traco(d, [(40, 172), (124, 88)], 11, (70, 46, 92))
+    _ln(d, [(108, 104), (124, 88)], 11, BRANCO)
+    s_ = 1 + 0.12 * math.sin(f * 2 * math.pi * 2)
+    _pol(d, _estrela_pts(142, 64, 40 * s_, 17 * s_, 5), OURO, 6)
+    _luz(d, 132, 52, 8, 5, 170)
+    for k, (x, y, r) in enumerate(((60, 44, 10), (184, 112, 9), (180, 26, 7), (94, 128, 6), (36, 96, 6))):
+        b = 0.35 + 0.65 * abs(math.sin(f * 2 * math.pi + k * 1.3))
+        _pol(d, _estrela_pts(x, y, r * b + 2, (r * b + 2) * 0.35, 4), (255, 240, 150))
+
+
+def _pocao(d, f):
+    """A poção mágica: o frasco redondo com o líquido brilhando e as bolhas subindo."""
+    _rr(d, 84, 34, 116, 82, 6, (214, 238, 248), 6)
+    _rr(d, 78, 16, 122, 40, 8, (176, 116, 62), 5)
+    _el(d, 100, 126, 60, 58, (214, 238, 248), 7)
+    a0, a1 = -0.28, math.pi + 0.28
+    fundo = [(100 + 54 * math.cos(a0 + (a1 - a0) * k / 30), 126 + 52 * math.sin(a0 + (a1 - a0) * k / 30))
+             for k in range(31)]
+    xl, xr, yt = fundo[-1][0], fundo[0][0], fundo[0][1]
+    topo = [(xl + (xr - xl) * k / 12, yt + 3 * math.sin(k * 1.2 + f * 2 * math.pi)) for k in range(13)]
+    _pol(d, fundo + topo, (160, 80, 230))
+    _el(d, 100, 144, 36, 22, (196, 130, 252))
+    for k in range(4):
+        q = (f + k / 4) % 1.0
+        r = 4 + (k % 2) * 2
+        _el(d, 80 + k * 13 + 4 * math.sin(q * 9), 166 - q * 52, r, r, (234, 206, 255))
+    _luz(d, 72, 104, 8, 18, 150)
+
+
+def _dragao(d, f):
+    """O dragãozinho voando: as asas batendo e um foguinho saindo do nariz."""
+    bate = math.sin(f * 2 * math.pi * 2)
+    verde, escuro, barriga = (90, 190, 110), (60, 140, 80), (250, 226, 150)
+    _pol(d, [(92, 92), (66, 34 - 14 * bate), (98, 56), (118, 26 - 18 * bate), (126, 90)], escuro, 6)
+    _traco(d, [(52, 124), (32, 142), (18, 130)], 12, verde)
+    _pol(d, [(20, 118), (4, 128), (20, 142), (28, 130)], escuro, 4)
+    _el(d, 92, 120, 50, 34, verde, 7)
+    _el(d, 98, 132, 32, 17, barriga)
+    for x in (76, 108):
+        _el(d, x, 154, 9, 7, escuro, 4)
+    for x in (62, 80, 98):
+        _pol(d, [(x - 8, 92), (x, 76), (x + 8, 92)], (250, 200, 80), 4)
+    _el(d, 136, 98, 20, 26, verde, 6)
+    _el(d, 150, 78, 30, 26, verde, 7)
+    _el(d, 174, 86, 18, 13, verde, 6)
+    _el(d, 182, 82, 3, 3, TINTA)
+    _el(d, 150, 72, 9, 10, BRANCO, 3)
+    _el(d, 152, 73, 4, 6, TINTA)
+    _pol(d, [(136, 58), (128, 34), (146, 54)], barriga, 4)
+    _pol(d, [(156, 54), (154, 30), (168, 52)], barriga, 4)
+    _pol(d, [(98, 100), (78, 44 + 10 * bate), (102, 64), (124, 40 - 12 * bate), (128, 102)], (110, 210, 130), 6)
+    if math.sin(f * 2 * math.pi) > 0.2:
+        _pol(d, [(190, 84), (199, 74), (197, 90), (199, 102)], (255, 150, 40))
+
+
+def _fada(d, f):
+    """A fadinha voando: as asas brilhando, a varinha e um rastro de brilho."""
+    bate = abs(math.sin(f * 2 * math.pi * 3))
+    for s_ in (-1, 1):
+        _el(d, 100 + s_ * (30 + 8 * bate), 82, 26 * (0.6 + 0.4 * bate), 34, (190, 240, 255, 210), 4)
+        _el(d, 100 + s_ * (24 + 6 * bate), 120, 18 * (0.6 + 0.4 * bate), 20, (220, 200, 255, 210), 4)
+    _pol(d, [(100, 96), (126, 162), (74, 162)], (240, 110, 190), 6)
+    _el(d, 100, 76, 22, 22, PELE, 6)
+    _el(d, 100, 60, 24, 13, (255, 210, 80))
+    _el(d, 92, 78, 3, 4, TINTA)
+    _el(d, 108, 78, 3, 4, TINTA)
+    _ln(d, [(118, 112), (148, 86)], 4, (120, 80, 40))
+    _pol(d, _estrela_pts(152, 82, 12, 5, 5), OURO, 3)
+    for k in range(5):
+        q = (f + k / 5) % 1.0
+        _pol(d, _estrela_pts(64 - q * 40 + k * 4, 150 + q * 30 - k * 4, 6 * (1 - q) + 2, 2.5, 4), (255, 240, 160))
+
+
+def _unicornio(d, f):
+    """O unicórnio de lado: o chifre dourado e a crina e o rabo coloridos."""
+    branco, sombra = (250, 248, 255), (222, 216, 238)
+    arco = ((255, 120, 180), (180, 140, 255), (110, 200, 255))
+    passo = 4 * math.sin(f * 2 * math.pi)
+    for x, atras in ((70, False), (86, True), (124, True), (140, False)):
+        dx = passo if atras else -passo
+        _rr(d, x - 7 + dx, 128, x + 7 + dx, 180, 6, sombra if atras else branco, 5)
+        _rr(d, x - 8 + dx, 174, x + 8 + dx, 188, 4, (190, 160, 220), 4)
+    for k, cor in enumerate(arco):
+        _traco(d, [(50, 110), (30, 122 + k * 8), (24, 152 + k * 6)], 7, cor)
+    _el(d, 104, 116, 58, 34, branco, 7)
+    _pol(d, [(128, 104), (144, 56), (166, 66), (152, 118)], branco, 6)
+    _el(d, 156, 62, 22, 18, branco, 6)
+    _el(d, 174, 72, 12, 10, branco, 5)
+    _el(d, 179, 71, 2, 2, TINTA)
+    d.arc([148 * K, 54 * K, 160 * K, 64 * K], 20, 160, fill=TINTA, width=int(3 * K))
+    _el(d, 162, 72, 5, 3, (255, 170, 200))
+    _pol(d, [(146, 46), (162, 8), (160, 48)], OURO, 4)
+    _ln(d, [(150, 36), (159, 33)], 2, (230, 160, 40))
+    _ln(d, [(153, 24), (160, 22)], 2, (230, 160, 40))
+    _pol(d, [(140, 48), (136, 32), (148, 44)], branco, 4)
+    for k, cor in enumerate(arco):
+        _traco(d, [(144 - k * 5, 50 + k * 6), (132 - k * 5, 70 + k * 8), (126 - k * 5, 98 + k * 4)], 7, cor)
+
+
+def _pena(d, f):
+    """A pena dourada, balançando de leve."""
+    giro = math.radians(6 * math.sin(f * 2 * math.pi))
+    c, s_ = math.cos(giro), math.sin(giro)
+
+    def gira(x, y):
+        return (100 + (x - 100) * c - (y - 100) * s_, 100 + (x - 100) * s_ + (y - 100) * c)
+    x0, y0, x1, y1 = 56.0, 182.0, 150.0, 22.0
+    dx, dy = x1 - x0, y1 - y0
+    comp = math.hypot(dx, dy)
+    px, py = -dy / comp, dx / comp
+    esq, dir_ = [], []
+    for k in range(21):
+        u = 0.12 + 0.88 * k / 20
+        w = 34 * math.sin(math.pi * (u - 0.12) / 0.88) ** 0.8
+        cx, cy = x0 + dx * u, y0 + dy * u
+        esq.append(gira(cx + px * w, cy + py * w))
+        dir_.append(gira(cx - px * w * 0.8, cy - py * w * 0.8))
+    _pol(d, esq + dir_[::-1], (255, 214, 90), 6)
+    for k in range(3, 19, 3):
+        u = 0.12 + 0.88 * k / 20
+        cx, cy = x0 + dx * u, y0 + dy * u
+        _ln(d, [gira(cx, cy), gira(cx + px * 22 + dx * 0.06, cy + py * 22 + dy * 0.06)], 2, (226, 160, 40))
+    _ln(d, [gira(x0, y0), gira(x1, y1)], 5, (180, 120, 40))
+    _luz(d, *gira(118, 70), 6, 10, 150)
+
+
+def _pirulito(d, f):
+    """O pirulito: o redondo em espiral, no palito."""
+    _traco(d, [(100, 120), (100, 192)], 8, (250, 250, 250))
+    _el(d, 100, 76, 62, 62, (255, 110, 170), 7)
+    giro = f * 2 * math.pi
+    pts = [(100 + (4 + k / 79 * 52) * math.cos(k / 79 * 5.2 * math.pi + giro),
+            76 + (4 + k / 79 * 52) * math.sin(k / 79 * 5.2 * math.pi + giro)) for k in range(80)]
+    _ln(d, pts, 9, (255, 246, 250))
+    _luz(d, 74, 52, 12, 8, 170)
+
+
+def _portal(d, f):
+    """O portal mágico: um redemoinho de luz roxa e azul, girando."""
+    _el(d, 100, 104, 72, 92, (60, 30, 110), 7)
+    _el(d, 100, 104, 60, 80, (90, 60, 200))
+    giro = f * 2 * math.pi
+    for j, cor in enumerate(((120, 220, 255), (200, 150, 255), (255, 255, 255))):
+        pts = [(100 + (4 + k / 59 * 54) * math.cos(k / 59 * 3.4 * math.pi + giro + j * 2.1) * 0.95,
+                104 + (4 + k / 59 * 54) * 1.3 * math.sin(k / 59 * 3.4 * math.pi + giro + j * 2.1)) for k in range(60)]
+        _ln(d, pts, 6, cor)
+    _el(d, 100, 104, 13, 17, (255, 255, 255))
+    for k in range(6):
+        a = k * math.pi / 3 + giro
+        _pol(d, _estrela_pts(100 + 84 * math.cos(a), 104 + 102 * math.sin(a), 8, 3, 4), (255, 240, 170))
+
+
+def _cometa(d, f):
+    """O cometa: a cabeça brilhando e a cauda comprida."""
+    hx, hy = 146, 136
+    for k, (w, cor) in enumerate(((34, (110, 190, 255, 150)), (22, (190, 236, 255, 190)), (10, (255, 255, 255, 235)))):
+        _pol(d, [(hx + w * 0.707, hy - w * 0.707), (16 + k * 6, 16 + k * 6), (hx - w * 0.707, hy + w * 0.707)], cor)
+    _el(d, hx, hy, 32, 32, (255, 240, 180, 110))
+    _el(d, hx, hy, 22, 22, (255, 250, 222), 6)
+    _luz(d, hx - 7, hy - 8, 7, 5, 200)
+    for k in range(4):
+        b = abs(math.sin(f * 2 * math.pi + k))
+        x, y = 40 + k * 26, 30 + k * 30
+        _pol(d, _estrela_pts(x, y, 3 + 5 * b, 2, 4), (255, 255, 255))
+
+
+def _floco(d, f):
+    """O floco de neve: seis braços com galhinhos, girando devagar."""
+    giro = f * math.pi / 3
+    for camada, (w, cor) in enumerate(((15, TINTA), (8, (196, 232, 255)))):
+        for k in range(6):
+            a = giro + k * math.pi / 3
+            ca, sa = math.cos(a), math.sin(a)
+            _ln(d, [(100, 100), (100 + 82 * ca, 100 + 82 * sa)], w, cor)
+            for u, lg in ((0.55, 26), (0.8, 16)):
+                bx, by = 100 + 82 * u * ca, 100 + 82 * u * sa
+                for s_ in (-1, 1):
+                    b = a + s_ * 0.65
+                    _ln(d, [(bx, by), (bx + lg * math.cos(b), by + lg * math.sin(b))], w * 0.75, cor)
+    _el(d, 100, 100, 12, 12, (236, 248, 255), 4)
+
+
+def _alien(d, f):
+    """O alienígena: verdinho, olhos grandes e anteninhas."""
+    pulo = 3 * math.sin(f * 2 * math.pi * 2)
+    verde = (120, 220, 110)
+    _traco(d, [(74, 142), (50, 162)], 9, verde)
+    _traco(d, [(126, 142), (150, 162)], 9, verde)
+    _rr(d, 70, 118, 130, 182, 22, verde, 6)
+    for x in (86, 114):
+        _rr(d, x - 9, 174, x + 9, 192, 5, (90, 180, 90), 4)
+    for s_ in (-1, 1):
+        _traco(d, [(100 + s_ * 20, 42 + pulo), (100 + s_ * 34, 16 + pulo)], 4, verde)
+        _el(d, 100 + s_ * 34, 13 + pulo, 8, 8, (255, 230, 90), 4)
+    _el(d, 100, 80 + pulo, 52, 46, verde, 7)
+    for s_ in (-1, 1):
+        _el(d, 100 + s_ * 20, 80 + pulo, 15, 20, TINTA)
+        _el(d, 100 + s_ * 20 - 4, 72 + pulo, 5, 6, BRANCO)
+    _ln(d, [(88, 108 + pulo), (100, 114 + pulo), (112, 108 + pulo)], 3, TINTA)
+
+
+def _bau(d, f):
+    """O baú do tesouro: a tampa entreaberta, com o brilho do ouro."""
+    madeira, escura = (176, 108, 54), (136, 80, 38)
+    abre = 8 + 6 * math.sin(f * 2 * math.pi)
+    _rr(d, 26, 96, 174, 182, 10, madeira, 7)
+    for x in (42, 158):
+        _rr(d, x - 7, 96, x + 7, 182, 3, OURO, 4)
+    _pol(d, [(34, 98), (166, 98), (160, 86 - abre), (40, 86 - abre)], (255, 214, 80))
+    for k in range(4):
+        b = abs(math.sin(f * 2 * math.pi + k * 1.7))
+        _pol(d, _estrela_pts(56 + k * 30, 76 - abre - 10 * b, 4 + 6 * b, 2, 4), (255, 250, 210))
+    tampa = [(24, 90 - abre), (176, 90 - abre)] + _circulo_pts(100, 90 - abre, 76, 40, 20, 0, -math.pi)
+    _pol(d, tampa, escura, 7)
+    for x in (42, 158):
+        _ln(d, [(x, 90 - abre), (x, 62 - abre)], 12, OURO)
+    _rr(d, 88, 100, 112, 126, 4, OURO, 4)
+    _el(d, 100, 112, 3, 5, TINTA)
+
 # 3.8.3: o copo ganhou desenho (era a gota)
 NOVOS_383: dict[str, tuple[Callable, tuple[str, ...]]] = {
     "copo": (_copo, ("copo", "copos", "copinho", "copinhos", "glass")),
 }
 TIRAR_383 = {"gota": ("copo",)}                         # "ela lava a louça" não é vulcão
+# 3.9: os tipos de onda (antes toda "onda" era a do mar) e os objetos das histórias de fantasia
+NOVOS_39: dict[str, tuple[Callable, tuple[str, ...]]] = {
+    "onda_sonora": (_onda_sonora, ("onda sonora", "ondas sonoras", "onda de som", "ondas de som", "onda do som",
+                                   "ondas do som", "eco", "ecos", "ultrassom", "ultrassons", "sound wave",
+                                   "sound waves", "echo", "ultrasound")),
+    "onda_longitudinal": (_onda_longitudinal, ("compressao", "compressoes", "rarefacao", "rarefacoes",
+                                               "onda longitudinal", "ondas longitudinais", "zonas de compressao")),
+    "onda_luz": (_onda_luz, ("onda de luz", "ondas de luz", "onda luminosa", "ondas luminosas", "luz visivel",
+                             "espectro", "espectro de cores", "espectro visivel", "feixe de luz", "raio de luz",
+                             "raios de luz", "light wave", "light waves", "spectrum", "light beam")),
+    "onda_radio": (_onda_radio, ("onda de radio", "ondas de radio", "radio", "radios", "radiofrequencia",
+                                 "torre de radio", "torre de transmissao", "antena de radio", "transmissao de radio",
+                                 "radio wave", "radio waves", "broadcast")),
+    "onda_eletromagnetica": (_onda_eletromagnetica, (
+        "onda eletromagnetica", "ondas eletromagneticas", "eletromagnetismo", "eletromagnetica", "eletromagnetico",
+        "campo eletromagnetico", "radiacao eletromagnetica", "micro-ondas", "microondas", "micro ondas", "raio x",
+        "raios x", "raio-x", "raios-x", "infravermelho", "infravermelha", "ultravioleta", "raios gama", "raio gama",
+        "electromagnetic", "microwave", "microwaves", "x-ray", "x-rays", "infrared", "ultraviolet", "gamma rays")),
+    "onda_sismica": (_onda_sismica, ("onda sismica", "ondas sismicas", "sismografo", "sismografos", "sismograma",
+                                     "sismica", "sismicas", "sismico", "abalo sismico", "seismic wave",
+                                     "seismic waves", "seismograph", "seismogram")),
+    "onda_choque": (_onda_choque, ("onda de choque", "ondas de choque", "estrondo sonico", "barreira do som",
+                                   "explosao sonica", "boom sonico", "shock wave", "shockwave", "sonic boom")),
+    "onda_cerebral": (_onda_cerebral, ("onda cerebral", "ondas cerebrais", "atividade cerebral",
+                                       "eletroencefalograma", "encefalograma", "brain waves", "brainwaves", "eeg")),
+    "onda_calor": (_onda_calor, ("onda de calor", "ondas de calor", "calorao", "calor extremo", "heat wave",
+                                 "heatwave", "heat waves")),
+    "onda_gravitacional": (_onda_gravitacional, ("onda gravitacional", "ondas gravitacionais",
+                                                 "gravitational wave", "gravitational waves")),
+    "onda_senoidal": (_onda_senoidal, ("frequencia", "frequencias", "amplitude", "amplitudes", "comprimento de onda",
+                                       "comprimentos de onda", "senoide", "onda senoidal", "oscilacao", "oscilacoes",
+                                       "oscila", "ondulatoria", "hertz", "frequency", "frequencies", "wavelength",
+                                       "oscillation", "sine wave")),
+    "varinha": (_varinha, ("varinha", "varinhas", "varinha magica", "varinha de condao", "condao", "magic wand",
+                           "wand")),
+    "pocao": (_pocao, ("pocao", "pocoes", "pocao magica", "elixir", "elixires", "frasco magico", "potion",
+                       "potions")),
+    "dragao": (_dragao, ("dragao", "dragoes", "dragaozinho", "dragon", "dragons")),
+    "fada": (_fada, ("fada", "fadas", "fadinha", "fadinhas", "fada madrinha", "fairy", "fairies")),
+    "unicornio": (_unicornio, ("unicornio", "unicornios", "unicorn", "unicorns")),
+    "pluma": (_pena, ("pena dourada", "pena magica", "pena de passaro", "pena de ave", "pluma", "plumas", "feather",
+                     "feathers")),
+    "pirulito": (_pirulito, ("pirulito", "pirulitos", "lollipop", "lollipops")),
+    "portal": (_portal, ("portal", "portais", "portal magico", "passagem magica", "portal")),
+    "cometa": (_cometa, ("cometa", "cometas", "comet", "comets")),
+    "floco": (_floco, ("floco de neve", "flocos de neve", "floco", "flocos", "snowflake", "snowflakes")),
+    "alien": (_alien, ("alien", "aliens", "alienigena", "alienigenas", "extraterrestre", "extraterrestres",
+                       "marciano", "marcianos")),
+    "bau": (_bau, ("bau", "baus", "bau do tesouro", "tesouro", "arca do tesouro", "treasure chest", "treasure")),
+}
+TIRAR_39 = {"caixa": ("bau", "baus"), "mapa_papel": ("tesouro", "treasure"), "som": ("eco", "ecos", "echo"),
+            "meteoro": ("cometa", "cometas", "comet", "comets"),
+            "neve": ("floco", "flocos", "floco de neve", "flocos de neve", "snowflake", "snowflakes"),
+            "ovni": ("alien", "aliens", "alienigena", "alienigenas", "extraterrestre", "extraterrestres")}
+FUNDO_39 = {"dragao", "unicornio", "portal", "bau"}                          # grandes: atrás dos seres
+FRENTE_39 = {"fada", "alien"}
+
 MAIS_37 = {"pessoa": ("paciente", "pacientes", "alpinista", "alpinistas", "mergulhador", "mergulhadores")}
 # coisas que pedem um dos lugares novos (quando a cena não diz o lugar)
 CENARIO_37 = {"peixe": "fundo_mar", "polvo": "fundo_mar", "tubarao": "fundo_mar", "baleia": "fundo_mar",
@@ -2111,14 +2555,15 @@ def registrar() -> None:
     for nome, mais in MAIS_36.items():                  # 3.6
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
-    for nome, (fn, palavras) in list(NOVOS.items()) + list(NOVOS_36.items()) + list(NOVOS_383.items()):
+    for nome, (fn, palavras) in list(NOVOS.items()) + list(NOVOS_36.items()) + list(NOVOS_383.items()) + \
+            list(NOVOS_39.items()):
         FC.DESENHOS[nome] = fn
         FC.ICONES_SIN[nome] = tuple(dict.fromkeys(palavras))
     for nome, mais in MAIS_37.items():                  # 3.7
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(dict.fromkeys(FC.ICONES_SIN[nome] + mais))
     for nome, tirar in list(TIRAR.items()) + list(TIRAR_36.items()) + list(TIRAR_37.items()) + \
-            list(TIRAR_383.items()):
+            list(TIRAR_383.items()) + list(TIRAR_39.items()):
         if nome in FC.ICONES_SIN:
             FC.ICONES_SIN[nome] = tuple(s for s in FC.ICONES_SIN[nome] if s not in tirar)
     for k, v in CENARIO_NOVO.items():
@@ -2134,6 +2579,12 @@ def registrar() -> None:
     FC._T_CENARIOS = FC._tabela(FC.CENARIOS_SIN)
     FC.OBJETOS_FUNDO.update(FUNDO_NOVO)
     FC.SERES_FRENTE.update(FRENTE_NOVO)
+    FC.OBJETOS_FUNDO.update(FUNDO_39)                     # 3.9
+    FC.SERES_FRENTE.update(FRENTE_39)
+    FC._VOAM.update({"dragao", "fada"})                   # 3.9: como cada desenho novo entra e se mexe
+    FC._DO_CEU.update({"cometa", "floco"})
+    FC._ANDAM.update({"unicornio", "alien"})
+    FC._IDEIAS.update({k for k in NOVOS_39 if k.startswith("onda_")} | {"varinha", "pocao", "pluma", "pirulito"})
     FC._T_ICONES = FC._tabela(FC.ICONES_SIN)
 
 
@@ -2203,6 +2654,11 @@ CENAS MAIS RICAS (3.7 — a Fábrica acrescentou; vale mais do que o que estiver
   restaurante, biblioteca, rua, escola, hospital, praça, parque, floresta, rio (lago, cachoeira), montanha,
   acampamento, praia, fazenda, estação de trem, aeroporto, festa, quadra, castelo, espaço, fundo do mar, deserto e
   neve (escreva "noite" para a cena de noite).
+- Lugares de fantasia (3.9): reino dos doces, ilhas flutuantes, castelo nas nuvens, floresta encantada, mundo dos
+  sonhos, planeta alienígena, cidade dos brinquedos, mundo em miniatura, biblioteca infinita, reino de gelo e trem
+  das estrelas (escreva o nome assim na "> cena:").
+- "> detalhe: Nome mãos segurando a chave" / "> detalhe: Nome pés correndo" / "> detalhe: Nome olhos": a câmera
+  chega bem perto (das mãos com o objeto, dos pés andando, correndo ou pulando, dos olhos no susto).
 - "todos" ou "a família" chamam todos os personagens para a cena; no close, use o nome como está em PERSONAGENS.
 - Objetos com desenho pronto (cada um aparece na cena, no lugar certo: móveis no chão, coisas do céu em cima):
 [LISTA]
@@ -2230,6 +2686,13 @@ TROCAS_HISTORIA = (
     ("Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo), lê, come, trabalha, dorme.",
      "Ações: anda, corre, acena, abraça, pula, senta, deita, aponta, abana (o rabo), lê, come, trabalha, dorme, vai\n"
      "embora, entrega (algo para alguém), pensa em (algo), pergunta, conversa."),
+    # 3.9: os lugares de fantasia (só se a linha ainda for a da 3.7)
+    ('quadra, castelo, espaço, fundo do mar, deserto e neve (escreva "noite" para a cena de noite; "chuva" ou "neve"\n'
+     'para o tempo; "lembrança" para a cena de antigamente, em sépia).',
+     'quadra, castelo, espaço, fundo do mar, deserto e neve (escreva "noite" para a cena de noite; "chuva" ou "neve"\n'
+     'para o tempo; "lembrança" para a cena de antigamente, em sépia). Lugares de fantasia: reino dos doces, ilhas\n'
+     'flutuantes, castelo nas nuvens, floresta encantada, mundo dos sonhos, planeta alienígena, cidade dos brinquedos,\n'
+     'mundo em miniatura, biblioteca infinita, reino de gelo e trem das estrelas.'),
 )
 
 

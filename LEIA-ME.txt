@@ -1,5 +1,5 @@
 ﻿=====================================================================
-  FÁBRICA DARK — guia rápido (versão 3.4.2)
+  FÁBRICA DARK — guia rápido (versão 3.9)
 =====================================================================
 
 O QUE ELA FAZ
@@ -18,6 +18,35 @@ Ela tem QUATRO PARTES (os botões no topo da barra lateral trocam de uma para a 
   CIÊNCIA        curiosidades reais do dia a dia, com os mesmos apresentadores (Minuto Periódico)
   HISTÓRIAS      histórias 100% desenho, contadas por um narrador, com emoção
 Cada parte tem as suas ideias, os seus roteiros e as suas pastas de vídeos.
+
+NOVO NA 3.9
+  HISTÓRIAS DE FANTASIA
+  - O tom das histórias agora é FICÇÃO (Ajustes > Histórias > Tom das histórias): o impossível acontece
+    já na 1ª frase, tem um mistério e uma virada no fim. "Dia a dia" volta ao jeito de antes.
+  - 11 lugares surreais desenhados pela Fábrica: reino dos doces, ilhas flutuantes, castelo nas nuvens,
+    floresta encantada, mundo dos sonhos, planeta alienígena, cidade dos brinquedos, mundo em miniatura,
+    biblioteca infinita, reino de gelo e trem das estrelas.
+  - Desenhos novos: varinha, poção, dragão, fada, unicórnio, pena dourada, pirulito, portal, cometa,
+    floco de neve, alienígena e baú do tesouro (o mágico brilha; o dragão e a fada voam de verdade).
+  HISTÓRIAS SEMPRE EM AÇÃO (Ajustes > Histórias > Sempre em ação)
+  - A câmera chega perto da ação: as mãos pegando ou passando o objeto, os pés correndo ou pulando, os
+    olhos no susto. O roteiro pode pedir ("> detalhe: Lia mãos segurando a chave") e a Fábrica também
+    corta sozinha para o detalhe nas cenas com ação.
+  - Quem chega no mesmo lugar entra andando pelo lado, quem não está na próxima cena sai andando, e o
+    que some da próxima cena encolhe. Na entrega, a coisa sai da mão de um e vai para a mão do outro.
+  - Efeitos de cada ação e emoção: poeira e riscos de velocidade, vapor (bravo), suor (assustado),
+    riscos de susto (surpreso), corações (emocionado).
+  - A íris do desenho animado (o círculo que fecha e abre) quando a história muda de lugar.
+  - De noite no mesmo lugar, a cena seguinte continua de noite.
+  TODOS OS TIPOS DE ONDA
+  - Onda sonora, compressão e rarefação, onda de luz, ondas de rádio, onda eletromagnética, onda sísmica,
+    onda de choque, ondas cerebrais, onda de calor, ondas gravitacionais e a onda da física (frequência e
+    amplitude). A "onda" de uma fala sobre som vira a onda sonora; a do mar continua a do mar.
+  "E SE": NADA SURGINDO POR CIMA
+  - A multidão fica em fila, no chão (antes flutuava); o que o lugar já tem (prédio, janela, poste) não
+    aparece de novo por cima do cenário, e "os prédios tremem" faz o cenário tremer.
+  - Na troca de desenhos, os de antes saem primeiro e só depois entram os novos (antes um ficava em cima
+    do outro), e a primeira montagem fica na tela por mais tempo.
 
 NOVO NA 3.8.4
   - Laboratório (E se...? e Ciência): os nomes dos desenhos ficam sempre acima do "FULANO ESTÁ

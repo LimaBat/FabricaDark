@@ -278,6 +278,7 @@ def resolver_cena(c: Any, tipo: str, termos: str, r: Any, cfg: F.Cfg, ctx: Any) 
         c.cena2d = FC.interpretar(pedido, c.texto, expr_f, "")
         if cfg.b("elenco", "cena_completa", True):        # 3.2: o que a fala cita e a cena esqueceu
             c.cena2d = FC.completar(c.cena2d, c.texto)
+        FC.ajustar_ondas(c.cena2d, pedido + " " + (c.texto or ""))   # 3.9: a onda do assunto (som, luz, rádio...)
         lugar = getattr(ctx, "lugar_anterior", "")       # 3.7: a cena sem lugar continua no lugar da cena de antes
         if c.cena2d.cenario == "fundo" and lugar and cfg.b("elenco", "lugar_continuo", True):
             c.cena2d.cenario = lugar

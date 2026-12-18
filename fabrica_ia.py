@@ -443,6 +443,23 @@ def _prompt_temas(dados: dict, n: int = 10, foco: str = "", serie: str = "", mod
         pedido += f" com este foco: {foco.strip()}"
     regra_serie = (f'- TODAS as ideias devem ser da série "{serie}".\n' if serie
                    else "- Distribua as ideias entre as séries (pode criar uma série nova se fizer muito sentido).\n")
+    if modo == "historias":               # 3.9: no estilo fantasia, ideias de ficção com mundos surreais
+        import fabrica_fantasia as FFA
+        if FFA.estilo() == "fantasia":
+            return (
+                FFA.PEDIDO_TEMAS + f"{pedido}.\n\n"
+                "Regras:\n" + FFA.REGRAS_TEMAS +
+                "- Nunca copie título nem história de outro canal.\n"
+                + PORTA_DE_ENTRADA +
+                "- titulo: até 50 caracteres, com UMA palavra-chave em MAIÚSCULAS e o impossível já no título.\n"
+                "- gancho: a primeira frase (até 12 palavras), com o personagem e a coisa impossível.\n"
+                "- por_que: em poucas palavras, por que a pessoa vai querer ver até o fim.\n"
+                "- wiki: sempre vazio (a história é inventada).\n"
+                "- Não repita nem chegue perto destas ideias, que já existem:\n"
+                f"{existentes}\n\n"
+                "Responda SOMENTE com JSON válido, sem nenhum texto antes ou depois, neste formato:\n"
+                '{"ideias": [{"titulo": "...", "gancho": "...", "por_que": "...", "wiki": ""}]}\n'
+            )
     if modo == "historias":               # 3.3 (item 42): histórias animadas com narrador e tom emocional
         return (
             'Você cria ideias para "Histórias animadas", vídeos curtos (TikTok, Reels e Shorts) em português do '
