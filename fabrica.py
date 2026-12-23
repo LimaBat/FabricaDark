@@ -943,9 +943,9 @@ CANAIS = {
     "minuto": {"rotulo": "Minuto Periódico", "sufixo": "_animados", "modos": ("hipoteticos", "ciencia"),
                "nome": "Minuto Periódico", "perfil": "minutoperiodico", "marca": "minutoperiodico",
                "frase": "pra ver mais ciência, hipóteses e experimentos malucos", "emoji": "🧪", "coisa": "experimentos"},
-    # 3.3 (item 42) / 3.10: o canal das histórias é o Lumina Histórias (o @ fica em [post] perfil_historias)
-    "historias": {"rotulo": "Lumina Histórias", "sufixo": "_historias", "modos": ("historias",), "nome": "Lumina Histórias",
-                  "perfil": "", "marca": "LuminaHistorias", "frase": "pra não perder a próxima história", "emoji": "📖",
+    # 3.3 (item 42) / 3.10: o canal das histórias é o Prefácio Animado (o @ fica em [post] perfil_historias)
+    "historias": {"rotulo": "Prefácio Animado", "sufixo": "_historias", "modos": ("historias",), "nome": "Prefácio Animado",
+                  "perfil": "", "marca": "PrefacioAnimado", "frase": "pra não perder a próxima história", "emoji": "📖",
                   "coisa": "histórias"},
 }
 GRADES_HISTORIAS = ("historias", "umbra", "minuto")      # 3.3: para onde vão as histórias ([postagem] grade_historias)
