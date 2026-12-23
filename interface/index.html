@@ -1976,6 +1976,7 @@ const Roteiros = {
     const d = document.createElement("div");
     d.className = "coluna";
     d.innerHTML = `<p class="mut peq">Cole no ElevenLabs (ou outra IA de voz), gere o áudio e depois use <b>Enviar a narração gravada</b> neste roteiro: o vídeo sai com a sua narração e as legendas no tempo dela.</p>
+      <p class="mut peq"><b>${r.texto.length}</b> caracteres (o que o ElevenLabs cobra). Para gastar menos: teste só a 1ª frase antes; mexa à vontade em Estabilidade, Semelhança, Exagero de estilo e Velocidade (não custa nada); e, sem atualizar a página e com o mesmo texto, voz e modelo, você tem 2 regerações grátis em até 2 horas.</p>
       <textarea readonly style="width:100%;min-height:280px;font:inherit;line-height:1.5;background:rgba(255,255,255,.04);color:inherit;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px">${esc(r.texto)}</textarea>`;
     modal({titulo: "Texto para narrar", corpo: d, larga: true, botoes: [{texto: "Fechar"},
       {texto: "Copiar texto", classe: "p", acao: async () => { await copiar(r.texto); aviso("Texto copiado.", "ok", 2200); return false; }}]});

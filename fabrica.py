@@ -3527,13 +3527,16 @@ def narrar(texto: str, motor: str, r: Roteiro, cfg: Cfg) -> tuple[Path, list]:
 
 def texto_para_narrar(r: Roteiro) -> str:
     """3.10: só o que é falado no roteiro (para colar no ElevenLabs ou em outra IA de voz e gravar a narração).
-    Uma fala por parágrafo, sem as linhas de cena (>), os letreiros (@) e os comentários."""
+    Uma fala por linha, sem as linhas de cena (>), os letreiros (@) e os comentários. O ElevenLabs cobra cada letra,
+    espaço e quebra de linha: sem linha vazia, sem espaço duplo, sem tags ([laughs], <break/>) e sem quebra no fim."""
     falas = []
     for c in r.cenas:
-        t = re.sub(r"\*([^*]+)\*", r"\1", str(c.texto or "")).strip()
+        t = re.sub(r"\*([^*]+)\*", r"\1", str(c.texto or ""))
+        t = re.sub(r"\[[^\]]{1,30}\]|<break[^>]*>", "", t)
+        t = re.sub(r"\s+", " ", t).strip()
         if t and not c.sem_legenda:
             falas.append(t)
-    return "\n\n".join(falas).strip() + "\n"
+    return "\n".join(falas)
 
 
 def _pdf_quebrar(texto: str, tamanho: float, largura: float) -> list[str]:
