@@ -41,7 +41,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from pathlib import Path
 
-VERSAO = "3.9.1"  # 3.9.1: nas Histórias, quem fala aparece, quem pensa ganha a nuvem, o zoom é uma câmera de
+VERSAO = "3.10"  # 3.10: narração gravada pela tela (texto para o ElevenLabs + enviar o áudio), pastas por tipo de vídeo, PDF com título e descrição, a grade segue o último vídeo do canal no YouTube (Minuto e Histórias às 6h e 18h)
 #                    verdade (o cenário cresce junto), a coisa na mão fica pelo ponto de segurar (a bandeira pelo
 #                    mastro), a árvore e o sol pela janela, a sala de aula completa, o mapa do lugar citado e o tom de
 #                    ficção no começo do pedido; no laboratório, nada um em cima do outro (a dor no órgão).
@@ -75,6 +75,9 @@ P_EFEITOS = BASE / "efeitos"
 P_FONTES = BASE / "fontes"
 P_PRONTOS_PADRAO = BASE / "prontos"
 P_PRONTOS = P_PRONTOS_PADRAO          # muda se o usuário escolher outra pasta (Ajustes / Vídeos prontos)
+# 3.10: pastas escolhidas para cada tipo de vídeo e cada tipo de arquivo ([pastas] historias_videos = D:\...).
+# (modo, "videos" | "thumbs" | "textos") -> pasta. O que não foi escolhido fica em prontos/<modo>/<tipo>.
+PASTAS_TIPO: dict = {}
 P_CACHE = BASE / "_cache"
 P_AMOSTRAS = BASE / "amostras_de_voz"
 CONFIG_ARQ = BASE / "config.ini"
@@ -548,6 +551,8 @@ capas_extras = nao
 thumb_youtube = nao
 creditos = nao
 cabecalho_descricao = nao
+; 3.10: textos\nome_titulo.pdf = um PDF só com o título e a descrição do YouTube (sim | nao)
+pdf_titulo = sim
 ; (antigo) usadas só quando não houver descrição
 hashtags_padrao = #curiosidades #historia #misterio
 
@@ -758,6 +763,10 @@ instagram_teste = nao
 youtube_automatico = nao
 ; quantas horas antes do horário o vídeo sobe (a Fábrica precisa estar aberta em algum momento desse intervalo)
 youtube_antecedencia = 24
+; 3.10: segue o último vídeo do canal: antes de postar, a Fábrica olha no YouTube o último vídeo publicado ou
+; agendado e só usa os horários da grade DEPOIS dele (ex.: o último saiu dia 10 às 6h -> o próximo vai dia 10 às
+; 18h). Vale também para o que você postou por fora da Fábrica (sim | nao)
+seguir_ultimo_do_canal = sim
 ; categoria no YouTube: 27 = Educação | 24 = Entretenimento | 22 = Pessoas e blogs
 youtube_categoria = 27
 ; aviso de "conteúdo alterado ou sintético": auto (só quando o vídeo tem ilustração feita por IA) | sim | nao
@@ -847,6 +856,12 @@ def pasta_saida_de(valor: str) -> Path:
 def definir_pasta_saida(cfg: "Cfg") -> Path:
     global P_PRONTOS
     P_PRONTOS = pasta_saida_de(cfg.s("video", "pasta_saida", ""))
+    PASTAS_TIPO.clear()
+    for modo in MODOS:                       # 3.10: as pastas separadas por tipo de vídeo e de arquivo
+        for tipo in ("videos", "thumbs", "textos"):
+            v = os.path.expandvars(os.path.expanduser(cfg.s("pastas", f"{modo}_{tipo}", "").strip().strip('"')))
+            if v and Path(v).is_absolute():
+                PASTAS_TIPO[(modo, tipo)] = Path(v)
     return P_PRONTOS
 
 
@@ -928,9 +943,10 @@ CANAIS = {
     "minuto": {"rotulo": "Minuto Periódico", "sufixo": "_animados", "modos": ("hipoteticos", "ciencia"),
                "nome": "Minuto Periódico", "perfil": "minutoperiodico", "marca": "minutoperiodico",
                "frase": "pra ver mais ciência, hipóteses e experimentos malucos", "emoji": "🧪", "coisa": "experimentos"},
-    # 3.3 (item 42): o canal das histórias ainda não existe: perfil e marca vazios até o Samuel criar
-    "historias": {"rotulo": "Histórias", "sufixo": "_historias", "modos": ("historias",), "nome": "", "perfil": "",
-                  "marca": "", "frase": "pra ver mais histórias assim", "emoji": "📖", "coisa": "histórias"},
+    # 3.3 (item 42) / 3.10: o canal das histórias é o Lumina Histórias (o @ fica em [post] perfil_historias)
+    "historias": {"rotulo": "Lumina Histórias", "sufixo": "_historias", "modos": ("historias",), "nome": "Lumina Histórias",
+                  "perfil": "", "marca": "LuminaHistorias", "frase": "pra não perder a próxima história", "emoji": "📖",
+                  "coisa": "histórias"},
 }
 GRADES_HISTORIAS = ("historias", "umbra", "minuto")      # 3.3: para onde vão as histórias ([postagem] grade_historias)
 
@@ -3507,6 +3523,90 @@ def narrar(texto: str, motor: str, r: Roteiro, cfg: Cfg) -> tuple[Path, list]:
                           "tente de novo. Se continuar, use \"Atualizar componentes\" em Ajustes.", detalhes=tecnico)
     js.write_text(json.dumps(pals, ensure_ascii=False), encoding="utf-8")
     return mp3, pals
+
+
+def texto_para_narrar(r: Roteiro) -> str:
+    """3.10: só o que é falado no roteiro (para colar no ElevenLabs ou em outra IA de voz e gravar a narração).
+    Uma fala por parágrafo, sem as linhas de cena (>), os letreiros (@) e os comentários."""
+    falas = []
+    for c in r.cenas:
+        t = re.sub(r"\*([^*]+)\*", r"\1", str(c.texto or "")).strip()
+        if t and not c.sem_legenda:
+            falas.append(t)
+    return "\n\n".join(falas).strip() + "\n"
+
+
+def _pdf_quebrar(texto: str, tamanho: float, largura: float) -> list[str]:
+    """Quebra o texto em linhas que cabem na largura (Helvetica: ~0,52 do tamanho por letra, em média)."""
+    por_linha = max(10, int(largura / (tamanho * 0.52)))
+    linhas: list[str] = []
+    for par in str(texto).replace("\r", "").split("\n"):
+        if not par.strip():
+            linhas.append("")
+            continue
+        atual = ""
+        for pal in par.split():
+            if atual and len(atual) + 1 + len(pal) > por_linha:
+                linhas.append(atual)
+                atual = pal
+            else:
+                atual = f"{atual} {pal}".strip()
+        linhas.append(atual)
+    return linhas
+
+
+def escrever_pdf_titulo(titulo: str, descricao: str, destino: Path) -> Path:
+    """3.10: um PDF simples (A4) só com o título e a descrição — sem programa extra (PDF escrito à mão).
+    Os emojis saem (as fontes padrão do PDF não têm); os acentos ficam."""
+    def limpo(t: str) -> str:
+        return str(t or "").encode("cp1252", "ignore").decode("cp1252")
+
+    def esc(t: str) -> bytes:
+        b = t.encode("cp1252", "ignore")
+        return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+    larg, alt, margem = 595.0, 842.0, 56.0
+    blocos: list[tuple[str, float, str]] = []           # (fonte, tamanho, linha)
+    for li in _pdf_quebrar(limpo(titulo).strip(), 20, larg - 2 * margem):
+        blocos.append(("F2", 20, li))
+    blocos.append(("F1", 11, ""))
+    for li in _pdf_quebrar(limpo(descricao).strip(), 11, larg - 2 * margem):
+        blocos.append(("F1", 11, li))
+    paginas: list[bytes] = []
+    y, atual = alt - margem, []
+    for fonte, tam, li in blocos:
+        passo = tam * 1.45
+        if y - passo < margem:
+            paginas.append(b"\n".join(atual)); atual, y = [], alt - margem
+        y -= passo
+        if li:
+            atual.append(b"BT /" + fonte.encode() + b" " + str(tam).encode() + b" Tf " +
+                         f"{margem:.0f} {y:.1f}".encode() + b" Td (" + esc(li) + b") Tj ET")
+    paginas.append(b"\n".join(atual))
+    objs: list[bytes] = []
+    n_pag = len(paginas)
+    kids = " ".join(f"{5 + 2 * i} 0 R" for i in range(n_pag))
+    objs.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+    objs.append(f"<< /Type /Pages /Kids [{kids}] /Count {n_pag} >>".encode())
+    objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+    objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+    for i, cont in enumerate(paginas):
+        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {larg:.0f} {alt:.0f}] "
+                    f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {6 + 2 * i} 0 R >>".encode())
+        objs.append(b"<< /Length " + str(len(cont)).encode() + b" >>\nstream\n" + cont + b"\nendstream")
+    saida = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    posicoes = []
+    for i, o in enumerate(objs, 1):
+        posicoes.append(len(saida))
+        saida += f"{i} 0 obj\n".encode() + o + b"\nendobj\n"
+    xref = len(saida)
+    saida += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    for pos in posicoes:
+        saida += f"{pos:010d} 00000 n \n".encode()
+    saida += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(bytes(saida))
+    return destino
 
 
 def achar_narracao_propria(r: Roteiro) -> Path | None:
@@ -7317,7 +7417,15 @@ def produzir(arq: Path, cfg: Cfg, previa: Path | None = None) -> Path:
     progresso("render", 100, "📝 escrevendo a descrição dos posts…")
     try:
         import fabrica_ia
-        fabrica_ia.escrever_descricao(r, cfg, destino_pronto(r.nome, "_descricao.txt", modo=r.modo), ctx.avisos)
+        textos_desc = fabrica_ia.escrever_descricao(r, cfg, destino_pronto(r.nome, "_descricao.txt", modo=r.modo),
+                                                    ctx.avisos)
+        if cfg.b("post", "pdf_titulo", True):            # 3.10: um PDF só com o título e a descrição do YouTube
+            try:
+                escrever_pdf_titulo(textos_desc.get("youtube_titulo") or r.titulo,
+                                    textos_desc.get("youtube_descricao") or "",
+                                    destino_pronto(r.nome, "_titulo.pdf", modo=r.modo))
+            except Exception as e:  # noqa: BLE001 — o PDF nunca derruba o vídeo
+                ctx.avisos.append(f"não consegui gravar o PDF do título ({e})")
         for velho in (destino_pronto(r.nome, "_post.txt", modo=r.modo), P_PRONTOS / f"{r.nome}_post.txt"):
             velho.unlink(missing_ok=True)                                 # o arquivo antigo de legenda
         msg("   📝 descrição pronta (TikTok, Instagram e YouTube) em "
@@ -7378,10 +7486,11 @@ def descricoes_do_video(v: Path) -> dict[str, str]:
 
 
 SUFIXOS_PRONTOS = (".mp4", "_capa.jpg", "_thumb_youtube.jpg", "_descricao.txt", "_post.txt", "_creditos.txt",
-                   "_capa2.jpg", "_capa3.jpg", "_pacote.txt", "_legenda.srt")     # 3.3: o pacote de postagem
+                   "_capa2.jpg", "_capa3.jpg", "_pacote.txt", "_legenda.srt", "_titulo.pdf")     # 3.3: o pacote de postagem
 # 1.7: cada tipo de arquivo numa subpasta de "prontos" (vídeos, thumbs e textos)
 SUBPASTAS_PRONTOS = {"videos": (".mp4",), "thumbs": ("_capa.jpg", "_thumb_youtube.jpg", "_capa2.jpg", "_capa3.jpg"),
-                     "textos": ("_descricao.txt", "_post.txt", "_creditos.txt", "_pacote.txt", "_legenda.srt")}
+                     "textos": ("_descricao.txt", "_post.txt", "_creditos.txt", "_pacote.txt", "_legenda.srt",
+                                "_titulo.pdf")}
 _PASTA_DO_SUFIXO = {suf: sub for sub, sufs in SUBPASTAS_PRONTOS.items() for suf in sufs}
 _SUFIXOS_LONGOS = sorted(_PASTA_DO_SUFIXO, key=len, reverse=True)
 _ORGANIZADO: dict[str, float] = {}
@@ -7474,8 +7583,17 @@ def pasta_modo(modo: str | None = None, base: Path | None = None) -> Path:
     return (base or P_PRONTOS) / MODOS[modo_valido(modo)]["pasta"]
 
 
+def _pastas_escolhidas(base: Path | None) -> bool:
+    """3.10: as pastas escolhidas por tipo valem para a pasta de prontos atual (não para mover/organizar outra)."""
+    return bool(PASTAS_TIPO) and (base is None or base == P_PRONTOS)
+
+
 def pasta_pronto(tipo: str, base: Path | None = None, modo: str | None = None) -> Path:
-    """Subpasta de "prontos": <modo>/videos | thumbs | textos."""
+    """Subpasta de "prontos": <modo>/videos | thumbs | textos. 3.10: ou a pasta escolhida para esse tipo."""
+    if _pastas_escolhidas(base):
+        escolhida = PASTAS_TIPO.get((modo_valido(modo), tipo))
+        if escolhida:
+            return escolhida
     return pasta_modo(modo, base) / tipo
 
 
@@ -7504,8 +7622,13 @@ def modo_do_roteiro(nome: str) -> str:
 
 def modo_do_pronto(nome: str, base: Path | None = None) -> str | None:
     """Em que modo está o vídeo pronto `nome` (pela pasta onde está o .mp4). None = não achou."""
+    escolhidas = _pastas_escolhidas(base)
     base = base or P_PRONTOS
     nome = Path(str(nome)).name
+    if escolhidas:
+        for (m, tipo), pasta in PASTAS_TIPO.items():
+            if tipo == "videos" and (pasta / f"{nome}.mp4").exists():
+                return m
     for m, info in MODOS.items():
         if (base / info["pasta"] / "videos" / f"{nome}.mp4").exists():
             return m
@@ -7514,7 +7637,8 @@ def modo_do_pronto(nome: str, base: Path | None = None) -> str | None:
 
 def _locais_pronto(nome: str, suf: str, base: Path) -> list[Path]:
     sub, arq = _PASTA_DO_SUFIXO[suf], f"{nome}{suf}"
-    return [base / info["pasta"] / sub / arq for info in MODOS.values()] + [base / sub / arq, base / arq]
+    escolhidas = [p / arq for (m, t), p in PASTAS_TIPO.items() if t == sub] if _pastas_escolhidas(base) else []
+    return escolhidas + [base / info["pasta"] / sub / arq for info in MODOS.values()] + [base / sub / arq, base / arq]
 
 
 def destino_pronto(nome: str, suf: str, base: Path | None = None, modo: str | None = None) -> Path:
@@ -7646,7 +7770,8 @@ def videos_prontos(base: Path | None = None) -> list[Path]:
         except Exception:  # noqa: BLE001 — organizar nunca impede de listar
             _ORGANIZADO[str(base)] = time.time()
     achados: dict[str, Path] = {}
-    for pasta in [base / info["pasta"] / "videos" for info in MODOS.values()] + [base / "videos", base]:
+    escolhidas = [p for (m, t), p in PASTAS_TIPO.items() if t == "videos"] if base == P_PRONTOS else []
+    for pasta in escolhidas + [base / info["pasta"] / "videos" for info in MODOS.values()] + [base / "videos", base]:
         if not pasta.is_dir():
             continue
         for p in pasta.glob("*.mp4"):
@@ -7657,6 +7782,9 @@ def videos_prontos(base: Path | None = None) -> list[Path]:
 
 def modo_do_arquivo(v: Path) -> str:
     """O modo de um vídeo pronto pela pasta onde ele está."""
+    for (m, t), pasta in PASTAS_TIPO.items():         # 3.10: numa pasta escolhida para um tipo de vídeo
+        if t == "videos" and v.parent == pasta:
+            return m
     for m, info in MODOS.items():
         if v.parent.parent.name == info["pasta"]:
             return m

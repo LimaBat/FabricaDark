@@ -385,6 +385,43 @@ def canal_youtube(do_canal: str = "umbra") -> dict:
     return {"id": it["id"], "titulo": sn.get("title", ""), "foto": ((sn.get("thumbnails") or {}).get("default") or {}).get("url", "")}
 
 
+_ULTIMO_CANAL: dict[str, tuple[float, Any]] = {}       # 3.10: canal -> (lido em, último publicado/agendado)
+
+
+def ultimo_no_canal(do_canal: str = "umbra", cache_s: int = 600) -> dt.datetime | None:
+    """3.10: o horário do último vídeo do canal no YouTube (publicado, ou privado com publicação agendada),
+    na hora local. Olha os 15 envios mais recentes. None = o canal ainda não tem vídeo."""
+    agora = time.time()
+    c = _ULTIMO_CANAL.get(do_canal)
+    if c and agora - c[0] < cache_s:
+        return c[1]
+    ch = _yt_get("channels", {"part": "contentDetails", "mine": "true"}, do_canal)
+    itens = ch.get("items") or []
+    uploads = (((itens[0].get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")) if itens else ""
+    melhor: dt.datetime | None = None
+    if uploads:
+        pl = _yt_get("playlistItems", {"part": "contentDetails", "playlistId": uploads, "maxResults": "15"}, do_canal)
+        ids = [(it.get("contentDetails") or {}).get("videoId") for it in pl.get("items") or []]
+        ids = [i for i in ids if i]
+        if ids:
+            vs = _yt_get("videos", {"part": "status,snippet", "id": ",".join(ids)}, do_canal)
+            for v in vs.get("items") or []:
+                st, sn = v.get("status") or {}, v.get("snippet") or {}
+                if st.get("privacyStatus") == "private" and st.get("publishAt"):
+                    quando = st["publishAt"]                   # agendado
+                elif st.get("privacyStatus") == "public":
+                    quando = sn.get("publishedAt") or ""
+                else:
+                    continue                                    # privado sem data ou não listado: não conta
+                try:
+                    d = dt.datetime.fromisoformat(str(quando).replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+                except ValueError:
+                    continue
+                melhor = d if melhor is None or d > melhor else melhor
+    _ULTIMO_CANAL[do_canal] = (agora, melhor)
+    return melhor
+
+
 def _erro_youtube(codigo: int, j: dict) -> str:
     err = j.get("error") if isinstance(j.get("error"), dict) else {}
     motivos = {str(x.get("reason") or "") for x in (err.get("errors") or [])}
@@ -855,6 +892,8 @@ def postar(nome: str, rede: str, quando: dt.datetime | None = None, chave_horari
                 registrar(v.name, rede, status="erro", erro=str(e)[:400], tentativas=int(reg.get("tentativas") or 0) + 1,
                           ultima_tentativa=time.time())
                 raise
+            if rede == "youtube":
+                _ULTIMO_CANAL.pop(do_canal, None)          # 3.10: o último do canal mudou
             agendado = rede == "youtube" and bool(res.get("publica_em"))
             registrar(v.name, rede, status="agendado" if agendado else "publicado", erro="", tentativas=0, **res)
     # marca como postado (no Cronograma, se veio de um horário; senão só em Vídeos prontos)
@@ -963,11 +1002,18 @@ def pendencias(agora: dt.datetime | None = None, cfg: F.Cfg | None = None) -> li
     antes = dt.timedelta(hours=max(1, min(24 * 7, cfg.i("postagem", "youtube_antecedencia", 24))))
     feitos = carregar_postagens()
     saida = []
+    seguir = cfg.b("postagem", "seguir_ultimo_do_canal", True)
     for canal in CR.grades():
         yt = auto_yt and conectado("youtube", contas, canal)
         ig = auto_ig and conectado("instagram", contas, canal)
         if not (yt or ig):
             continue                                  # sem conta deste canal: fica só o lembrete
+        ultimo = None
+        if yt and seguir:                             # 3.10: o último vídeo do canal manda na grade
+            try:
+                ultimo = ultimo_no_canal(canal)
+            except Exception:  # noqa: BLE001 — sem conseguir ler, segue só a grade da Fábrica
+                ultimo = None
         ag = CR.agenda(8, agora, canal=canal)
         for dia in ag["dias"]:
             for it in dia["itens"]:
@@ -985,6 +1031,12 @@ def pendencias(agora: dt.datetime | None = None, cfg: F.Cfg | None = None) -> li
                         continue                      # 3.4 (item 14): espera a sua aprovação (Vídeos de hoje)
                     for rede in g["redes"]:
                         if rede == "youtube" and yt:
+                            if ultimo is not None and quando <= ultimo:
+                                try:                  # 3.10: esse horário já tem vídeo no canal: a fila anda
+                                    CR.pular(it["chave"], ["youtube"])
+                                except Exception:  # noqa: BLE001
+                                    pass
+                                continue
                             if not (-dt.timedelta(minutes=30) <= quando - agora <= antes):
                                 continue
                         elif rede == "instagram" and ig:

@@ -1958,12 +1958,49 @@ const Roteiros = {
   },
   maisMenu(btn) {
     menu(btn, [
+      {texto: "Texto para o ElevenLabs (só as falas)", icone: "copiar", acao: () => this.textoNarrar()},
+      {texto: "Enviar a narração gravada (áudio)", icone: "som", acao: () => this.enviarAudio()},
+      "-",
       {texto: "Excluir roteiro", icone: "lixo", acao: async () => {
         if (!this.atual || !await confirmar("Excluir roteiro", "Mover este roteiro para a lixeira da Fábrica (_cache\\lixeira)?", "Excluir", "perigo")) return;
         try { await api("/api/roteiro/excluir", {nome: this.atual}); this.atual = ""; this.sujo = false; $("#texto").value = ""; this.realcar(); await this.mostrar(); atualizarEstado(); } catch (e) { falhou(e); } }},
       {texto: "Melhorar com IA (mostra o antes e o depois)", icone: "brilho", acao: () => this.melhorarIA()},
       {texto: "Abrir a pasta dos roteiros", icone: "pasta", acao: () => api("/api/abrir/arquivo", {qual: "roteiros"}).catch(falhou)},
       {texto: "Editar o pedido da IA (PROMPT_PARA_IA.txt)", icone: "editar", acao: () => api("/api/abrir/arquivo", {qual: "prompt"}).catch(falhou)}]);
+  },
+  // 3.10: o texto só com as falas (para gerar a narração no ElevenLabs ou outra IA de voz)
+  async textoNarrar() {
+    if (!this.atual) return aviso("Abra um roteiro primeiro.", "aviso");
+    await this.salvarSePreciso();
+    let r; try { r = await api(`/api/roteiro/narrar?nome=${encodeURIComponent(this.atual)}`); } catch (e) { return falhou(e); }
+    const d = document.createElement("div");
+    d.className = "coluna";
+    d.innerHTML = `<p class="mut peq">Cole no ElevenLabs (ou outra IA de voz), gere o áudio e depois use <b>Enviar a narração gravada</b> neste roteiro: o vídeo sai com a sua narração e as legendas no tempo dela.</p>
+      <textarea readonly style="width:100%;min-height:280px;font:inherit;line-height:1.5;background:rgba(255,255,255,.04);color:inherit;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px">${esc(r.texto)}</textarea>`;
+    modal({titulo: "Texto para narrar", corpo: d, larga: true, botoes: [{texto: "Fechar"},
+      {texto: "Copiar texto", classe: "p", acao: async () => { await copiar(r.texto); aviso("Texto copiado.", "ok", 2200); return false; }}]});
+  },
+  // 3.10: a narração gravada (ElevenLabs, CapCut, a sua voz) fica com o mesmo nome do roteiro
+  async enviarAudio() {
+    if (!this.atual) return aviso("Abra um roteiro primeiro.", "aviso");
+    await this.salvarSePreciso();
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus";
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const ext = (f.name.split(".").pop() || "mp3").toLowerCase();
+      const leitor = new FileReader();
+      leitor.onload = async () => {
+        try {
+          const r = await api("/api/roteiro/audio", {nome: this.atual, ext, dados: leitor.result});
+          aviso(r.msg, "ok");
+          const est = await api("/api/roteiro/estimar", {nome: this.atual, texto: $("#texto").value});
+          this.estim(est.est);
+        } catch (e) { falhou(e); }
+      };
+      leitor.readAsDataURL(f);
+    };
+    inp.click();
   },
   async novo() {
     const d = document.createElement("div");
@@ -2291,7 +2328,7 @@ const DIAS_NOMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado",
 const capaDe = (nome, info) => info && info.capa ? `background-image:url('/api/arquivo?tipo=capa&nome=${encodeURIComponent(nome)}&t=${T}&m=${info.mcapa}')` : "";
 const rotuloPostei = ts => ts * 1000 - Date.now() > 30 * 60 * 1000 ? "Agendei" : "Postei";
 const dataCurta = iso => { const [a, m, d] = iso.split("-"); return `${d}/${m}`; };
-const PADRAO_2_UI = {umbra: "12h e 18h", minuto: "11h e 17h", historias: "13h e 20h"};     // 3.3: os 2 horários padrão de cada grade
+const PADRAO_2_UI = {umbra: "12h e 18h", minuto: "6h e 18h", historias: "6h e 18h"};     // 3.3: os 2 horários padrão de cada grade
 const MAX_POR_DIA = 2;                                              // 3.3 (item 38): no máximo 2 vídeos por dia por canal
 const EMOJI_CANAL = {umbra: "🌑", minuto: "🧪", historias: "📖"};
 const Cronograma = {
@@ -4231,6 +4268,7 @@ async function trocarPasta() {
           <button class="btn mini" data-baixar>${ic("abrir")}Baixar o Drive para computador</button></div></div>`}
       <button class="opcao-pasta" data-op="outra"><div class="ic">${ic("pasta")}</div><div><b>Escolher outra pasta…</b><small>qualquer pasta do PC ou de um HD externo</small></div></button>
       ${d.padrao ? "" : `<button class="opcao-pasta" data-op="padrao"><div class="ic">${ic("recarregar")}</div><div><b>Voltar para a pasta da Fábrica</b><small>a pasta "prontos", dentro da Fábrica</small></div></button>`}
+      <button class="opcao-pasta" data-op="tipos"><div class="ic">${ic("pasta")}</div><div><b>Pastas separadas por tipo…</b><small>escolha onde ficam os vídeos, as thumbs e os textos de cada tipo de vídeo (cada canal)</small></div></button>
     </div>`;
   const m = modal({titulo: "Onde salvar os vídeos?", corpo: div, botoes: [{texto: "Fechar"}]});
   const b = $("[data-baixar]", div);
@@ -4239,9 +4277,35 @@ async function trocarPasta() {
     const op = x.dataset.op;
     if (op === "drive") { m.fechar(); return definirPasta(d.sugestao, d.n, "o Google Drive"); }
     if (op === "padrao") { m.fechar(); return definirPasta("", d.n, "a pasta da Fábrica"); }
+    if (op === "tipos") { m.fechar(); return pastasPorTipo(); }
     let r; try { r = await api("/api/pasta/escolher", {}); } catch (e) { return falhou(e); }
     if (!r.caminho) return;
     m.fechar(); definirPasta(r.caminho, r.n);
+  });
+}
+// 3.10: uma pasta para cada tipo de vídeo (canal) e de arquivo
+async function pastasPorTipo() {
+  let d; try { d = await api("/api/pastas/tipo"); } catch (e) { return falhou(e); }
+  const nomes = {videos: "Vídeos", thumbs: "Thumbs", textos: "Textos (descrição e PDF)"};
+  const div = document.createElement("div");
+  div.className = "coluna";
+  div.innerHTML = `<p class="mut peq">Vazio = a pasta padrão (dentro da pasta dos vídeos prontos). Os vídeos que já estão prontos ficam onde estão; os próximos vão para a pasta escolhida.</p>` +
+    d.linhas.map(l => `<div class="card" style="padding:12px 14px"><b>${esc(l.rotulo)}</b>${["videos", "thumbs", "textos"].map(t => `
+      <div class="linha" style="gap:8px;margin-top:8px;align-items:center"><span style="width:170px;flex:none" class="peq">${nomes[t]}</span>
+        <span class="peq mut" style="flex:1;overflow-wrap:anywhere" title="${esc(l.pastas[t] || l.padrao[t])}">${esc(l.pastas[t] || "padrão")}</span>
+        <button class="btn mini" data-modo="${l.modo}" data-tipo="${t}">${ic("pasta")}Escolher</button>
+        ${l.pastas[t] ? `<button class="btn mini so" title="Voltar ao padrão" data-limpar data-modo="${l.modo}" data-tipo="${t}">${ic("recarregar")}</button>` : ""}</div>`).join("")}</div>`).join("");
+  const m = modal({titulo: "Pastas por tipo de vídeo", corpo: div, larga: true, botoes: [{texto: "Fechar"}]});
+  $$("[data-tipo]", div).forEach(b => b.onclick = async () => {
+    let caminho = "";
+    if (!b.hasAttribute("data-limpar")) {
+      let r; try { r = await api("/api/pasta/escolher", {}); } catch (e) { return falhou(e); }
+      if (!r.caminho) return;
+      caminho = r.caminho;
+    }
+    try { const r = await api("/api/pastas/tipo/definir", {modo: b.dataset.modo, tipo: b.dataset.tipo, caminho}); aviso(r.msg, "ok"); }
+    catch (e) { return falhou(e); }
+    m.fechar(); pastasPorTipo();
   });
 }
 function pastaInfo(p, padrao) {

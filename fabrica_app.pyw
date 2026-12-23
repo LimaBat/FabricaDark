@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import mimetypes
 import os
@@ -1390,8 +1391,23 @@ class Handler(BaseHTTPRequestHandler):
             if not arq.exists():
                 raise ErroAPI("esse roteiro não existe mais")
             texto = F.normalizar_linhas(F.ler_texto(arq))
+            gravacao = F.achar_narracao_propria(F.Roteiro(arquivo=arq, nome=arq.stem))
             return self._json({"nome": arq.stem, "texto": texto, "est": estimativa(texto, arq.stem),
+                               "audio": gravacao.name if gravacao else "",
                                "status": _status_roteiro(arq), "erro": PROD["erros"].get(arq.name, "")})
+        if p == "/api/roteiro/narrar":                 # 3.10: só as falas, para gravar no ElevenLabs
+            arq = _arq_roteiro(q.get("nome", ""))
+            if not arq.exists():
+                raise ErroAPI("esse roteiro não existe mais")
+            r = F.ler_roteiro(arq, F.normalizar_linhas(F.ler_texto(arq)))
+            return self._json({"texto": F.texto_para_narrar(r), "titulo": r.titulo})
+        if p == "/api/pastas/tipo":                    # 3.10: a pasta de cada tipo de vídeo e de arquivo
+            linhas = []
+            for m, info in F.MODOS.items():
+                linhas.append({"modo": m, "rotulo": info.get("curto") or info["rotulo"],
+                               "pastas": {t: str(F.PASTAS_TIPO.get((m, t)) or "") for t in ("videos", "thumbs", "textos")},
+                               "padrao": {t: str(F.pasta_modo(m) / t) for t in ("videos", "thumbs", "textos")}})
+            return self._json({"linhas": linhas})
         if p == "/api/prontos":
             return self._json(lista_prontos())
         if p == "/api/video":
@@ -1907,6 +1923,48 @@ class Handler(BaseHTTPRequestHandler):
             return ok(est=estimativa(texto, arq.stem), status=_status_roteiro(arq))
         if p == "/api/roteiro/estimar":
             return ok(est=estimativa(str(d.get("texto") or ""), str(d.get("nome") or "")))
+        if p == "/api/roteiro/audio":                   # 3.10: a narração gravada (ElevenLabs, CapCut, sua voz)
+            arq = _arq_roteiro(d.get("nome", ""))
+            if not arq.exists():
+                raise ErroAPI("salve o roteiro antes de mandar o áudio")
+            ext = "." + str(d.get("ext") or "mp3").lower().lstrip(".")
+            if ext not in F.EXT_AUD:
+                raise ErroAPI("use um áudio MP3, WAV, M4A, OGG, FLAC, AAC ou OPUS")
+            bruto = base64.b64decode(re.sub(r"^data:[^,]*,", "", str(d.get("dados") or "")), validate=False)
+            if not bruto:
+                raise ErroAPI("o áudio veio vazio")
+            if len(bruto) > 200 * 1024 * 1024:
+                raise ErroAPI("áudio grande demais (máximo 200 MB)")
+            for velho in F.EXT_AUD:                       # só uma gravação por roteiro
+                for alvo in (arq.with_suffix(velho), arq.with_suffix(velho.upper())):
+                    if alvo.exists():
+                        alvo.unlink()
+            (arq.with_suffix(ext)).write_bytes(bruto)
+            return ok(audio=arq.with_suffix(ext).name,
+                      msg="Áudio guardado: este roteiro vai usar a sua narração (o tempo das legendas vem do áudio).")
+        if p == "/api/roteiro/audio/remover":
+            arq = _arq_roteiro(d.get("nome", ""))
+            for velho in F.EXT_AUD:
+                for alvo in (arq.with_suffix(velho), arq.with_suffix(velho.upper())):
+                    if alvo.exists():
+                        alvo.unlink()
+            return ok(msg="Pronto: o roteiro volta a usar a voz dos Ajustes.")
+        if p == "/api/pastas/tipo/definir":             # 3.10: escolher (ou voltar ao padrão) a pasta de um tipo
+            modo, tipo = F.modo_valido(str(d.get("modo") or "")), str(d.get("tipo") or "")
+            if tipo not in ("videos", "thumbs", "textos"):
+                raise ErroAPI("tipo de pasta inválido")
+            with TRAVA:
+                if PROD["ativa"]:
+                    raise ErroAPI("Espere a produção terminar para trocar a pasta.")
+            caminho = str(d.get("caminho") or "").strip()
+            if caminho:
+                alvo = Path(caminho)
+                if not alvo.is_absolute():
+                    raise ErroAPI("escolha uma pasta do computador")
+                alvo.mkdir(parents=True, exist_ok=True)
+            F.salvar_config({("pastas", f"{modo}_{tipo}"): caminho})
+            F.carregar_cfg()
+            return ok(msg=f"Os próximos arquivos vão para: {caminho}" if caminho else "Voltou para a pasta padrão.")
         if p == "/api/roteiro/novo":
             nome = str(d.get("nome") or "").strip()
             if not nome:

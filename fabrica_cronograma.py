@@ -43,8 +43,8 @@ MODELOS = {   # "Sugestão": no Brasil o uso das redes cresce no fim do dia (pic
                                                    {"dias": TODOS_OS_DIAS, "hora": "19:00", "redes": list(F.REDES_POST)}]},
 }
 # 3.3: os horários padrão de cada grade (2 por dia: um no fim da tarde e outro longe dele)
-PADRAO_GRADE = {"umbra": ("12:00", "18:00"), "minuto": ("11:00", "17:00"),
-                "historias": ("13:00", "20:00")}          # 3.3 (item 42): a grade das Histórias
+PADRAO_GRADE = {"umbra": ("12:00", "18:00"), "minuto": ("06:00", "18:00"),     # 3.10: Minuto e Histórias às 6h e 18h
+                "historias": ("06:00", "18:00")}          # 3.3 (item 42): a grade das Histórias
 DIAS_TESTE = 3                     # o Teste de horários alterna os dois horários por 3 dias
 PULADO = "-"
 _TRAVA = threading.RLock()
